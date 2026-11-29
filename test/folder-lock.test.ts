@@ -128,6 +128,100 @@ test("a model is local only when every address its host resolves to is private",
     );
 });
 
+test("a resolver failure does not turn a known-local model into a forbidden one", async () => {
+    let up = true;
+    let now = 1_000;
+    const locality = new Locality({
+        resolve: async () => {
+            if (!up) {
+                throw new Error("EAI_AGAIN");
+            }
+
+            return ["100.70.1.2"];
+        },
+        now: () => now,
+    });
+
+    assert.equal(await locality.check({ baseUrl: "https://gpu.tail0000.ts.net:9799/v1" }), true);
+    up = false;
+    now += 11 * 60_000; // the cache answer expired: a fresh lookup is attempted
+    assert.equal(
+        await locality.check({ baseUrl: "https://gpu.tail0000.ts.net:9799/v1" }),
+        true,
+        "a late DNS answer keeps the last local answer, for an hour",
+    );
+    now += 2 * 60 * 60_000;
+    assert.equal(
+        await locality.check({ baseUrl: "https://gpu.tail0000.ts.net:9799/v1" }),
+        false,
+        "the grace ends: an hour of silence says not local again",
+    );
+    assert.equal(
+        await locality.check({ baseUrl: "https://never.resolved.example/v1" }),
+        false,
+        "a name never resolved is still not local",
+    );
+});
+
+test("an expired answer keeps a local model in its own folder while its name is looked up again", async () => {
+    const tick = () => new Promise((done) => setTimeout(done, 0));
+    let now = 1_000;
+    let lookups = 0;
+    let local = true;
+    const locality = new Locality({
+        resolve: async () => {
+            lookups++;
+
+            return local ? ["100.70.1.2"] : ["34.1.2.3"];
+        },
+        now: () => now,
+    });
+    const model = { baseUrl: "https://gpu.tail0000.ts.net:9799/v1" };
+
+    assert.equal(await locality.check(model), true);
+    now += 11 * 60_000;
+    assert.equal(locality.known(model), undefined, "the answer expired: a lookup is owed");
+    assert.equal(locality.wasLocal(model), true, "a tool call trusts the last local answer");
+    assert.equal(
+        locality.wasLocal(model),
+        true,
+        "and the owed lookup runs once, not once per call",
+    );
+    await tick();
+    assert.equal(lookups, 2, "the lookup ran in the background");
+    assert.equal(locality.known(model), true, "and refreshed the answer");
+
+    local = false;
+    now += 11 * 60_000;
+    assert.equal(locality.wasLocal(model), true, "the name moved: this one call still passes");
+    await tick();
+    assert.equal(locality.wasLocal(model), false, "and the fresh answer says no after it");
+    assert.equal(locality.wasLocal({}), false, "a model with no address is not local");
+
+    // A resolver that stops answering altogether: the last local answer holds for the grace, then ends.
+    let answering = true;
+    const quiet = new Locality({
+        resolve: async () => {
+            if (!answering) {
+                throw new Error("EAI_AGAIN");
+            }
+
+            return ["100.70.1.2"];
+        },
+        now: () => now,
+    });
+
+    assert.equal(await quiet.check(model), true);
+    answering = false;
+    now += 11 * 60_000;
+    assert.equal(quiet.wasLocal(model), true, "a resolver that is slow does not lock the folder");
+    await tick();
+    assert.equal(quiet.known(model), undefined, "the failed lookup refreshed nothing");
+    assert.equal(quiet.wasLocal(model), true, "and the answer is still trusted inside the grace");
+    now += 2 * 60 * 60_000;
+    assert.equal(quiet.wasLocal(model), false, "an hour of no answer says not local again");
+});
+
 test("a locked folder: inside it, through a symlink, and its copies elsewhere; home, root, and the data folder cannot be locked", (t) => {
     const { home, vault, project, data, locks, done } = place();
 

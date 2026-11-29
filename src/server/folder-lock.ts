@@ -346,12 +346,20 @@ export function hostOf(baseUrl: string | undefined): string | undefined {
 const HOST_TTL_MS = 10 * 60_000;
 
 /**
+ * How long a name's last good local answer holds while a fresh lookup is owed or the resolver fails. A model request
+ * always waits for a fresh answer, so nothing new is sent on a stale one; this window only keeps a local model from
+ * losing its own folder between two lookups.
+ */
+const HOST_GRACE_MS = 60 * 60_000;
+
+/**
  * Whether a model is local: its address is on this machine, the LAN, or the tailnet. A name counts only when every
  * address it resolves to does, so a tailnet name that is a public Funnel does not. A model with no address, one that
  * does not resolve, and a provider's own API are not local.
  */
 export class Locality {
     readonly #hosts = new Map<string, { local: boolean; at: number }>();
+    readonly #looking = new Set<string>();
     readonly #resolve: (host: string) => Promise<string[]>;
     readonly #now: () => number;
 
@@ -390,20 +398,70 @@ export class Locality {
             return known;
         }
 
-        const host = hostOf(model.baseUrl)!;
-        let local = false;
+        return await this.#answer(hostOf(model.baseUrl)!);
+    }
 
+    /**
+     * Whether the model's host was last found local, even when that answer has expired and a fresh lookup is owed.
+     * A file tool asks this: the request gate let this session's words go to that host on a fresh answer, so reading
+     * its own folder is not a new exposure while the re-lookup runs. The lookup starts here, so a later call can
+     * still say no. A name never resolved, and one last seen public, are not local.
+     */
+    wasLocal(model: { baseUrl?: string }): boolean {
+        const fresh = this.known(model);
+
+        if (fresh !== undefined) {
+            return fresh;
+        }
+
+        const host = hostOf(model.baseUrl);
+        const seen = host === undefined ? undefined : this.#hosts.get(host);
+
+        if (host === undefined || seen === undefined || !seen.local) {
+            return false;
+        }
+
+        if (this.#now() - seen.at >= HOST_GRACE_MS) {
+            return false;
+        }
+
+        this.#look(host);
+
+        return true;
+    }
+
+    /** Look a host up in the background, once at a time. */
+    #look(host: string): void {
+        if (this.#looking.has(host)) {
+            return;
+        }
+
+        this.#looking.add(host);
+
+        void this.#answer(host).finally(() => {
+            this.#looking.delete(host);
+        });
+    }
+
+    /** Look a host up and keep the answer. */
+    async #answer(host: string): Promise<boolean> {
         try {
             const addresses = await this.#resolve(host);
 
-            local = addresses.length > 0 && addresses.every(privateAddress);
+            const local = addresses.length > 0 && addresses.every(privateAddress);
+
+            this.#hosts.set(host, { local, at: this.#now() });
+
+            return local;
         } catch {
-            local = false;
+            // A resolver failure says nothing about where the model runs. A name never resolved stays not
+            // local; one known local keeps that answer until its lookup succeeds, so a DNS blip (a
+            // tailnet name whose MagicDNS answer is a second late) does not turn a local model into a
+            // forbidden one and lock a session out of its own folder.
+            const seen = this.#hosts.get(host);
+
+            return seen !== undefined && seen.local && this.#now() - seen.at < HOST_GRACE_MS;
         }
-
-        this.#hosts.set(host, { local, at: this.#now() });
-
-        return local;
     }
 }
 

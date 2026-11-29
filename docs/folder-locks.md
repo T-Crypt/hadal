@@ -44,6 +44,11 @@ A model is local when every address its host resolves to is on this machine (127
 tailnet name that resolves to a public address, such as a Tailscale Funnel, is not local. HADAL looks names up
 again every ten minutes.
 
+A lookup that is owed does not cost a local model its own folder. While the lookup runs again, the last good local
+answer is trusted for an hour, so a slow or failing resolver cannot lock a session out of the folder it works in. A
+request to a model always waits for a fresh answer, so nothing new is ever sent on a stale one. If the fresh answer
+says the name is public, the file tools refuse from the next call on.
+
 A local model is allowed by every policy, whatever its maker, because no data leaves your machines.
 
 ## Which cloud models a policy allows

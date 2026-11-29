@@ -1815,12 +1815,14 @@ export class PocketApp {
         const model =
             ref === undefined ? undefined : this.models.getModel(ref.provider, ref.modelId);
 
+        // The grace window, not a fresh answer: HADAL looks a name up again every ten minutes, and a tool
+        // call the request gate already let through must not lose its own folder while a lookup is owed.
         return model === undefined
             ? undefined
             : classify({
                   provider: model.provider,
                   id: model.id,
-                  local: this.locality.known(model) === true,
+                  local: this.locality.wasLocal(model),
               });
     }
 

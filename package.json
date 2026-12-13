@@ -61,13 +61,13 @@
         "prepublishOnly": "npm run check && npm run lint && npm test"
     },
     "dependencies": {
-        "@earendil-works/chord": "1.5.2",
-        "@earendil-works/pi-ai": "1.5.2",
-        "@earendil-works/pi-codemode": "1.5.2",
-        "@earendil-works/pi-coding-agent": "1.5.2",
-        "@earendil-works/pi-durable": "1.5.2",
-        "@earendil-works/pi-mcp": "1.5.2",
-        "@earendil-works/pi-schema": "1.5.2",
+        "@earendil-works/chord": "1.9.0",
+        "@earendil-works/pi-ai": "1.9.0",
+        "@earendil-works/pi-codemode": "1.9.0",
+        "@earendil-works/pi-coding-agent": "1.9.0",
+        "@earendil-works/pi-durable": "1.9.0",
+        "@earendil-works/pi-mcp": "1.9.0",
+        "@earendil-works/pi-schema": "1.9.0",
         "dompurify": "^3.5.1",
         "heic-convert": "^2.1.0",
         "htm": "^3.1.1",
@@ -79,7 +79,7 @@
         "preact": "^11.3.0",
         "proper-lockfile": "4.1.2",
         "qrcode": "^1.5.4",
-        "typebox": "1.4.8",
+        "typebox": "1.4.9",
         "undici": "8.14.1"
     },
     "overrides": {

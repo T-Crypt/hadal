@@ -4,20 +4,20 @@ HADAL ships a stable release every Friday. Between two Fridays, the next release
 
 ## The week
 
-| When                    | What happens                                                                                                                                                                                                                                              |
-| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Friday, after a release | The branch of the next release opens: `release/X.Y.0`, from `main`.                                                                                                                                                                                       |
-| Saturday to Thursday    | Ready pull requests merge into the release branch. A beta comes out when something worth trying lands.                                                                                                                                                    |
-| Thursday, end of day    | Code freeze: from now on, only fixes go into the release branch. The last beta comes out.                                                                                                                                                                 |
-| Friday                  | The review and live-test rounds run on the release branch, and their fixes go in. Then the release pull request merges into `main`, and the tag `vX.Y.0` and the GitHub release publish it. The release workflow also puts it on npm as `@t-crypt/hadal`. |
+| When                    | What happens                                                                                                                                                                                                                                             |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Friday, after a release | The branch of the next release opens: `release/X.Y.0`, from `main`.                                                                                                                                                                                      |
+| Saturday to Thursday    | Ready pull requests merge into the release branch. A beta comes out when something worth trying lands.                                                                                                                                                   |
+| Thursday, end of day    | Code freeze: from now on, only fixes go into the release branch. The last beta comes out.                                                                                                                                                                |
+| Friday                  | The review and live-test rounds run on the release branch, and their fixes go in. Then the release pull request merges into `main`, and the tag `vX.Y.0` and the GitHub release publish it. The release workflow also puts it on npm as `@tcrypt/hadal`. |
 
 A week with nothing to ship has no release. A change that is not ready by the freeze waits for the next week.
 
 A release is the tag and the GitHub release, and the app reads both to offer an update. Publishing a release also runs
-`.github/workflows/publish.yml`, which puts the package on npm as `@t-crypt/hadal` with npm trusted publishing, so no
+`.github/workflows/publish.yml`, which puts the package on npm as `@tcrypt/hadal` with npm trusted publishing, so no
 npm token is stored. A version with a pre-release part goes to npm's `beta` dist-tag, never to `latest`. The first
-release was `v0.29.0`, 2026-11-17, a GitHub release only. `v0.30.0` is the first release for npm; its first publish
-is by hand as below.
+release was `v0.29.0`, 2026-11-17, a GitHub release only. `v0.30.0` is prepared for npm; its first publish is by
+hand as below.
 
 ## Versions
 
@@ -45,7 +45,7 @@ once. Run `npm login`, then `npm publish --access public` from the tag; npm asks
 Then add the trusted publisher with 2FA (npm 11.15 or newer for `npm trust`, or use the website):
 
 ```sh
-npm trust github @t-crypt/hadal --file publish.yml --repo T-Crypt/hadal --allow-publish
+npm trust github @tcrypt/hadal --file publish.yml --repo T-Crypt/hadal --allow-publish
 ```
 
 or use the package's **Settings → Trusted publishing** on npmjs.com. A new trusted publisher must complete its first
@@ -90,7 +90,7 @@ A pre-release on GitHub is not the repository's latest release, and the version 
 ## Running betas
 
 - **From the app**: turn on **Beta updates** in Menu → Extensions → Installed → HADAL updates (since 0.27.0). Menu → Update HADAL then offers betas too, marked **Beta**. Turn it off to wait for the next stable release: the app never offers an older version. With **Install new versions by themselves** on too, betas install by themselves.
-- **A global npm install**: `npm install -g @t-crypt/hadal@beta`. Go back with `npm install -g @t-crypt/hadal@latest`.
+- **A global npm install**: `npm install -g @tcrypt/hadal@beta`. Go back with `npm install -g @tcrypt/hadal@latest`.
 - **A git checkout**: `git checkout v0.27.0-beta.1`, then `npm install`.
 
 A beta is tested less than a release. Back up `~/.hadal` before you run one: a beta can change stored data one way, and then the version before it cannot read the data.

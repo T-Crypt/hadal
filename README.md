@@ -91,7 +91,7 @@ copy a tested [example](docs/examples/).
 Requires Node.js 22.19 or newer on Linux, macOS, or Windows.
 
 ```bash
-npm install -g @t-crypt/hadal
+npm install -g @tcrypt/hadal
 hadal
 ```
 

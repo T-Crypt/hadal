@@ -12,7 +12,7 @@ and systemd can run it as a service ([systemd.md](systemd.md)).
 ## Quick start
 
 ```bash
-npm install -g @t-crypt/hadal
+npm install -g @tcrypt/hadal
 hadal
 ```
 
@@ -72,7 +72,7 @@ are still read. [features.md](features.md) lists each one.
 Menu → **Update HADAL** updates a global npm install and a checkout the service user owns. By hand:
 
 ```bash
-npm install -g @t-crypt/hadal@latest
+npm install -g @tcrypt/hadal@latest
 ```
 
 For a checkout, stop the server, back up the data folder, pull, run `npm install`, and start again. The update sheet

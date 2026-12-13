@@ -40,7 +40,7 @@ test("the name people install is one the update state can read back", () => {
         PACKAGE_NAMES.includes(PACKAGE),
         `${PACKAGE} must be listed in PACKAGE_NAMES, or an update cannot read its own version`,
     );
-    assert.deepEqual(packageTail(PACKAGE), ["@t-crypt", "hadal"], "npm nests a scoped name");
+    assert.deepEqual(packageTail(PACKAGE), ["@tcrypt", "hadal"], "npm nests a scoped name");
 });
 
 function manifest(root: string, version: string): void {

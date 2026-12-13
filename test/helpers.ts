@@ -5,7 +5,12 @@ import { rmSync } from "node:fs";
 import { join } from "node:path";
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import type { FauxResponseStep } from "@earendil-works/pi-ai";
-import { fauxAssistantMessage, fauxProvider, fauxText } from "@earendil-works/pi-ai/providers/faux";
+import {
+    type FauxModelDefinition,
+    fauxAssistantMessage,
+    fauxProvider,
+    fauxText,
+} from "@earendil-works/pi-ai/providers/faux";
 import { type ConversationId, UsageDoc } from "@earendil-works/pi-durable";
 import type { Attachment } from "../src/server/commands.ts";
 import type { User } from "../src/server/config.ts";
@@ -45,7 +50,7 @@ export const echo: FauxResponseStep = (context) =>
     fauxAssistantMessage([fauxText(`echo: ${lastText(context as never).text}`)]);
 
 /** A scripted provider, "faux", that answers every request with `route`. */
-export function scriptedModel(route: FauxResponseStep = echo) {
+export function scriptedModel(route: FauxResponseStep = echo, extra: FauxModelDefinition[] = []) {
     const faux = fauxProvider({
         tokensPerSecond: 2000,
         models: [
@@ -53,6 +58,8 @@ export function scriptedModel(route: FauxResponseStep = echo) {
             { id: "faux-2" },
             { id: "faux-vision", input: ["text", "image"] },
             { id: "faux-native" },
+            // A provider holds the models it is made with: one added to the array after goes unseen.
+            ...extra,
         ],
     });
 

@@ -133,15 +133,11 @@ before(async () => {
     chmodSync(fakeSsh, 0o755);
     process.env.PI_POCKET_SSH = fakeSsh;
     process.env.FAKE_HOST_HOME = remote;
-    const models = scriptedModel(route);
-
     // A cloud model a lock forbids (its id names the maker): the faux provider answers it here, so nothing leaves.
-    models.models.push(
-        Object.assign({}, models.getModel("faux-2")!, {
-            id: "deepseek-v3",
-            baseUrl: "https://203.0.113.9/v1",
-        }),
-    );
+    // A provider holds the models it is made with, so it is given at creation.
+    const models = scriptedModel(route, [{ id: "deepseek-v3" }]);
+
+    Object.assign(models.getModel("deepseek-v3")!, { baseUrl: "https://203.0.113.9/v1" });
     app = await openApp(models);
 });
 
@@ -363,11 +359,23 @@ test("a session sealed to a folder lock still reaches a host", async () => {
 test("a remote copy is open to a model its lock allows, and closed to one it forbids", async () => {
     await app.setHosts(owner(app), [{ ...gpu, mode: "allow" }]);
 
+    const folder = join(root, "host-copy-lock");
     const mapped = join(remote, "locked");
 
+    mkdirSync(folder, { recursive: true });
     mkdirSync(mapped, { recursive: true });
     writeFileSync(join(mapped, "secret.md"), "the remote secret\n");
-    writeFileSync(join(remote, "notes.txt"), "free notes\n");
+    await app.lockFolder(owner(app), folder, [], { scope: "local" }, [
+        { host: "gpu", path: mapped },
+    ]);
+
+    // A local model is one the lock allows.
+    const local = await newSession(app);
+    const [open] = await run(local, tool("read", { path: "locked/secret.md", host: "gpu" }));
+
+    assert.equal(open?.error, false);
+    assert.match(open!.text, /the remote secret/);
+
     const blindFolder = join(root, "not-locked");
 
     mkdirSync(blindFolder, { recursive: true });

@@ -586,9 +586,23 @@ test("reports taken out of the queue by something other than a person go again, 
     // Not Stop: the run ends as Pi Durable ends it, which withdraws what waits. The courier sends them again; as
     // anything queued while a run ends, they go to HADAL with the next message.
     await (await app.harness.conversation(id, context))!.abort(context);
+    // The courier sends them again. An idle parent may take them before this check runs, so accept either
+    // state: waiting with the next message, or already delivered.
     await until(
-        async () => !app.isBusy(id) && (await queued(id)) === 1 && (await held(id)).waiting === 2,
-        "sent again, waiting",
+        async () => {
+            if (app.isBusy(id)) {
+                return false;
+            }
+
+            const got = await delivered(id);
+
+            if (got["again-a"] === 1 && got["again-b"] === 1) {
+                return true;
+            }
+
+            return (await queued(id)) === 1 && (await held(id)).waiting === 2;
+        },
+        "sent again, waiting or delivered",
         15_000,
     );
     await app.commands.submit(id, owner(app), { text: "and then?", requestId: `next-${id}` });

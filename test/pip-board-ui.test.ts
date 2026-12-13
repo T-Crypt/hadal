@@ -287,7 +287,10 @@ test("Board: the ways in open it, and Back, Alt+A, and its × close it", real, a
     await type(BOARD_BOX, "");
     await page.evaluate(`${PIP}.closePip()`);
     await backTo(background, "the session");
-    assert.equal(await inPage(`document.querySelector('.pane .composer textarea').value`), "");
+    await see(
+        `document.querySelector('.pane .composer textarea')?.value === ''`,
+        "the session's empty box",
+    );
 
     // A notification's link, from a fresh tab at home.
     await page.navigate(`${base}/?pip=1`);

@@ -168,6 +168,7 @@ export function scopeExtension(
     const wraps = extension.wraps?.map((each): Wrap => {
         if ("tool" in each) {
             return {
+                kind: "tool",
                 tool: each.tool,
                 wrap: (tool: ToolRegistration) => {
                     const wrapped = each.wrap(tool);
@@ -183,6 +184,7 @@ export function scopeExtension(
         }
 
         return {
+            kind: "section",
             section: each.section,
             wrap: (section: PromptSection) => scopeSection(each.wrap(section), section, here),
         };

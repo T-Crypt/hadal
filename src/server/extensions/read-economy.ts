@@ -59,6 +59,11 @@ export default function createReadEconomy(host: PocketHost) {
                     const input = args as { path: string };
                     const result = await tool.execute(args, api, context);
 
+                    // A park is not this wrapper's to read: pass it on as it came.
+                    if (result.kind !== undefined) {
+                        return result;
+                    }
+
                     if (result.isError) {
                         return result;
                     }

@@ -936,6 +936,10 @@ export class FolderLocks {
                 }
             }
 
+            for (const id of this.#sealed.keys()) {
+                mask(join(this.dataDir, "uploads", String(id)));
+            }
+
             for (const kept of options.keep ?? []) {
                 if (existsSync(kept)) {
                     args.push("--bind", kept, kept);

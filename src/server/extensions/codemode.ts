@@ -30,6 +30,7 @@ import {
     type ToolExecutionApi,
     type ToolExecutionResult,
     type ToolHooks,
+    type ToolPark,
     type ToolRegistration,
     ToolTask,
     wrapTool,
@@ -99,6 +100,11 @@ function toolHooks(extensions: readonly Extension[]): { before: BeforeTool[]; af
     }
 
     return { before, after };
+}
+
+/** Whether the call parked (Pi Durable 1.6): a result has no `kind`. */
+function parked(returned: ToolExecutionResult | ToolPark): returned is ToolPark {
+    return returned.kind !== undefined;
 }
 
 /** A result's text as the model would read it: text parts, then its diagnostics. */
@@ -345,6 +351,13 @@ export default function createCodemode(host: PocketHost, web?: ExtensionWeb) {
                             throw new Error(`Tool call blocked: ${decision.block}`);
                         }
 
+                        // A direct call parks until the gate's wake; a script cannot wait for it, so the call does not run.
+                        if (decision?.sleep !== undefined) {
+                            throw new Error(
+                                `Tool call blocked: a hook holds this ${tool.name} call back until later, which a codemode script cannot wait for: call it directly`,
+                            );
+                        }
+
                         if (decision?.arguments !== undefined) {
                             callArgs = decision.arguments;
                         }
@@ -373,7 +386,31 @@ export default function createCodemode(host: PocketHost, web?: ExtensionWeb) {
                         // The script gets text; a nested call's details stay with it.
                         details: async () => {},
                     };
-                    let result = await tool.execute(callArgs, toolApi, scope);
+
+                    // The script may have ended (or timed out) while the hooks ran: a call it no longer waits for
+                    // does not start, as it is reported cancelled.
+                    scope.abortSignal?.throwIfAborted();
+                    const returned = await tool.execute(callArgs, toolApi, scope);
+
+                    if (parked(returned)) {
+                        // Clean up what the park started: the script cannot wait for its wake.
+                        await tool
+                            .cancel?.(
+                                callArgs,
+                                {
+                                    ...toolApi,
+                                    checkpoint: returned.checkpoint,
+                                },
+                                scope,
+                            )
+                            .catch(() => {});
+
+                        throw new Error(
+                            `Tool ${tool.name} waits to be woken, which a codemode script cannot do: call it directly`,
+                        );
+                    }
+
+                    let result: ToolExecutionResult = returned;
 
                     if (result.output === undefined) {
                         result = {

@@ -1,0 +1,27 @@
+# Keeps the packages, and the actions the workflows run, current without a pull request for each one. Both ecosystems
+# are grouped into one update a week, so a review sees one branch, and a broken package fails one CI run.
+version: 2
+updates:
+    - package-ecosystem: npm
+      directory: "/"
+      schedule:
+          interval: weekly
+      # TypeScript 7 is held back until typescript-eslint accepts it: 8.75.0, the newest release of
+      # its line, peers typescript <6.1.0, so a major bump makes npm ci fail with ERESOLVE.
+      ignore:
+          - dependency-name: typescript
+            update-types:
+                - version-update:semver-major
+      groups:
+          npm:
+              patterns:
+                  - "*"
+
+    - package-ecosystem: github-actions
+      directory: "/"
+      schedule:
+          interval: weekly
+      groups:
+          actions:
+              patterns:
+                  - "*"

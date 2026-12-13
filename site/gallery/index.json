@@ -1,0 +1,235 @@
+{
+    "format": 1,
+    "name": "HADAL gallery",
+    "repo": "https://github.com/T-Crypt/hadal",
+    "extensions": [
+        {
+            "name": "clock",
+            "title": "Clock",
+            "description": "The date and time in any time zone, with a /clock-zone command that sets the zone for a session.",
+            "tags": ["time", "clock", "tool", "command"],
+            "author": {
+                "name": "T-Crypt",
+                "github": "T-Crypt"
+            },
+            "version": "1.0.0",
+            "source": {
+                "repo": "T-Crypt/hadal",
+                "commit": "b6eea00a3058491f185c0bcc76ac550caa54e098",
+                "path": "docs/examples"
+            },
+            "files": [
+                {
+                    "name": "clock.ts",
+                    "sha256": "4e52b4c28776f72c4d57dcf1b7792fc4bcb19c09bbfe32f823ff5e0e3724592e",
+                    "size": 3673
+                }
+            ],
+            "pocketApi": 2,
+            "minPocket": "0.29.0",
+            "declares": {
+                "extensions": ["example-clock"],
+                "tools": ["clock"],
+                "readOnlyTools": [],
+                "hooks": [],
+                "sections": [],
+                "wraps": [],
+                "routes": [],
+                "client": null,
+                "access": "owner",
+                "commands": ["conversation clock-zone"]
+            }
+        },
+        {
+            "name": "my-words",
+            "title": "Word count",
+            "description": "Counts the words in a text, with a /my-words command for people and a tool for HADAL.",
+            "tags": ["text", "words", "tool", "command"],
+            "author": {
+                "name": "T-Crypt",
+                "github": "T-Crypt"
+            },
+            "version": "1.0.0",
+            "source": {
+                "repo": "T-Crypt/hadal",
+                "commit": "b6eea00a3058491f185c0bcc76ac550caa54e098",
+                "path": "docs/examples"
+            },
+            "files": [
+                {
+                    "name": "my-words.ts",
+                    "sha256": "6dd66d22b6435aefa664daa02037220f7248a63e893e7e760fce6dd5e00f63fe",
+                    "size": 1371
+                }
+            ],
+            "pocketApi": 2,
+            "minPocket": "0.29.0",
+            "declares": {
+                "extensions": ["my-words"],
+                "tools": ["my_word_count"],
+                "readOnlyTools": [],
+                "hooks": [],
+                "sections": [],
+                "wraps": [],
+                "routes": [],
+                "client": null,
+                "access": "owner",
+                "commands": ["conversation my-words"]
+            }
+        },
+        {
+            "name": "read-page",
+            "title": "Read page",
+            "description": "Reads the text of a public web page and gives it to HADAL, fenced as data.",
+            "tags": ["web", "read", "page", "tool"],
+            "author": {
+                "name": "T-Crypt",
+                "github": "T-Crypt"
+            },
+            "version": "1.0.0",
+            "source": {
+                "repo": "T-Crypt/hadal",
+                "commit": "b6eea00a3058491f185c0bcc76ac550caa54e098",
+                "path": "docs/examples"
+            },
+            "files": [
+                {
+                    "name": "read-page.ts",
+                    "sha256": "ad6cc9647ab2011d068938f78a8b67b5522b9049e0a4cbacfce2f12132180f3f",
+                    "size": 3372
+                }
+            ],
+            "pocketApi": 2,
+            "minPocket": "0.29.0",
+            "declares": {
+                "extensions": ["read-page"],
+                "tools": ["read_page"],
+                "readOnlyTools": [],
+                "hooks": [],
+                "sections": [],
+                "wraps": [],
+                "routes": [],
+                "client": null,
+                "access": "owner"
+            }
+        },
+        {
+            "name": "quiet-note",
+            "title": "Quiet note",
+            "description": "A note the transcript folds to one line, while HADAL still reads every word of it.",
+            "tags": ["note", "transcript", "tool"],
+            "author": {
+                "name": "T-Crypt",
+                "github": "T-Crypt"
+            },
+            "version": "1.0.0",
+            "source": {
+                "repo": "T-Crypt/hadal",
+                "commit": "b6eea00a3058491f185c0bcc76ac550caa54e098",
+                "path": "docs/examples"
+            },
+            "files": [
+                {
+                    "name": "quiet-note.ts",
+                    "sha256": "7963767a14c51872923b3b307ed586cd08d3ed3ccc17b3c3adf437788a5889be",
+                    "size": 2674
+                },
+                {
+                    "name": "quiet-note.js",
+                    "sha256": "ecd768204dc4e4cd5cfdde9f41eb09b0c70820a595e683584cdfc46052fe60e8",
+                    "size": 985
+                }
+            ],
+            "pocketApi": 2,
+            "minPocket": "0.29.0",
+            "declares": {
+                "extensions": ["example-quiet-note"],
+                "tools": ["quiet_note"],
+                "readOnlyTools": [],
+                "hooks": [],
+                "sections": [],
+                "wraps": [],
+                "routes": [],
+                "client": "owner",
+                "access": "owner"
+            }
+        },
+        {
+            "name": "server-status",
+            "title": "Server status",
+            "description": "A page on the rail with this machine's load, memory, and uptime, live while it shows.",
+            "tags": ["server", "status", "page", "monitor"],
+            "author": {
+                "name": "T-Crypt",
+                "github": "T-Crypt"
+            },
+            "version": "1.0.0",
+            "source": {
+                "repo": "T-Crypt/hadal",
+                "commit": "b6eea00a3058491f185c0bcc76ac550caa54e098",
+                "path": "docs/examples"
+            },
+            "files": [
+                {
+                    "name": "server-status.ts",
+                    "sha256": "f3d4fcd45b551b29ec63fb31564b673d90cdf773de10aac13e73d553172855d3",
+                    "size": 1536
+                },
+                {
+                    "name": "server-status.js",
+                    "sha256": "522accc34950a515f81920e16d4b5551ef7539843a7583d50a3f9f0d4f891dbe",
+                    "size": 4084
+                }
+            ],
+            "pocketApi": 1,
+            "minPocket": "0.29.0",
+            "declares": {
+                "extensions": [],
+                "tools": [],
+                "readOnlyTools": [],
+                "hooks": [],
+                "sections": [],
+                "wraps": [],
+                "routes": ["GET status"],
+                "client": "owner",
+                "access": "owner"
+            }
+        },
+        {
+            "name": "no-force-push",
+            "title": "No force-push",
+            "description": "Blocks git force-pushes and tells HADAL why, so it pushes normally instead.",
+            "tags": ["git", "guard", "hook"],
+            "author": {
+                "name": "T-Crypt",
+                "github": "T-Crypt"
+            },
+            "version": "1.0.0",
+            "source": {
+                "repo": "T-Crypt/hadal",
+                "commit": "b6eea00a3058491f185c0bcc76ac550caa54e098",
+                "path": "docs/examples"
+            },
+            "files": [
+                {
+                    "name": "no-force-push.ts",
+                    "sha256": "863710a88c2539ab71b613252db26f16eec7e83df8e0e7a58b20f8cd133f273b",
+                    "size": 1697
+                }
+            ],
+            "pocketApi": 1,
+            "minPocket": "0.29.0",
+            "declares": {
+                "extensions": ["example-no-force-push"],
+                "tools": [],
+                "readOnlyTools": [],
+                "hooks": ["beforeTool"],
+                "sections": ["no_force_push"],
+                "wraps": [],
+                "routes": [],
+                "client": null,
+                "access": "owner"
+            }
+        }
+    ]
+}

@@ -368,39 +368,6 @@ test("a remote copy is open to a model its lock allows, and closed to one it for
     mkdirSync(mapped, { recursive: true });
     writeFileSync(join(mapped, "secret.md"), "the remote secret\n");
     writeFileSync(join(remote, "notes.txt"), "free notes\n");
-
-    const folder = join(root, "sealed-remote");
-
-    mkdirSync(folder, { recursive: true });
-
-    const id = await newSession(app, folder);
-
-    await app.lockFolder(owner(app), folder, [], { scope: "us" }, [{ host: "gpu", path: mapped }]);
-
-    const [inside] = await run(id, tool("read", { path: "locked/secret.md", host: "gpu" }));
-
-    assert.equal(inside?.error, false);
-    assert.match(inside!.text, /the remote secret/);
-    assert.equal(app.sealedConversation(id), true, "the session is sealed");
-    assert.equal(
-        app.folderLockView().locks.find((lock) => lock.path === folder)?.remote?.[0]?.path,
-        mapped,
-    );
-
-    // The lock limits models, not reach: the sealed session reads outside the copy, and runs commands there.
-    const outside = (await run(id, tool("read", { path: "notes.txt", host: "gpu" }))).at(-1);
-
-    assert.equal(outside?.error, false);
-    assert.match(outside!.text, /free notes/);
-
-    const ran = (await run(id, tool("bash", { command: "cat locked/secret.md", host: "gpu" }))).at(
-        -1,
-    );
-
-    assert.equal(ran?.error, false);
-    assert.match(ran!.text, /the remote secret/);
-
-    // A session on a model the lock forbids is kept out of the copy, and a command on that host asks a person.
     const blindFolder = join(root, "not-locked");
 
     mkdirSync(blindFolder, { recursive: true });

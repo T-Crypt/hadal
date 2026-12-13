@@ -4,9 +4,10 @@ The gallery lists drop-ins that other people wrote. This page tells how HADAL in
 
 ## How the gallery works
 
-Menu → **Extensions** opens a hub with **Discover**, **Installed**, and **Updates** tabs. **Discover** (also **Find extensions** in the launcher) lists drop-ins that other people wrote. Install from the list; select an entry to read its details beside the list on a wide screen, or in its place on a phone. **Updates** opens each update review directly, with the changes shown before you apply them. The list comes from an index of entries: a GitHub repository whose `index.json` lists them. HADAL reads no index until the owner picks one in **Discover**.
+Menu → **Extensions** opens a hub with **Discover**, **Installed**, and **Updates** tabs. **Discover** (also **Find extensions** in the launcher) lists drop-ins that other people wrote. Install from the list; select an entry to read its details beside the list on a wide screen, or in its place on a phone. **Updates** opens each update review directly, with the changes shown before you apply them. The list comes from an index of entries: a GitHub repository whose `index.json` lists them. HADAL ships a first-party index at `https://t-crypt.github.io/hadal/gallery/index.json`, published from this repository's `site/gallery/`. It lists HADAL's tested examples, and `npm run gallery:index` rebuilds it.
 
-- The owner can read another index instead, at the bottom of that list: a GitHub repository as `owner/name`, or the https address of an `index.json`.
+- The owner can read another index instead, at the bottom of that list: a GitHub repository as `owner/name`, or the https address of an `index.json`. Clearing the address puts the shipped index back.
+- **Share…** opens its pull request against the index Discover reads, so point Discover at the index that should take your entry first.
 - The gallery is the built-in module Extension gallery (`gallery.ts`, the extension `pocket-gallery`). Only the owner can use it. When it is off, it reads nothing.
 
 Each entry gives the files of one drop-in, at one commit of a GitHub repository, with the size and the SHA-256 of each file, and what the module installs.

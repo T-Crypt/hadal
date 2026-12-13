@@ -1,223 +1,158 @@
 <p align="center">
-    <img src="site/hero.svg" alt="HADAL" width="100%">
+    <img src="site/hero.svg" alt="HADAL: a self-hosted agent harness. A live run console works while a sounding line crosses the deep." width="100%">
 </p>
 
 <p align="center">
-    <a href="https://nodejs.org"><img src="https://img.shields.io/badge/node-%E2%89%A5%2022.19-339933?logo=nodedotjs&logoColor=white" alt="Node.js 22.19 or newer"></a>
-    <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-65D9FF" alt="MIT license"></a>
-    <a href="docs/features.md"><img src="https://img.shields.io/badge/features-tour-91A9BC" alt="Feature tour"></a>
-    <a href="https://t-crypt.github.io/hadal/"><img src="https://img.shields.io/badge/site-t--crypt.github.io-65D9FF" alt="HADAL site on GitHub Pages"></a>
+    <a href="https://github.com/T-Crypt/hadal/releases"><img src="https://img.shields.io/github/v/release/T-Crypt/hadal?style=flat-square&color=65D9FF&label=release" alt="Latest release"></a>
+    <a href="https://www.npmjs.com/package/@tcrypt/hadal"><img src="https://img.shields.io/npm/v/@tcrypt/hadal?style=flat-square&color=65D9FF&label=npm" alt="npm version"></a>
+    <a href="https://www.npmjs.com/package/@tcrypt/hadal"><img src="https://img.shields.io/npm/dm/@tcrypt/hadal?style=flat-square&color=65D9FF&label=downloads" alt="npm downloads"></a>
+    <a href="https://github.com/T-Crypt/hadal/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/T-Crypt/hadal/ci.yml?branch=main&style=flat-square&label=ci" alt="CI"></a>
+    <a href="https://nodejs.org"><img src="https://img.shields.io/badge/node-%E2%89%A5%2022.19-339933?style=flat-square&logo=nodedotjs&logoColor=white" alt="Node.js 22.19 or newer"></a>
+    <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-65D9FF?style=flat-square" alt="MIT license"></a>
+    <a href="https://t-crypt.github.io/hadal/docs/"><img src="https://img.shields.io/badge/docs-t--crypt.github.io-91A9BC?style=flat-square" alt="HADAL documentation"></a>
+    <a href="https://github.com/T-Crypt/hadal/stargazers"><img src="https://img.shields.io/github/stars/T-Crypt/hadal?style=flat-square&color=65D9FF&label=stars" alt="GitHub stars"></a>
 </p>
 
 <p align="center">
-    <a href="#what-it-is">What it is</a> ·
     <a href="#what-it-does">What it does</a> ·
-    <a href="#the-look">The look</a> ·
-    <a href="#built-for-one-gpu">Built for one GPU</a> ·
-    <a href="#measured">Measured</a> ·
     <a href="#quick-start">Quick start</a> ·
-    <a href="#roadmap">Roadmap</a>
+    <a href="#extensions">Extensions</a> ·
+    <a href="#command-line">Command line</a> ·
+    <a href="#documentation">Docs</a> ·
+    <a href="#development">Development</a>
 </p>
 
 ---
 
-## What it is
+## What HADAL is
 
-Most agent apps are tools you open, and they organise conversations. HADAL is a place you enter, and it
-organises four things:
-
-|                                                                                          |                                                                                                                 |
-| ---------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| **Environments** A project folder with its sessions, files, branch, changes and lessons. | **Agents** Sessions at work, their subagents, roles, routers, and Lantern, the assistant that watches the rest. |
-| **Capabilities** Models and engines, extensions, skills, hooks, memory and browser use.  | **Activity** What is running, what waits for your approval, schedules, spend and reports.                       |
-
-It is tuned for a self-hosted model on one card: a small, stable prompt prefix, no surprise model swaps, requests
-that take turns by model, and context that is pruned before it is summarised. Each change that touches the prompt
-is measured on the same task, model and server before it stays. Cloud providers work through the same loop.
+HADAL is a self-hosted agent harness. It runs agent sessions on a machine you own, stores every run, tool call,
+and subagent in SQLite, and serves the same session to a browser, a phone, and a terminal. Any OpenAI-compatible
+endpoint works, local or cloud.
 
 <p align="center">
-    <img src="site/shots/desktop.webp" alt="HADAL on a desktop, mid-session" width="80%">
+    <img src="site/shots/desktop.webp" alt="HADAL on a desktop, mid-session" width="82%">
 </p>
-<p align="center"><sub>The desktop, mid-session, on the Bell look.</sub></p>
-
-<p align="center">
-    <img src="site/shots/chat-phone.webp" alt="The same session on a phone" width="38%">
-</p>
-<p align="center"><sub>The same session on a phone: push notifications, dictation, a home-screen app.</sub></p>
-
-> [!NOTE]
-> HADAL is early and changes quickly. The interface rebuild and the living harness under
-> [Roadmap](#roadmap) are in progress; everything under [What it does](#what-it-does) works today.
 
 ## What it does
 
-|                                                                                                                                                                                            |                                                                                                                                                                                                |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Durable** Every model call, tool call and subagent is stored as it happens. Restart the server mid-run and the work continues.                                                           | **Multiplayer** Share a live session with presence, invites, roles, and a side chat the agent does not see.                                                                                    |
-| **Made for phones** Push notifications, dictation, sharing from other apps, and a home-screen app.                                                                                         | **Lantern** An assistant that starts, follows and reports on your other sessions, and watches GitHub for you.                                                                                  |
-| **Routers** A router checks each task and runs it through stages (plan, implement, review, fix, ship), each a fresh subagent on the model and effort you choose, built in a visual editor. | **SSH hosts** Run bash, read, write and edit on another machine from the same session.                                                                                                         |
-| **Your models** Any provider, local or cloud, chosen per session with its thinking level.                                                                                                  | **Live-editable** No build step. The agent can change HADAL while it runs, and you can add your own extensions.                                                                                |
-| **Guarded** Lancet Guard asks before risky commands; plan mode allows only calls marked read-only.                                                                                         | **Browser use** A per-session switch. When on, the agent asks before new sites, the local network, sign-ins, forms, purchases, deletions and scripts, as you set it. It never types passwords. |
+**Run and resume**
 
-The [feature tour](docs/features.md) covers the rest, from peek tiles to schedules and artifacts.
+- Every model call, tool call, queued message, and subagent is durable; a restart resumes the run.
+- Steer, queue, or stop a message while HADAL works.
+- Fork at a reply, retry a message, or start a new context with a handoff note.
+- Plan mode runs read-only; schedules, goals, and done-when checks keep long work moving.
+- Memory keeps project lessons; HADAL proposes changes and the owner approves them. Find and export are built in.
 
-## The look
+**Work with people**
 
-The default look is **Bell**: etched steel plates as depths that darken as they sink, near-square geometry,
-monospaced figures and readouts, and cyan as the one signal light. It reads like control-room gear, not a chat app.
-Every text token is measured against the rendered pixels (WCAG AA at all three depths), and signal is only ever a
-mark of the living: nothing glows for decoration ([docs/design/hadal-ui.md](docs/design/hadal-ui.md)).
+- A browser, a phone, and `hadal cli` share one live session.
+- Invite people to watch or steer, with owner, guest, and viewer roles.
+- Take turns, with presence, side chat, and approvals that wait for a person.
+- Push notifications, a home-screen app, profile pictures, and session tags.
 
-The look is a coat, not the structure. Appearance carries 24 palettes — Bell itself, the earlier blue depth kept as
-**Zone**, and the Omarchy terminal themes — plus theme folders that restyle parts of the app without touching code
-([docs/extensions/themes.md](docs/extensions/themes.md)), per-theme fonts, and one-tap duplication of any palette or
-theme into your own. Switching any of it changes the paint while every layout, shortcut and behavior stays.
+**Models and context**
 
-## Built for one GPU
+- Any OpenAI-compatible endpoint, with a model and thinking level per session.
+- Requests queue per model, so sessions on the same local model keep it loaded.
+- A byte-stable prompt prefix, pruning before summarisation, and a prompt cache keeper.
+- Tool search loads rarely used tools only when a task needs them.
+- Spend limits, provider limit waits, and a session readout for context and cost.
 
-| Feature                       | What it does                                                                                                                                        |
-| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| One GPU, many sessions        | Requests to llama-swap take turns by model; a run keeps the card between its tool calls; the status line shows a model loading or waiting           |
-| Waiting subagents             | `subagent` with `wait: true` returns the answer as the call's result, so the parent writes nothing while a stage runs and the stage keeps its cache |
-| Agent definitions             | `subagent` takes `agent: <name>` and loads that role's instructions, model, thinking level, tools and skills                                        |
-| KV-prefix discipline          | The system prompt is byte-stable; the one line that changes by itself (the date) sits last, so a cache hit stays a hit all day                      |
-| Prune before summarising      | Compaction first masks old tool output and drops stale re-reads and loops at no model cost; the summary runs only if that is not enough             |
-| Read economy                  | A read without a limit returns at most 500 lines plus a map of what it skipped                                                                      |
-| Loop guard                    | The third identical call in a turn is blocked; an edit re-arms it, so test, fix, test is not a loop. Slightly malformed call arguments are repaired |
-| Tool search                   | Seldom-used tools load only when the agent searches for them                                                                                        |
-| Per-role skills               | Each role sees its own skill list, not the whole catalogue                                                                                          |
-| Context meter                 | `/context` splits the context into prompt sections, tool schemas and history; `/context baseline` compares before and after a change                |
-| Titles on the session's model | No side model is loaded for a six-word title                                                                                                        |
-| Lighter server                | In-process change counting and capped heap generations                                                                                              |
+**Tools**
 
-## Measured
+- `bash`, `read`, `write`, `edit`, and `!` shell commands in the session's folder.
+- SSH hosts with one kept connection; background tasks with live logs and stop.
+- Files, changes, git branch, and git worktrees.
+- A built-in browser and versioned HTML, Markdown, and SVG artifacts.
+- Webhooks, pull request watches, and repository watches.
+- Folder locks and Lancet Guard approvals.
 
-Router start context, the tokens sent before the first word of every request (llama-swap `/api/metrics/activity`,
-probe "Reply with just: ok", 2026-10-11): Pi Pocket with a router prompt 22,726; oh-my-pi 15,900; HADAL 13,226.
+**Agents and automation**
 
-The same job (add `subtract(a, b)` with a pytest test: plan, implement, review, one model, one GPU), 2026-10-11:
+- Subagents, background subagents, and Agent Teams with their own conversations.
+- Routers run a task through stages you configure, such as plan, implement, review, fix, and ship.
+- Lantern, an assistant for sessions, GitHub watches, and follow-ups.
+- Extensions add tools, prompt sections, hooks, routes, pages, and slash commands.
+- Themes, fonts, layout, density, motion, and live code editing.
 
-| Harness                 | Wall  | Requests | Prompt tokens | Cached | Prefilled | Output | Result                 |
-| ----------------------- | ----- | -------- | ------------- | ------ | --------- | ------ | ---------------------- |
-| oh-my-pi                | 213 s | 41       | 685,014       | 81%    | 130K      | 20,009 | 2 passed, review clean |
-| HADAL, before `wait`    | 187 s | 34       | 468,160       | 60%    | 186K      | 13,880 | 2 passed, review clean |
-| HADAL, `wait`           | 179 s | 36       | 470,091       | 90%    | 47K       | 14,252 | 2 passed, review ship  |
-| HADAL, all of the above | 145 s | 31       | 397,605       | 75%    | 99K       | 13,395 | 3 passed, review clean |
+## Extensions
 
-The last row is the median of three runs (136, 145 and 181 s). On a three-file repository most of these features
-barely fire, so they mainly show that they cost nothing. Server spawn time on a copy of real data fell from 548 to
-136 ms and RSS from 401 to 298 MB.
+HADAL's own features are extensions on Pi Durable. Turn them on in **Menu → Extensions**. Built-ins cover sessions,
+context, calls, work, and the app, from `subagents` and `routers` to `artifacts`, `browser`, `hosts`, and `guard`.
 
-To measure a change yourself, run the same task before and after against the same server and read
-`/api/metrics/activity` for prompt tokens, cache hits, output and wall time. A change stays only if it holds or
-improves those numbers without lowering the result.
+**Store.** **Discover** lists extensions and themes from a reviewed index. Each entry shows its source, files, and
+what it adds. HADAL installs from a pinned commit and checks each file against the index's SHA-256. Updates show a
+diff; a revoked entry says so.
+
+**Write one.** A drop-in is one `.ts` file in `~/.hadal/extensions/` that default-exports `(host, web)`. It stays
+off until the owner turns it on. Start with the [extension guide](docs/extensions.md).
 
 ## Quick start
 
-Requires Node.js 22.19 or newer. Runs on Linux, macOS and Windows; Linux is the most tested. Sign in to a provider
-first with the terminal app (from the checkout, `npx pi`, then `/login`), or later from the app's Providers sheet.
+Requires Node.js 22.19 or newer on Linux, macOS, or Windows.
 
 ```bash
-git clone https://github.com/T-Crypt/hadal.git
-cd hadal
-npm install
-npm start
+npm install -g @tcrypt/hadal
+hadal
 ```
 
-The launcher asks how your devices should connect, then prints a sign-in link and a QR code. The link is the owner's
-key: keep it private. `--rotate-token` replaces it and signs out every device that used it.
+The launcher asks how your devices should connect, then prints a sign-in link and a QR code. Keep the link private.
+Add a provider in the app, or run `npx pi` and `/login` first.
 
-While it runs: **q** quit, **r** restart the server, **a** change access, **o** open in a browser, **s** show the QR
-code.
+- Remote access, updates, and backups: [docs/running.md](docs/running.md).
+- Phone setup and one-hand use: [docs/phone.md](docs/phone.md).
+- Docker and Podman: [docs/docker.md](docs/docker.md). systemd: [docs/systemd.md](docs/systemd.md).
 
-To update a git checkout: stop the server, back up the data folder, pull, run `npm install`, and start again.
+## Command line
 
-Also: Docker or Podman with `docker compose up -d --build` ([docs/docker.md](docs/docker.md)), and a systemd unit
-([docs/systemd.md](docs/systemd.md)).
+`hadal cli` is a tab in a session, not a second app. It uses the same database and tab protocol as the browser.
 
-## Remote access
+```bash
+hadal cli                     # join the last session here, or start one
+hadal cli --session 12        # join the session open at /s/12
+hadal run -p "run the tests"  # one message, wait for the run, exit 0, or 1 if it failed
+```
 
-Choose a mode in the launcher, or pass `--access`:
+Ctrl+C detaches and prints the command to return with. The run stays on the server.
+[docs/cli.md](docs/cli.md) covers approvals, `/stop`, `/open`, and `--json`.
 
-| Mode              | Who can connect      | Notes                                                      |
-| ----------------- | -------------------- | ---------------------------------------------------------- |
-| `local`           | This machine         | `127.0.0.1`; bring your own tunnel                         |
-| `lan`             | Your local network   | Plain http                                                 |
-| `tailscale`       | Your tailnet         | Plain http on the tailnet address                          |
-| `tailscale-serve` | Your tailnet         | https at the tailnet name; needs `tailscale` 1.52 or newer |
-| `cloudflare`      | Anyone with the link | Free https quick tunnel; needs `cloudflared`               |
+## Documentation
 
-<details>
-<summary><b>Other options and requirements</b></summary>
-
-`tailscale-serve` needs `tailscale` on your `PATH`, signed in, with MagicDNS and HTTPS certificates enabled, and
-your user set as tailscaled's operator when the launcher is not root (`sudo tailscale set --operator=$USER`).
-
-Other options: `--port` (8787), `--cwd`, `--data`, `--host`, and `-y` to reuse the last access choice.
-`npm start -- --help` lists them all. Environment variables use the `HADAL_` prefix; the older `PI_POCKET_` names
-are still read. [docs/features.md](docs/features.md) lists each one.
-
-</details>
-
-> [!WARNING]
-> Anyone who can steer a session can make the agent run commands on this machine, as you. That reaches your files,
-> HADAL's own settings and tokens, and its code. Invite only people you would trust at your keyboard. View-only users
-> cannot make the agent act. [SECURITY.md](SECURITY.md) says what is protected and what is not.
-
-## Roadmap
-
-- **Interface.** The Bell look is the default now: steel depths, near-square geometry, and the readout typography,
-  on the measured tokens ([docs/design/hadal-ui.md](docs/design/hadal-ui.md)). Next the shell on the same tokens:
-  the environments-first navigator, a status readout rail, the composer as a console tray, and panels that dock
-  beside the transcript on a wide screen. Every existing shortcut, command, gesture and palette carries over;
-  `docs/parity.md` is the checklist.
-- **Server.** Measure memory first, then unload idle rooms, bound slow clients, and start the browser on first use.
-- **Living harness.** The prompt in three zones (a fixed core, a loadout that changes only when it pays, a short
-  tail with the objective and budget), skills mounted and unmounted from a registry, live pruning with recall,
-  sourced knowledge lanes, a ledger of what worked, and profiles per model architecture, starting with Qwen4.
-- **Second browser engine.** [Kitesurf](https://github.com/cloudflare/kitesurf), run locally, as a backup to
-  Chromium for reading and screenshots.
+- [Documentation site](https://t-crypt.github.io/hadal/docs/): every page, searchable.
+- [Quick start](docs/quick-start.md) and [phone guide](docs/phone.md).
+- [Features](docs/features.md): what each feature does, in short bullets.
+- [The terminal client](docs/cli.md) and [performance](docs/performance.md).
+- [Writing extensions](docs/extensions.md) and [the roadmap](docs/ROADMAP.md).
 
 ## Development
 
 ```bash
 npm run check       # type-check
-npm test            # server tests with a scripted model
 npm run check:web   # type-check web/
-npm run coverage    # tests with line coverage, held at 60%
-npm run format      # ESLint layout fixes, then Prettier
-npm run lint        # check the layout rules
-npm run shots       # regenerate the README's two previews (needs a Chromium and playwright-core)
+npm run lint        # layout rules
+npm test            # server tests with a scripted model
 ```
 
-`web/` changes reload every open browser, and extensions reload into the running server. `node test/serve.ts` runs a
-throwaway copy to test a change on. [AGENTS.md](AGENTS.md) covers editing HADAL safely from inside itself,
-[docs/extensions.md](docs/extensions.md) the extension host, and [CONTRIBUTING.md](CONTRIBUTING.md) how to send a
-change.
+`npm run format` applies the layout rules. `node test/serve.ts` runs a throwaway copy to test a change on.
+[CONTRIBUTING.md](CONTRIBUTING.md) tells how to send a change. [AGENTS.md](AGENTS.md) tells how to edit HADAL safely
+from inside itself.
 
-## Limitations
-
-- HADAL runs on Pi Durable, which is experimental; its API can change between releases. Versions are pinned in
-  `package.json`.
-- Only one server process can use the database at a time.
-- HADAL's own extensions are not supported. HADAL runs its own.
-- A git worktree keeps a session's files apart; it is not a sandbox.
-- The built-in browser needs Chromium, Chrome, Brave or Edge on the server.
+> [!WARNING]
+> Anyone who can steer a session can make the agent run commands on this machine, as you. Invite only people you
+> would trust at your keyboard. View-only users cannot make the agent act. [SECURITY.md](SECURITY.md) says what is
+> protected and what is not.
 
 ## Origins
 
 HADAL began as a fork of [Pi Pocket](https://github.com/TannerMidd/pi-pocket) by Tanner Middleton and broke away at
 Pi Pocket 0.28.2. It runs agents on [Pi Durable](https://earendil.com/posts/pi-durable/) and the model runtime from
-Earendil, and several context features were ported from [oh-my-pi](https://github.com/can1357/oh-my-pi). HADAL is
-independent and not affiliated with either project.
+Earendil. HADAL is independent and not affiliated with either project.
 
-## Support
-
-If HADAL is useful to you, you can support its work on [Ko-fi](https://ko-fi.com/tcrypt).
-
-## License
+## License and support
 
 [MIT](LICENSE), keeping the original Pi Pocket notice. Bundled fonts keep their own licenses, beside them in
 [web/fonts/](web/fonts/). One dependency is not MIT: HEIC photos are decoded with
 [libheif-js](https://github.com/catdad-experiments/libheif-js) (LGPL-3.0), an ordinary npm package you can replace.
-To report a security problem, see [SECURITY.md](SECURITY.md).
+
+If HADAL is useful to you, you can support its work on [Ko-fi](https://ko-fi.com/tcrypt).

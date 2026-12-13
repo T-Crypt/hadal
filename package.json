@@ -61,13 +61,13 @@
         "prepublishOnly": "npm run check && npm run lint && npm test"
     },
     "dependencies": {
-        "@earendil-works/chord": "1.9.0",
-        "@earendil-works/pi-ai": "1.9.0",
-        "@earendil-works/pi-codemode": "1.9.0",
-        "@earendil-works/pi-coding-agent": "1.9.0",
-        "@earendil-works/pi-durable": "1.9.0",
-        "@earendil-works/pi-mcp": "1.9.0",
-        "@earendil-works/pi-schema": "1.9.0",
+        "@earendil-works/chord": "1.5.2",
+        "@earendil-works/pi-ai": "1.5.2",
+        "@earendil-works/pi-codemode": "1.5.2",
+        "@earendil-works/pi-coding-agent": "1.5.2",
+        "@earendil-works/pi-durable": "1.5.2",
+        "@earendil-works/pi-mcp": "1.5.2",
+        "@earendil-works/pi-schema": "1.5.2",
         "dompurify": "^3.5.1",
         "heic-convert": "^2.1.0",
         "htm": "^3.1.1",
@@ -93,7 +93,7 @@
         "eslint": "^10.16.0",
         "eslint-config-prettier": "10.2.0",
         "prettier": "3.10.2",
-        "typescript": "^7.0.2",
+        "typescript": "^6.0.3",
         "typescript-eslint": "^8.75.0"
     }
 }

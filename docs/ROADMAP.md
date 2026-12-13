@@ -262,6 +262,14 @@ Each ends in a check a reviewer can run.
    Check: the 12-task set runs from `hadal cli`, with exit codes.
 6. **Endpoint registry.** Two engines behind one server, routing by model and cache, health and queue state visible.
    Check: a run on engine A, a tool call, and a second run on engine B, with the swap shown.
+7. **MCP core.** One server from `mcp-servers.json` reaches the agent through tool search, survives a restart, and
+   names a dead server.
+   Check: point at a test MCP server, stop it, start it, and call a tool.
+8. **Sandbox mode.** A bash call runs workspace-write with the network off, and a call that leaves the workspace
+   fails with a reason.
+   Check: write inside the folder, read outside it, and try a network call in each mode.
+9. **Release health.** A release publishes to npm, tags the commit, and has a changelog.
+   Check: install the published version in a clean folder and run `hadal cli --help`.
 
 ## Non-goals
 

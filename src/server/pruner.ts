@@ -401,7 +401,7 @@ export class Pruner {
         },
         api: HookApi,
         context: Context,
-    ): Promise<{ summary: string } | undefined> {
+    ): Promise<{ kind: "summary"; summary: string } | undefined> {
         if (this.#app.pip.ownerOf(api.conversationId) !== undefined) {
             return undefined;
         }
@@ -443,7 +443,7 @@ export class Pruner {
             `Pruned ${compaction.messages.length} messages into ${pruned.tokens} tokens of note without a summary call`,
         );
 
-        return { summary: pruned.summary };
+        return { kind: "summary", summary: pruned.summary };
     }
 
     /** The context window the policy's threshold is measured against; 0 when the model has none (or is unknown). */

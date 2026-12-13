@@ -9,7 +9,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { BACKGROUND_CONTEXT, withAbortSignal } from "@earendil-works/chord/context";
-import { getOrThrow } from "@earendil-works/pi-durable/env";
+import { type ExecutionEnv, getOrThrow } from "@earendil-works/pi-durable/env";
 import { createEnvConformance } from "@earendil-works/pi-durable/testing";
 import { shellQuote, sshFailure, SshExecutionEnv } from "../src/server/ssh-env.ts";
 
@@ -18,7 +18,7 @@ const context = BACKGROUND_CONTEXT;
 /** Cases that need what a host over SSH does not offer: a file watcher. */
 const UNSUPPORTED = /watch/i;
 
-async function withEnv(use: (env: SshExecutionEnv) => Promise<void>): Promise<void> {
+async function withEnv(use: (env: ExecutionEnv) => Promise<void>): Promise<void> {
     const dir = await mkdtemp(join(tmpdir(), "ssh-env-"));
 
     try {

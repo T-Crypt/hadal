@@ -1019,7 +1019,19 @@ export class SshExecutionEnv implements ExecutionEnv {
         return run.ok ? ok(undefined) : run;
     }
 
-    // ─── Watching ───────────────────────────────────────────────────────────
+    async flushDir(path: string, context: Context): Promise<Result<void, FileError>> {
+        const abs = posix.resolve(this.cwd, path);
+        const quoted = shellQuote(abs);
+        // A directory is fsynced through a handle opened read-only: `sync --` where coreutils has it, then Python
+        // where the host's sync takes no operand. A file that is not a directory fails as such, not as a bad open.
+        const run = await this.#file(
+            `[ -d ${quoted} ] || { if [ -e ${quoted} ]; then echo "${abs}: Not a directory" >&2; else echo "${abs}: No such file or directory" >&2; fi; exit 1; }\nsync -- ${quoted} 2>/dev/null || python3 -c 'import os, sys; fd = os.open(sys.argv[1], os.O_RDONLY); os.fsync(fd); os.close(fd)' ${quoted}`,
+            abs,
+            context,
+        );
+
+        return run.ok ? ok(undefined) : run;
+    }
 
     async watch(
         _targets: readonly WatchTarget[],

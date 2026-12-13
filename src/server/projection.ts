@@ -275,6 +275,8 @@ export type ClientLimit = {
 
 export type ClientLive = {
     busy: boolean;
+    /** The run's task id while it works: a machine reader names the run that an answer or a failure belongs to. */
+    run?: number;
     limit?: ClientLimit;
     generation?: {
         attempt: number;
@@ -714,6 +716,10 @@ export function projectLive(live: LiveState | undefined): ClientLive {
     }
 
     const out: ClientLive = { busy: live.run !== undefined };
+
+    if (live.run !== undefined) {
+        out.run = live.run.taskId;
+    }
 
     if (live.generation !== undefined) {
         const message = live.generation.message as { content?: unknown } | undefined;

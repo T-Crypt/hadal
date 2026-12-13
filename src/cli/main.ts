@@ -21,8 +21,9 @@ import {
     type SessionSummary,
 } from "./client.ts";
 import { followStream, SignInRefused } from "./events.ts";
-import { dim, paint, say } from "./render.ts";
+import { dim, paint, say as sayTerminal } from "./render.ts";
 import { type Attached, reachServer, stopServer } from "./server.ts";
+import { JsonFeed } from "./json.ts";
 import { Printer } from "./view.ts";
 
 const argv = process.argv.slice(2);
@@ -39,10 +40,23 @@ if (options.unknown !== undefined) {
     process.exit(2);
 }
 
+// `--json` is the one-shot `run`'s output: `cli` is a conversation, with prompts and typed input of its own.
+if (options.json && mode !== "run") {
+    console.error("`--json` is only for `hadal run`.");
+    process.exit(2);
+}
+
 // `--data` is the same folder the launcher's `--data` is: the token, the CLI's own files, and the server it starts.
 if (options.data !== undefined) {
     process.env.HADAL_DIR = resolve(options.data);
 }
+
+// With `--json` stdout carries one JSON object per line, and nothing else: what a person would read goes unsaid.
+const say = (text: string): void => {
+    if (!options.json) {
+        sayTerminal(text);
+    }
+};
 
 const config = loadConfig();
 const serverUrl = (options.server ?? config.serverUrl ?? "http://127.0.0.1:8787").replace(
@@ -51,7 +65,7 @@ const serverUrl = (options.server ?? config.serverUrl ?? "http://127.0.0.1:8787"
 );
 const controller = new AbortController();
 let attached: Attached = { started: false };
-let printer: Printer | undefined;
+let printer: Printer | JsonFeed | undefined;
 let sessionId: number | undefined;
 let sent = false;
 let stopping = false;
@@ -61,6 +75,11 @@ async function leave(code: number, note?: string): Promise<never> {
     if (!stopping) {
         stopping = true;
         printer?.settle();
+
+        if (printer instanceof JsonFeed) {
+            printer.finish(code);
+        }
+
         controller.abort();
 
         if (attached.started && !options.leave) {
@@ -175,7 +194,9 @@ saveConfig({ ...config, serverUrl, lastSession: open });
 
 // ─── The tab ────────────────────────────────────────────────────────────
 
-printer = new Printer({ thinking: options.thinking, verbose: options.verbose, session: open });
+printer = options.json
+    ? new JsonFeed({ session: open })
+    : new Printer({ thinking: options.thinking, verbose: options.verbose, session: open });
 
 // The status line's seconds move on their own: events only say what changed, not how long it has been.
 setInterval(() => printer?.tick(), 1000).unref();

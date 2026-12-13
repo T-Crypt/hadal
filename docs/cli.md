@@ -12,6 +12,7 @@ hadal cli --session 12        # join session 12 (the one in the browser at /s/12
 hadal cli --new               # start a session in this folder
 hadal cli --list              # the sessions, with a terminal or browser mark, and exit
 hadal run -p "run the tests"  # send one message, wait for the run, and exit
+hadal run -p "run the tests" --json  # the same run, as JSON lines for a program
 ```
 
 `hadal` alone and `hadal serve` still run the launcher.
@@ -81,6 +82,32 @@ Keys and commands:
 `hadal run` waits while the server retries an attempt or waits out a provider's limit. A run that fails after its
 retries exits 1. There is no default timeout: a long run is a real run. Use `timeout` when a script needs one.
 
+## Machine-readable output
+
+`hadal run --json` writes one JSON object per line to stdout, and nothing else: the human lines, colours and status
+lines stay off. Errors still go to stderr. A program reads the lines as they arrive and stops at `end`:
+
+| `type`        | What it says                                                                     |
+| ------------- | -------------------------------------------------------------------------------- |
+| `run`         | The run started: `run` (its id), `session`, and its title and model when known   |
+| `step`        | One transcript step: `role` for a message, else `kind`, with its text or command |
+| `tool`        | A tool call: `call`, `name`, and `args`                                          |
+| `tool_status` | A call's status while it runs: `running` or `done`, and its output so far        |
+| `tool_result` | A call's result: `ok`, and the output                                            |
+| `retry`       | The server is retrying an attempt: `attempt` and `error`                         |
+| `limit`       | The server is waiting out a provider's limit: `until` and `reason`               |
+| `approval`    | An approval is waiting; answer it in the browser, since `run` does not answer it |
+| `usage`       | Cost, context tokens and speed, when they change                                 |
+| `answer`      | The final answer's `text`, just before `end`                                     |
+| `end`         | `exit` (the exit code) and `outcome`: `ok`, `failed`, or `interrupted`           |
+
+Every line that belongs to a run carries its `run` id and `session` id. A line that arrives before the run starts,
+as when no token was found, has no `run`. Example:
+
+```bash
+hadal run -p "say hello" --json | jq -c 'select(.type == "end") | {exit, outcome}'
+```
+
 ## The files it keeps
 
 In the data folder (`~/.hadal`, or `HADAL_DIR`, or `--data`):
@@ -98,7 +125,6 @@ The owner token itself stays in `config.json`, where the server keeps it.
 - No full-screen interface: it prints lines, and the shell keeps the scrollback.
 - No files panel, diff review, subagents board, or browser panel.
 - No approvals with typed fields; those say to answer in the browser.
-- No `--json` output; `run` prints lines for a person.
 
 The design, the action-to-route list and the build notes are in [design/cli.md](design/cli.md),
 [design/cli-contract.md](design/cli-contract.md) and [design/cli-implementation-notes.md](design/cli-implementation-notes.md).

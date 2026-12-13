@@ -1,0 +1,21 @@
+# Keeps the packages, and the actions the workflows run, current without a pull request for each one. Both ecosystems
+# are grouped into one update a week, so a review sees one branch, and a broken package fails one CI run.
+version: 2
+updates:
+    - package-ecosystem: npm
+      directory: "/"
+      schedule:
+          interval: weekly
+      groups:
+          npm:
+              patterns:
+                  - "*"
+
+    - package-ecosystem: github-actions
+      directory: "/"
+      schedule:
+          interval: weekly
+      groups:
+          actions:
+              patterns:
+                  - "*"

@@ -5,10 +5,11 @@ import { type ChildProcess, spawn } from "node:child_process";
 import { createServer, type Server } from "node:http";
 import { fileURLToPath } from "node:url";
 import { after, before, test } from "node:test";
-import { cleanUp, newSession, openApp, scriptedModel } from "./helpers.ts";
+import { cleanUp, echo, newSession, openApp, scriptedModel } from "./helpers.ts";
 import type { App } from "./helpers.ts";
 import { createHandler } from "../src/server/http.ts";
 import { JsonFeed } from "../src/cli/json.ts";
+import type { FauxResponseFactory } from "@earendil-works/pi-ai";
 
 const BIN = fileURLToPath(new URL("../bin/hadal.js", import.meta.url));
 
@@ -16,8 +17,16 @@ let app: App;
 let server: Server;
 let url: string;
 
+// The run line comes from a view that sees the run still busy. A fast answer can end before the first view arrives, so
+// this model waits: the test then checks the line a machine reader gets, not how fast the runner was.
+const slowEcho: FauxResponseFactory = async (context, options, state, model) => {
+    await new Promise((resolve) => setTimeout(resolve, 500));
+
+    return (echo as FauxResponseFactory)(context, options, state, model);
+};
+
 before(async () => {
-    app = await openApp(scriptedModel());
+    app = await openApp(scriptedModel(slowEcho));
     server = createServer(
         createHandler({ app, listen: { host: "127.0.0.1", port: 0 }, restart: () => {} }),
     );

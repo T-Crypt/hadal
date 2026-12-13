@@ -86,8 +86,8 @@ summaries. It does not build 1,000 rows to return 50.
   opened.
 - The Archived tab asks for page 1 when it opens, page 2 when the last row comes into view, and a new page 1 when
   the query changes. It never relies on `state.sessions`.
-- An archived session opened by URL is added to the payload for that connection with `archived: true`, so the
-  existing `sessionById` lookup works. The active list ignores it.
+- An archived session opened by URL still resolves through `sessionById`. The view carries its title and folder,
+  and a one-session fetch fills the row when the list does not have it. The active list ignores archived rows.
 - `setArchived` still moves one row: unarchive removes it from the archive page and refreshes the active list.
 - Extensions that read `store.sessions` see active sessions only. `store.archive` is the documented place for the
   archive. This is a behavior change and needs a line in the extension API notes.

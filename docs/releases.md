@@ -16,8 +16,8 @@ A week with nothing to ship has no release. A change that is not ready by the fr
 A release is the tag and the GitHub release, and the app reads both to offer an update. Publishing a release also runs
 `.github/workflows/publish.yml`, which puts the package on npm as `@t-crypt/hadal` with npm trusted publishing, so no
 npm token is stored. A version with a pre-release part goes to npm's `beta` dist-tag, never to `latest`. The first
-release was `v0.29.0`, 2026-11-17, a GitHub release only. `v0.30.0` is the first release for npm; its first publish
-is by hand as below.
+release was `v0.29.0`, 2026-11-17, a GitHub release only. `v0.30.0` is prepared for npm; its first publish is by
+hand as below.
 
 ## Versions
 

@@ -33,13 +33,10 @@ const model = scriptedModel(
 Object.assign(model.getModel("faux-2")!, { baseUrl: "https://203.0.113.9/v1" });
 
 // Two more cloud models, named so the model-origin registry can tell them apart.
-const cloud = model.getModel("faux-2")!;
-
-model.models.push(
-    Object.assign({}, cloud, { id: "claude-sonnet-4", baseUrl: "https://api.anthropic.com/v1" }),
-    Object.assign({}, cloud, { id: "gpt-5", baseUrl: "https://api.openai.com/v1" }),
-    Object.assign({}, cloud, { id: "deepseek-v3", baseUrl: "https://api.deepseek.com/v1" }),
-);
+// The three cloud models, named so the model-origin registry can tell them apart.
+Object.assign(model.getModel("claude-sonnet-4")!, { baseUrl: "https://api.anthropic.com/v1" });
+Object.assign(model.getModel("gpt-5")!, { baseUrl: "https://api.openai.com/v1" });
+Object.assign(model.getModel("deepseek-v3")!, { baseUrl: "https://api.deepseek.com/v1" });
 
 const vault = join(root, "vault");
 const outside = join(root, "outside");

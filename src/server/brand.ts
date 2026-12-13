@@ -17,4 +17,4 @@ export const CLI = "hadal";
  * sheet suggests all read it here. `PACKAGE_NAMES` in `update-state.ts` lists the names published
  * so far, so an install of an older one can still update.
  */
-export const PACKAGE = "@t-crypt/hadal";
+export const PACKAGE = "@tcrypt/hadal";

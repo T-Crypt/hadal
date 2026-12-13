@@ -29,7 +29,7 @@ export const UPDATE_DIR = ".pocket-update";
  * and `test/npm-update.test.ts` holds the two in step. This file runs in the launcher too, so it
  * imports nothing but Node and names the list here.
  */
-export const PACKAGE_NAMES = ["hadal", "@t-crypt/hadal"];
+export const PACKAGE_NAMES = ["hadal", "@tcrypt/hadal"];
 
 /** An update under way, written before staging or changing the live package or checkout. */
 export type PendingUpdate = {

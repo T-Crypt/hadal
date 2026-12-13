@@ -20,7 +20,7 @@ test("only the exact global npm root can update; local and npx installs show the
     const root = mkdtempSync(join(tmpdir(), "hadal-install-kinds-"));
     const before = process.env.npm_config_prefix;
     // What people install now is scoped, and an install from before the scope sits beside it.
-    const scope = ["@t-crypt", "hadal"];
+    const scope = ["@tcrypt", "hadal"];
     const globalRoot = process.platform === "win32" ? "node_modules" : "lib/node_modules";
     const globalModules = join(root, "prefix", globalRoot);
     const global = join(root, "prefix", globalRoot, ...scope);

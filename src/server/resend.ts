@@ -151,7 +151,7 @@ export const interruptTask = (stopRun: StopRun) =>
                         }
 
                         await runtime.commit(async (tx) => {
-                            await conversation?.submit(tx, {
+                            await conversation?.admit(tx, {
                                 type: "input",
                                 content,
                                 requestId,

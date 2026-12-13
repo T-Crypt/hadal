@@ -19,23 +19,23 @@ import { fauxAssistantMessage, fauxText } from "@earendil-works/pi-ai/providers/
 import { AgentDoc } from "@earendil-works/pi-durable";
 
 let calls: string[] = [];
-const model = scriptedModel((_request, _options, _state, asked) => {
-    calls.push(asked.id);
+const model = scriptedModel(
+    (_request, _options, _state, asked) => {
+        calls.push(asked.id);
 
-    return fauxAssistantMessage([fauxText("ok")]);
-});
+        return fauxAssistantMessage([fauxText("ok")]);
+    },
+    // A provider holds the models it is made with, so the cloud ones are given here.
+    [{ id: "claude-sonnet-4" }, { id: "gpt-5" }, { id: "deepseek-v3" }],
+);
 
 // faux-2 stands for a cloud model: its address is a public one (TEST-NET-3, nothing answers there).
 Object.assign(model.getModel("faux-2")!, { baseUrl: "https://203.0.113.9/v1" });
 
-// Two more cloud models, named so the model-origin registry can tell them apart.
-const cloud = model.getModel("faux-2")!;
-
-model.models.push(
-    Object.assign({}, cloud, { id: "claude-sonnet-4", baseUrl: "https://api.anthropic.com/v1" }),
-    Object.assign({}, cloud, { id: "gpt-5", baseUrl: "https://api.openai.com/v1" }),
-    Object.assign({}, cloud, { id: "deepseek-v3", baseUrl: "https://api.deepseek.com/v1" }),
-);
+// The three cloud models, named so the model-origin registry can tell them apart.
+Object.assign(model.getModel("claude-sonnet-4")!, { baseUrl: "https://api.anthropic.com/v1" });
+Object.assign(model.getModel("gpt-5")!, { baseUrl: "https://api.openai.com/v1" });
+Object.assign(model.getModel("deepseek-v3")!, { baseUrl: "https://api.deepseek.com/v1" });
 
 const vault = join(root, "vault");
 const outside = join(root, "outside");

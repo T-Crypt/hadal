@@ -3,7 +3,19 @@
 
 export const SIDEBAR = [
     {
-        label: "Getting started",
+        label: "Using HADAL",
+        items: [
+            ["docs/running.md", "Quick start and remote access"],
+            ["docs/features.md", "Features"],
+            ["docs/cli.md", "The terminal client"],
+            ["docs/performance.md", "Performance"],
+            ["docs/docker.md", "Docker and Podman"],
+            ["docs/systemd.md", "systemd service"],
+            ["docs/releases.md", "Releases and betas"],
+        ],
+    },
+    {
+        label: "Extending HADAL",
         items: [
             ["docs/extensions.md", "Overview"],
             ["docs/extensions/first-extension.md", "Your first extension"],
@@ -71,17 +83,12 @@ export const SIDEBAR = [
         items: [
             ["docs/index.md", "Documentation map"],
             ["CONTRIBUTING.md", "Contributing"],
-            ["docs/cli.md", "The terminal client"],
-            ["docs/docker.md", "Docker and Podman"],
-            ["docs/systemd.md", "systemd service"],
             ["docs/embedders.md", "Embedders"],
             ["docs/self-editing.md", "Changing the code"],
             ["docs/parity.md", "Interface parity"],
             ["docs/map.md", "Project map"],
             ["docs/architecture.md", "Architecture"],
             ["docs/ROADMAP.md", "Roadmap"],
-            ["docs/features.md", "Features"],
-            ["docs/releases.md", "Releases and betas"],
             ["docs/release-notes.md", "Release notes"],
         ],
     },

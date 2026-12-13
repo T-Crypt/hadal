@@ -76,9 +76,12 @@ import {
 } from "./gallery/themes.ts";
 import { pocketPackage, pocketVersion } from "./versions.ts";
 
-/** The index HADAL reads unless the owner picks one: none. The gallery lists nothing until an index is chosen. */
-export const DEFAULT_INDEX = "";
-/** What the gallery lists with no index picked. */
+/**
+ * The index HADAL reads unless the owner picks one: the store that ships with HADAL, published by the Pages workflow
+ * from site/gallery/index.json. The owner can point the gallery at another index in the same sheet.
+ */
+export const DEFAULT_INDEX = "https://t-crypt.github.io/hadal/gallery/index.json";
+/** What the gallery lists when there is no index to read. */
 const EMPTY_INDEX: Index = {
     entries: [],
     themes: [],
@@ -264,9 +267,12 @@ export class Gallery {
                     await readFile(join(this.#folder(), "settings.json"), "utf8"),
                 ) as { index?: unknown };
 
+                // An empty index saved before HADAL shipped one means the default: the store shows on an
+                // installation that never picked an index, or picked none.
                 if (
                     typeof saved.index === "string" &&
-                    (saved.index === "" || addressProblem(saved.index) === undefined)
+                    saved.index !== "" &&
+                    addressProblem(saved.index) === undefined
                 ) {
                     index = saved.index;
                 }
@@ -598,7 +604,7 @@ export class Gallery {
         };
     }
 
-    /** The index read now, and the read's problem, without failing: a gallery with no index still lists what it has. */
+    /** The index read now, and the read's problem, without failing: a gallery whose index cannot be read still lists what it has. */
     async #tryIndex(fresh: boolean): Promise<{ read?: Read; error?: string }> {
         try {
             const read = await this.#index(fresh);

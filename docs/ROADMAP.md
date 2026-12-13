@@ -1,130 +1,219 @@
 # HADAL roadmap
 
-High level plan, 2026-11-17. This page says where HADAL goes and why. Each item names the metric that decides whether it
-stays; a feature that does not move its metric is removed. Per-change plans live beside it in `docs/design/`.
+High level plan, 2026-12-12. This page says where HADAL goes and why. Each item names the metric that decides whether
+it stays; a feature that does not move its metric is removed. Per-change plans live beside it in `docs/design/`.
 
 ## Where HADAL is now
 
 A durable, multiplayer server that runs agent sessions on local or cloud models, a browser client, and a terminal
-client (`hadal cli`) that speaks the same protocol. The prompt is byte-stable within a session, context is pruned before
-it is summarised, and several context features were measured against another harness (see the README's measured
-section). It does not yet have more than one engine behind one server, usage history a person can read, or the profile page that
-would make the rail's last button worth its slot.
+client (`hadal cli`) that speaks the same protocol. The prompt is byte-stable within a session, context is pruned
+before it is summarised, requests queue per model, and a run keeps the engine holding its cache. Version 0.29.0
+ships a reviewed extension gallery, but its index was empty until now.
+
+HADAL is larger than it needs to be. The server starts in about 136 ms on a copy of real data and holds about 298 MB
+with one open session, measured 2026-10-11; that is a good base but not a budget. Most built-in modules are on by
+default, and their tools and prompt sections load before a session shows whether it needs them. The CLI covers the
+loop but not every approval and switch a browser does. No side-by-side task comparison exists against OpenCode 2.
 
 ## Principles
 
-1. **The server owns the state.** Sessions, runs, usage and approvals live in the database. Clients are tabs; closing
-   one loses nothing. Every feature must work from both clients, or name why it cannot.
-2. **Measure on the same task.** A change to the prompt, the tools or the loop is compared before and after on the same
-   task, model and engine, reading `/api/metrics/activity`. Numbers in a paper are a lead, not a result.
-3. **Closer to the model means fewer surprises.** A stable prefix, a stable tool list, and pruning before summarising
-   beat a clever prompt rebuilt every turn.
-4. **Any number of engines.** One GPU, many GPUs, or a rack of machines on the network is a configuration, not a
-   variant of the product. Nothing in the code assumes one card.
-5. **Reversible by default.** Every schema addition is optional and defaulted; every feature has an off switch; every
-   data change has a documented undo.
-6. **No AI attribution.** Commits, PRs and docs carry the author's name only.
+1. **The server owns the state.** Sessions, runs, usage, and approvals live in the database. Clients are tabs;
+   closing one loses nothing. Every feature works from both clients, or names why it cannot.
+2. **Small by default.** A module, tool schema, or prompt section that no session used in a week moves behind tool
+   search, or out. The smallest useful context wins.
+3. **Measure on the same task.** Compare before and after on the same task, model, and engine, reading
+   `/api/metrics/activity`. Compare against another harness on the same task set. A paper's numbers are a lead, not
+   a result.
+4. **Closer to the model means fewer surprises.** A stable prefix, a stable tool list, and pruning before
+   summarising beat a clever prompt rebuilt every turn.
+5. **The person decides what runs.** HADAL may observe habits and propose a change. It turns on code, widens a
+   permission, or changes a prompt only with an explicit yes.
+6. **Reversible by default.** Every schema addition is optional and defaulted; every feature has an off switch;
+   every data change has a documented undo.
+7. **No AI attribution.** Commits, pull requests, and docs carry the author's name only.
 
-## Track 1: reliability (server and CLI)
+## Track 1: slim, fast, and at parity with OpenCode 2
 
-Goal: a run survives anything short of the database being lost.
+Goal: the same work, in fewer tokens and less time, on a server small enough for the box that serves the model. The
+external baseline is OpenCode 2.5.1 on the same model, engine, and task set.
 
-| Item                | What changes                                                                                                                       | Metric                                             |
-| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
-| Stream resilience   | Reconnect with backoff on both clients; a reattached tab gets a full view; an interrupted send is retried with the same request id | Runs lost per week: 0                              |
-| Run ledger          | Every run's start, end, outcome and failure reason is a row a client can read after the fact                                       | Runs with an unknown outcome: 0                    |
-| CLI parity          | `hadal cli` covers approvals with fields, attachments, `/stop`, model and thinking switches, and `hadal run --json` for scripts    | Actions a person must do in a browser, per task: 0 |
-| Crash recovery test | A test kills the server mid-run and asserts the run resumes and the CLI shows the same transcript                                  | Test green in CI                                   |
-| Backpressure        | A slow tab is cut off and resyncs instead of holding the server's memory; already bounded for streams, needs a CLI case            | RSS under a stalled client: flat                   |
-| Memory budget       | Measure the server with 1, 10 and 100 open sessions; set `MemoryHigh` from the measured figure                                     | RSS per open session: recorded                     |
+What OpenCode 2 changed, from its docs and releases (read 2026-12-12; not measured here yet):
 
-## Track 2: closer to the model
+- One background service serves every client through a revised server API and SDK, instead of a server embedded in
+  the terminal.
+- The CLI ships as platform-specific native binaries, with a Rust CLI in preview.
+- Permissions are one ordered list; models have variants; compaction keeps a token budget and checkpoints; MCP
+  servers share pooled connections.
+- Code Mode, subagents, and automations are first-class, with plugin and hook APIs around them.
 
-Goal: the best local-model harness, measured against the same task. Local models spend tokens on the work, not on
-the harness.
+Source: [OpenCode 2 docs](https://opencode.ai/v2/docs) and its release notes, read 2026-12-12.
 
-- **Prefix discipline.** The system prompt stays byte-stable for a session. The date, the objective and the budget go
-  last. A test asserts every request starts with the one before it.
-- **Prune, then summarise.** Extend live pruning: a read of a file since edited, a repeated call's earlier output, an
-  error whose fix is known, old soundings. Each becomes a stub with a recall handle. Regret is measured: recalls per
-  hundred prunes.
+HADAL already has the same shape in several places: one server owns the state, clients are tabs, the CLI uses the
+same protocol, and compaction prunes before it summarises. The gaps are measurement, startup cost, prompt weight,
+and CLI coverage.
+
+| Item                | What changes                                                                                                                                                           | Metric                                                                |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| Task benchmark      | A fixed set of 12 tasks (small edit, test fix, refactor, bug hunt, docs change, migration) run on HADAL and OpenCode 2 on the same model and engine, three runs each   | Wall time, time to first token, prompt and output tokens, cached rate |
+| Prompt diet         | Each built-in section and tool schema gets a byte budget. Unused sections move behind tool search, or render only when their module has work to do                     | Start context tokens; tokens per task                                 |
+| Module diet         | Merge or remove built-ins that no session used in 30 days. Keep the tool, drop the module surface where a tool is enough                                               | Modules loaded at start; RSS                                          |
+| Lazy loading        | Load a module's tools and routes on first use, not at server start, except the prompt and the modules a session needs to begin                                         | Spawn time; RSS; first-token time                                     |
+| Server budget       | Hold spawn at 150 ms or less on a real-data copy, and RSS at 300 MB or less with one open session. Measure 1, 10, and 100 sessions                                     | Spawn time; RSS per open session                                      |
+| No hidden request   | No side model for titles, classifiers, or summaries. A helper request must name its cost and show it in spend                                                          | Requests per task; output tokens                                      |
+| CLI coverage        | Approvals with fields, attachments, `/stop`, model and thinking switches, `hadal run --json`, and a compact status line at 80 columns                                  | Actions that need a browser, per task: 0                              |
+| CLI start           | Lazy imports; a start that prints the session before the model list arrives                                                                                            | Time to first prompt: 150 ms or less                                  |
+| Stream and recovery | Reconnect with backoff on both clients; a reattached tab gets a full view; an interrupted send retries with the same request id; a crash test kills the server mid-run | Runs lost or with an unknown outcome, per week: 0                     |
+
+The benchmark table goes in [performance.md](performance.md) with the date and the exact versions. HADAL does not
+copy OpenCode's number from a blog post; the number is this machine's, on the same task.
+
+## Track 2: the habit learner
+
+Goal: HADAL learns the routines of the person who uses it every day, and removes repeated setup without hiding what
+it changed. Busy engineers should not rebuild the same context each morning.
+
+The loop is observe, propose, approve, apply, undo.
+
+- **Observe.** For each person and folder, record which tools, commands, skills, modules, models, and checks a
+  session used, and when. Counts and last use only, never message text. The record is a document kind keyed by
+  person and folder, pruned after 90 days.
+- **Propose.** When a pattern repeats, HADAL offers a change on a card. Examples: keep the test tool direct in this
+  folder and move the rest behind tool search; load the deploy skill only in the infra folder; run `npm test` after
+  an edit here; start this folder's sessions on the model used the last ten times; turn off a module this person
+  never uses.
+- **Approve.** The person sees what changes, the evidence (three uses in 14 days, say), and the undo. Nothing
+  applies without a yes. A rejected proposal is not offered again for 30 days.
+- **Apply.** Habits are settings with a scope: this session, this folder, this person, or everywhere. They show in
+  the Extensions sheet with their reason and an off switch. An approved habit is visible in the change log.
+- **Undo.** One tap restores the previous exposure. A habit that is not used for 30 days expires.
+
+What may be automatic, and what may not:
+
+- **Automatic:** which built-in modules and tools are exposed, which skills and prompt sections load, which model a
+  folder starts on, and which learned check runs after an edit. All are reversible exposure changes.
+- **Approved, never automatic:** turning on a drop-in's code, widening a permission, adding a net new command or
+  hook, or changing an `AGENTS.md`. These need the owner's yes each time.
+
+Hooks come from repetition, not generation. If a person runs the same check after an edit three times, HADAL
+proposes a hook that runs it. A proposed hook is a named template the person can read, not generated code. A new
+drop-in is drafted only when the person asks for one, and arrives off.
+
+| Item             | What changes                                                                                                        | Metric                                                   |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| Habit record     | Per person and folder: counts and last use of tools, commands, skills, modules, models, and checks. No message text | Storage per person: bounded; tokens added to a prompt: 0 |
+| Suggestions      | A card with evidence, scope, and undo; at most 3 open at once                                                       | Accepted / proposed; a proposal a person undoes: 0       |
+| Context exposure | Tools and skills load by habit and task, not only by a static list                                                  | Prompt tokens per session; tool calls per task           |
+| Learned hooks    | A repeated manual check becomes a proposed hook template                                                            | Manual repeats removed per week; false runs: 0           |
+| Habit expiry     | An unused habit expires and says so                                                                                 | Stale settings after 30 days: 0                          |
+
+The failure mode to watch: a habit that is wrong but plausible. Every proposal names its evidence, and the person
+can see what context a session loaded in `/context`.
+
+## Track 3: the extension store and the Pi ecosystem
+
+Goal: a person finds, reads, installs, and updates an extension in under a minute, and knows what it can reach
+before it runs.
+
+The gallery already installs from a reviewed index, pins every file by SHA-256, starts drop-ins off, shows updates
+as a diff, and reports a revoked version. This track makes it a store.
+
+- **A shipped index.** `site/gallery/index.json` publishes at `https://t-crypt.github.io/hadal/gallery/index.json`,
+  and `DEFAULT_INDEX` reads it. It starts with the tested examples: clock, word count, read page, quiet note,
+  server status, no force-push. The index is generated from `docs/examples/` by
+  `scripts/build-gallery-index.mjs` and checked by tests, so the store cannot drift from the code.
+- **A community index.** Entries arrive by pull request to an index repository. Review checks what an entry
+  declares against the module as it loads, scans what it can reach, and pins the commit and file hashes. A
+  revocation is a one-line entry and reaches installed copies on the next check.
+- **One place for themes.** Themes already install from the same index. The store shows a theme in its own colors
+  before install, and applies nothing until the person chooses it.
+- **The Pi ecosystem.** HADAL modules are Pi Durable extensions, not Pi CLI plugins. Pi CLI plugins do not run
+  unchanged. The store should still be the place a Pi user looks:
+    - Skills and `AGENTS.md` instructions work as they are; list them.
+    - MCP servers work through Pi's MCP client; list them with a tested badge.
+    - Pi CLI plugins get a compatibility page: what runs, what needs a port, and what cannot work. Porting notes
+      name the old hook or tool and its Pi Durable replacement.
+    - A Pi package with no HADAL path is listed as "not yet" with the reason, not hidden.
+- **Trust at a glance.** Each entry keeps what it can reach, who wrote it, the pinned commit, and what changed
+  since the installed version. The install question stays one screen.
+
+| Item              | What changes                                                                       | Metric                                                      |
+| ----------------- | ---------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| Shipped index     | The store lists first-party, tested extensions on a fresh install                  | Entries listed at first start; broken entries: 0            |
+| Community review  | An index repository with checks that use HADAL's own parser                        | Entries that pass review first time; review time per entry  |
+| Pi directory      | A page per Pi package: works, needs a port, or cannot work, with the reason        | Packages with a verdict; broken ports reported per month: 0 |
+| Install to work   | From Discover to a working extension, with the code read first                     | Median time; installs that fail a hash check: 0             |
+| Updates and trust | An update shows its diff and its new declarations; a revocation turns a module off | Revoked versions still on after 24 hours: 0                 |
+
+## Track 4: closer to the model
+
+Goal: local models spend tokens on the work, not on the harness.
+
+- **Prefix discipline.** The system prompt stays byte-stable for a session. The date, the objective, and the budget
+  go last. A test asserts every request starts with the one before it.
+- **Prune, then summarise.** Extend live pruning: a read of a file since edited, a repeated call's earlier output,
+  an error whose fix is known, and old soundings each become a stub with a recall handle. Regret is measured:
+  recalls per hundred prunes.
 - **Profiles per architecture.** A table maps the served model's architecture (`general.architecture`, expert count,
   context) to a profile: thinking budget per role, tool-repair strictness, loop-guard repeats, read chunk size,
   compaction thresholds, fork policy. A new architecture is one row.
 - **Tool-call conformance.** About 40 scripted calls through the engine's own template: single, parallel, nested
-  arguments, long strings, unicode, a call after thinking, a call after an error. A model gets a role above a
+  arguments, long strings, unicode, a call after thinking, and a call after an error. A model gets a role above a
   threshold. Runs in `model-smoke` before an alias is published.
-- **Constrained tool calls (experimental).** Constrain decoding of the call to the tool's JSON schema where the engine
-  supports grammars. Metric: malformed calls and repairs per 100 calls. Kill if decode slows by more than the repairs
-  save.
-- **Speculative read-only prefetch (experimental).** While the model generates, run the reads the ledger predicts
-  (after a search, the top files; after an edit, the diagnostics). Read-only tools only. Metric: hit rate, wall time
-  per turn.
+- **Constrained tool calls (experimental).** Constrain decoding of the call to the tool's JSON schema where the
+  engine supports grammars. Metric: malformed calls and repairs per 100 calls. Stop if decode slows by more than the
+  repairs save.
+- **Speculative read-only prefetch (experimental).** While the model generates, run the reads the ledger predicts.
+  Read-only tools only. Metric: hit rate, wall time per turn.
 
-## Track 3: many workstations
+## Track 5: many workstations
 
 Goal: one server, several engines, each request to the engine that can serve it best.
 
-- **Endpoint registry.** An endpoint is a name, a base URL, a key reference, a model list, a concurrency limit and a
-  locality (loopback, LAN, tailnet, cloud). Today's providers are the start; this adds health, load and cache state.
+- **Endpoint registry.** An endpoint is a name, a base URL, a key reference, a model list, a concurrency limit, and
+  a locality (loopback, LAN, tailnet, cloud). Today's providers are the start; this adds health, load, and cache
+  state.
 - **Routing.** A request goes to the endpoint that holds the model and has room, preferring the one whose cache the
   session already warmed. A run keeps its endpoint between tool calls unless it must move, and a move is visible.
-- **Queueing.** Per-model queues with a position a client can show, and a fair share across people. The current
-  per-model turn-taking generalises to several endpoints.
+- **Queueing.** Per-model queues with a position a client can show, and a fair share across people.
 - **Failure handling.** An endpoint that fails health checks leaves rotation, and its queued work moves. A run that
   cannot be served fails with a reason a person can act on.
-- **Removing the one-GPU wording.** No doc, page or comment claims a single card. The README, `docs/features.md` and
-  the settings copy say what the code does: any number of OpenAI-compatible endpoints.
+- **Removing the one-GPU wording.** No doc, page, or comment claims a single card.
 
-## Track 4: the code dashboard and the profile
+## Track 6: the code dashboard and the profile
 
-Goal: a person can see what they spent, what they shipped, and how the models they use behave, in one place.
+Goal: a person sees what they spent, what they shipped, and how their models behave, in one place.
 
-The rail's last button is a name today. It becomes the person's profile, in HADAL's look.
-
-- **Usage ledger.** Tokens in, out, cached and written; cost; requests; failures; time to first token; tokens a
-  second. Recorded per request per session per model per person, already partly in `spend.ts` and `usage`. Kept
-  rollups per hour and per day so a year is cheap to read.
-- **A contribution calendar in HADAL's style.** One square per day for the last 53 weeks, sized by the metric chosen:
-  commits, tokens, runs, or spend. Hover and tap give the day's figures; the week, month and year totals sit above it.
-  Not GitHub's colours: depth steps from the Bell palette, with the signal colour for the best day.
-- **Commits.** Counts from the session's folder and worktrees, attributed by author, per day. A commit that a HADAL
-  session made is marked as such.
+- **Usage ledger.** Tokens in, out, cached, and written; cost; requests; failures; time to first token; tokens a
+  second. Recorded per request per session per model per person. Hourly and daily rollups so a year is cheap to
+  read.
+- **A contribution calendar in HADAL's style.** One square per day for 53 weeks, sized by commits, tokens, runs, or
+  spend. Bell depths, with the signal colour for the best day.
+- **Commits.** Counts from the session's folder and worktrees, attributed by author, per day. A commit a HADAL
+  session made is marked.
 - **Model and engine figures.** Per model: requests, tokens, cache hit rate, average time to first token, tokens a
   second, failures. Per engine: load and queue time. This is the page a person checks before choosing a model.
-- **Profile settings, Discord-like in structure only.** Name, avatar, colour, signature, session defaults (model,
-  thinking level, folder), notification choices, and what the profile page shows to other people. Owner settings stay
-  in Appearance and People, not here.
-- **Privacy.** A person's profile shows their own usage to them; what others see is a per-person choice, default
-  "name and avatar only". Spend is owner-visible unless the person shares it.
+- **Profile settings.** Name, avatar, colour, signature, session defaults, notifications, and what others see.
+  Spend stays owner-visible unless the person shares it.
 
-Data shape: a new document kind for daily rollups, keyed by person and day, written by the request path; a view computed
-at read time for a range. No stored total-only aggregates, so a change to what is counted can be recomputed.
+Data shape: a document kind for daily rollups, keyed by person and day, written by the request path; a view
+computed at read time for a range. No stored total-only aggregates, so a change to what is counted can be
+recomputed.
 
-## Track 5: interface
+## Track 7: secrets that never reach the model
 
-- **Profile page** at the rail's last button, on desktop and phone.
-- **Shell on Bell tokens**: the navigator, the readout rail, the composer as a console tray, and panels that dock on a
-  wide screen. `docs/parity.md` is the checklist.
-- **Phone**: the navigator as a drawer under 700px, the profile page reachable from the places sheet, and the command
-  surface kept one row tall.
-- **CLI**: a `--json` mode for scripts, and a compact status line that reads well at 80 columns.
-
-## Track 6: secrets that never reach the model
-
-Goal: a token pasted into a session is kept, used by commands, and never sent to the provider or stored in plain text.
-Design and the first slice: [design/secrets.md](design/secrets.md).
+Goal: a token pasted into a session is kept, used by commands, and never sent to the provider or stored in plain
+text. Design and the first slice: [design/secrets.md](design/secrets.md).
 
 - **Named values.** A paste becomes `[npm token]`, encrypted at rest with a key in the data folder.
 - **Use without seeing.** Commands get the value in their environment; the model reads the name only.
 - **Masked everywhere it shows.** Tool output, later messages, session titles, and the CLI.
-- **Metric:** plain-text hits for a saved value in the database, the logs, and the provider request: zero, checked by a
-  test that greps for it.
+- **Metric:** plain-text hits for a saved value in the database, the logs, and the provider request: zero, checked by
+  a test that greps for it.
 
 ## Research intake
 
-Leads from Hugging Face's paper index (read 2026-11-17, all unverified here). Each is a candidate experiment under
-Track 2, with the metric named before the work starts.
+Leads from Hugging Face's paper index (read 2026-11-17, all unverified here). Each is a candidate experiment, with
+the metric named before the work starts.
 
 | Paper                                                                                                                 | Date       | What it suggests                                                          | Experiment                                                                                               |
 | --------------------------------------------------------------------------------------------------------------------- | ---------- | ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
@@ -132,30 +221,33 @@ Track 2, with the metric named before the work starts.
 | [SWE-Pruner Pro](https://huggingface.co/papers/2607.18213)                                                            | 2026-07-20 | The model already knows what to drop; ask it, cheaply                     | A single tool call asking for prune candidates, timed against the rule set                               |
 | [LMCache](https://huggingface.co/papers/2510.09665)                                                                   | 2025-10-08 | A KV cache layer shared across sessions and engines                       | Measure prefix reuse across sessions on one engine before building anything                              |
 | [LatentRemedy](https://huggingface.co/papers/2610.18014)                                                              | 2026-10-13 | Non-prefix KV reuse for multi-agent work                                  | Only if subagents share long context: hit rate, wall time                                                |
-| [DLite: History-free Speculative Decoding for Agentic AI](https://huggingface.co/papers/2610.23787)                   | 2026-10-16 | Draft models that do not need the full history                            | Engine-side, not harness-side: note it for the engine choice                                             |
-| [Small Language Models for Efficient Agentic Tool Calling](https://huggingface.co/papers/2512.15943)                  | 2025-12-17 | Targeted fine-tuning can beat larger models at tool calls                 | Informs the conformance suite and role thresholds, not code                                              |
 | [Hearsay: Can an Auditor Trust the Record a Deployed Agent Harness Writes?](https://huggingface.co/papers/2609.32495) | 2026-09-26 | The run record needs to be auditable                                      | Shapes the run ledger's fields and immutability                                                          |
-| [Dynamic Harness Search](https://huggingface.co/papers/2610.04137)                                                    | 2026-10-02 | Choose the harness shape per query                                        | Too far from the one-loop design: keep as a note                                                         |
 
-A lead earns code only after a task-set comparison on this machine. A paper's own numbers are never quoted as ours.
+A lead earns code only after a task-set comparison on this machine.
 
 ## Milestones
 
-Each ends in a check that a reviewer can run.
+Each ends in a check a reviewer can run.
 
-1. **Run ledger and CLI parity.** Runs recorded with outcomes; CLI answers approvals with fields; `run --json`.
-   Check: kill the server mid-run, resume, both clients show the same transcript.
-2. **Usage rollups.** Per-request usage written per person per model, daily rollups, an endpoint that answers a range.
-   Check: a week of test traffic equals the sum of its requests.
-3. **Profile page.** Usage, commits, calendar and settings behind the rail button, phone included.
-   Check: parity row for the profile, measured contrast, and a person's own view against a second person's.
-4. **Endpoint registry.** Two engines behind one server, routing by model and cache, health and queue state visible.
+1. **Benchmark.** The 12-task set runs HADAL and OpenCode 2 on the same model and engine, three times each.
+   Check: the table in performance.md has dates, versions, and every median.
+2. **Slim baseline.** Spawn, RSS, start context, and CLI start stay within the Track 1 budgets on a real-data copy.
+   Check: one script prints all four, before and after.
+3. **Habit loop.** HADAL proposes one exposure change from three real uses, the person approves it, and one tap
+   undoes it.
+   Check: a scripted week of sessions produces the proposal, and the prompt after approval is smaller.
+4. **Store.** A fresh install lists the shipped index, installs one extension at its pinned files, and shows an
+   update as a diff.
+   Check: install, update, and revoke against a copy of the index.
+5. **CLI parity.** A person can finish a task from the CLI without opening a browser, approvals and model switches
+   included.
+   Check: the 12-task set runs from `hadal cli`, with exit codes.
+6. **Endpoint registry.** Two engines behind one server, routing by model and cache, health and queue state visible.
    Check: a run on engine A, a tool call, and a second run on engine B, with the swap shown.
-5. **Prune experiments.** One paper-backed experiment per task set, with the metric reported before the code lands.
 
 ## Non-goals
 
 - A second harness inside the CLI. The CLI is a client.
-- Per-person theming in the terminal.
+- Turning on code, widening permissions, or changing prompts without a person's yes.
 - A hosted service or an account system beyond the local one.
 - Copying another product's dashboard. The figures are HADAL's own, in HADAL's look.

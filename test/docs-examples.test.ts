@@ -14,12 +14,15 @@ import {
     until,
 } from "./helpers.ts";
 import assert from "node:assert/strict";
-import { copyFileSync, mkdirSync, readdirSync } from "node:fs";
+import { copyFileSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import type { FauxResponseStep } from "@earendil-works/pi-ai";
 import { AuthorsDoc } from "../src/server/docs.ts";
+import { POCKET_API } from "../src/server/extension-web.ts";
+import { parseIndex } from "../src/server/gallery/entry.ts";
+import { pocketVersion } from "../src/server/versions.ts";
 import { fauxAssistantMessage, fauxText, fauxToolCall } from "@earendil-works/pi-ai/providers/faux";
 
 const DOCS = fileURLToPath(new URL("../docs/", import.meta.url));
@@ -272,6 +275,65 @@ test("the example extensions load as drop-ins, off until the owner turns them on
             async () => newest(sentId) !== undefined && presentedFor(sentId) === undefined,
             "the tab hears it is the owner's message",
         );
+
+        // The index HADAL ships lists each example with what it installs, as the module loads it here.
+        const shipped = parseIndex(readFileSync(join(DOCS, "../site/gallery/index.json"), "utf8"), {
+            api: POCKET_API,
+            version: pocketVersion(),
+        });
+        const modules = (await app.extensions(owner(app))).modules;
+
+        for (const entry of shipped.entries) {
+            const module = modules.find((each) => each.file === `${entry.name}.ts`);
+
+            assert.ok(module !== undefined, `${entry.name}.ts is a module`);
+            assert.deepEqual(
+                module.extensions.map((each) => each.name),
+                entry.declares.extensions,
+                `${entry.name} extensions`,
+            );
+            assert.deepEqual(
+                module.extensions.flatMap((each) => each.tools),
+                entry.declares.tools,
+                `${entry.name} tools`,
+            );
+            assert.deepEqual(
+                module.extensions.flatMap((each) => each.readOnlyTools),
+                entry.declares.readOnlyTools,
+                `${entry.name} read-only tools`,
+            );
+            assert.deepEqual(
+                module.extensions.flatMap((each) => each.hooks),
+                entry.declares.hooks,
+                `${entry.name} hooks`,
+            );
+            assert.deepEqual(
+                module.extensions.flatMap((each) => each.sections),
+                entry.declares.sections,
+                `${entry.name} sections`,
+            );
+            assert.deepEqual(
+                module.extensions.flatMap((each) => each.wraps),
+                entry.declares.wraps,
+                `${entry.name} wraps`,
+            );
+            assert.deepEqual(
+                module.web?.routes ?? [],
+                entry.declares.routes,
+                `${entry.name} routes`,
+            );
+            assert.equal(module.web?.client ?? null, entry.declares.client, `${entry.name} client`);
+            assert.equal(
+                module.web?.access ?? "owner",
+                entry.declares.access,
+                `${entry.name} access`,
+            );
+            assert.deepEqual(
+                (module.web?.commands ?? []).map((command) => command.replace(" /", " ")),
+                entry.declares.commands ?? [],
+                `${entry.name} commands`,
+            );
+        }
 
         // An input waiting in the queue, and a module that only presents (no browser module, no commands, no
         // committed row of its kind): the open tab's queue still follows it going on and off.

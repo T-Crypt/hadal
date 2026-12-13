@@ -1,6 +1,6 @@
 # HADAL's documentation
 
-These pages are for agents and people who change how HADAL works in HADAL, extend HADAL, or change its code. HADAL's system prompt gives their full paths. The links here are relative to this folder.
+These pages cover using HADAL, extending it, and changing its code. HADAL's system prompt gives their full paths. The links here are relative to this folder.
 
 ## Where things are
 
@@ -31,6 +31,9 @@ A drop-in extension stays when HADAL updates, and the owner can turn it off in t
 
 ## The documents
 
+- [running.md](running.md): install, first start, remote access, updates, and backups.
+- [features.md](features.md): what each feature does, as people use it.
+- [performance.md](performance.md): the measured numbers, and how to measure a change.
 - [customizing.md](customizing.md): how to change how HADAL works, without code.
 - [extensions.md](extensions.md): how to write extensions: tools, prompt sections, hooks, and pages, buttons, and routes in the app. It is an index: read it, then the guides in [extensions/](extensions/) that your task needs.
     - The members of `host`, `web`, and `pocket` are in [extensions/reference/](extensions/reference/host.md).
@@ -45,9 +48,8 @@ A drop-in extension stays when HADAL updates, and the owner can turn it off in t
 - [systemd.md](systemd.md): running HADAL as a systemd service, with a template unit whose instance name is the access mode.
 - [map.md](map.md): where each part of the code is, and how to add the usual things.
 - [architecture.md](architecture.md): how the parts depend on each other, and the orders that they need.
-- [../notes/RESEARCH.md](../notes/RESEARCH.md): the 2026-10-11 survey of what other harnesses do with context on local models, with measurements; the implemented results are the batteries in the README.
+- [../notes/RESEARCH.md](../notes/RESEARCH.md): the 2026-10-11 survey of what other harnesses do with context on local models, with measurements. The implemented results are in [performance.md](performance.md).
 - [ROADMAP.md](ROADMAP.md): where HADAL goes, with the metric each change must move, and the research leads it draws on.
-- [features.md](features.md): what each feature does, as people use it.
 - [releases.md](releases.md): the weekly release on Fridays, the betas between releases, and how to run a beta.
 - [release-notes.md](release-notes.md): how to write the notes of a release.
 - [../SECURITY.md](../SECURITY.md): what HADAL protects, and what it does not.

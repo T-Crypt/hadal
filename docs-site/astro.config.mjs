@@ -63,7 +63,7 @@ export default defineConfig({
         starlight({
             title: "HADAL docs",
             description:
-                "How HADAL works and how to extend it: the tour, the parts and how a message moves through them, running it on a server, and the extension API.",
+                "How to run HADAL, what it does, and how to extend it: quick start, remote access, the terminal client, the parts and how a message moves through them, and the extension API.",
             // A shared docs link gets the same card as the landing page; a phone gets the right chrome colour.
             head: [
                 {

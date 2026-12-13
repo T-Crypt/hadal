@@ -1,6 +1,6 @@
 // The extension gallery: what comes from its index is untrusted, and what it installs never runs on its own.
 import { cleanUp, openApp, owner, root, scriptedModel } from "./helpers.ts";
-import type { Installed } from "../src/server/gallery.ts";
+import { DEFAULT_INDEX, type Installed } from "../src/server/gallery.ts";
 import assert from "node:assert/strict";
 import { createHash, randomUUID } from "node:crypto";
 import {
@@ -329,9 +329,12 @@ test("a theme installs into the themes folder only as pinned, and only when its 
     assert.deepEqual(app.config.themeDefault, { look: "paper", colors: "desktop" });
 });
 
-test("with no index picked, the gallery lists nothing and reads nothing from the network", async () => {
+test("an index reset reads the one HADAL ships", async () => {
     const asked: string[] = [];
     const fetch = app.gallery.fetch;
+    const pinned = entry("shipped", { "shipped.ts": clock }, "5".repeat(40));
+
+    served.set(DEFAULT_INDEX, JSON.stringify({ format: 1, extensions: [pinned] }));
 
     app.gallery.fetch = async (...args: Parameters<typeof fetch>) => {
         asked.push(String(args[0]));
@@ -341,10 +344,17 @@ test("with no index picked, the gallery lists nothing and reads nothing from the
 
     await app.gallery.setIndex("");
 
-    assert.equal((await app.gallery.listing(true)).entries.length, 0);
-    assert.deepEqual(asked, []);
-    assert.equal((await app.gallery.settings()).default, "");
+    assert.deepEqual(await app.gallery.settings(), {
+        index: DEFAULT_INDEX,
+        default: DEFAULT_INDEX,
+    });
+    assert.deepEqual(
+        (await app.gallery.listing(true)).entries.map((each) => each.name),
+        ["shipped"],
+    );
+    assert.deepEqual(asked, [DEFAULT_INDEX]);
 
     app.gallery.fetch = fetch;
+    served.delete(DEFAULT_INDEX);
     await app.gallery.setIndex("example/hadal-extensions");
 });

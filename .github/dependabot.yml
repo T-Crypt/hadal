@@ -6,6 +6,12 @@ updates:
       directory: "/"
       schedule:
           interval: weekly
+      # TypeScript 7 is held back until typescript-eslint accepts it: 8.75.0, the newest release of
+      # its line, peers typescript <6.1.0, so a major bump makes npm ci fail with ERESOLVE.
+      ignore:
+          - dependency-name: typescript
+            update-types:
+                - version-update:semver-major
       groups:
           npm:
               patterns:

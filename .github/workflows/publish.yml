@@ -1,6 +1,7 @@
 # Publishes a GitHub release to npm, which is how an npm install learns of a new version (docs/releases.md).
 # A release marked as pre-release goes to the `beta` dist-tag, so a person who left Beta updates off never gets
-# one. npm's provenance needs a public repository, so the flag comes in only when the repository is public.
+# one. The package's trusted publisher must name this repository and `publish.yml`, and allow `npm publish`; the
+# workflow then authenticates with OIDC, so no npm token is stored. npm writes the provenance itself.
 # `prepublishOnly` in package.json runs the checks, and `prepack` puts the lock file in the tarball as
 # `npm-shrinkwrap.json`, so this workflow runs the scripts rather than publishing around them.
 name: Publish
@@ -29,7 +30,7 @@ jobs:
               with:
                   node-version: 24
                   registry-url: https://registry.npmjs.org
-                  cache: npm
+                  package-manager-cache: false
             - name: Check the release tag against the version in package.json
               env:
                   TAG: ${{ github.ref_name }}
@@ -42,24 +43,17 @@ jobs:
                   fi
             - name: Install the packages
               run: npm ci
-            - name: Work out the dist-tag and whether provenance can be attached
+            - name: Work out the dist-tag
               id: args
               env:
                   PRERELEASE: ${{ github.event.release.prerelease }}
-                  VISIBILITY: ${{ github.repository_visibility }}
               run: |
                   if [ "$PRERELEASE" = "true" ]; then
                       echo "tag=beta" >> "$GITHUB_OUTPUT"
                   else
                       echo "tag=latest" >> "$GITHUB_OUTPUT"
                   fi
-
-                  if [ "$VISIBILITY" = "public" ]; then
-                      echo "provenance=--provenance" >> "$GITHUB_OUTPUT"
-                  fi
             - name: Publish
               env:
-                  NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
                   DIST_TAG: ${{ steps.args.outputs.tag }}
-                  PROVENANCE: ${{ steps.args.outputs.provenance }}
-              run: npm publish --access public --tag "$DIST_TAG" $PROVENANCE
+              run: npm publish --access public --tag "$DIST_TAG"

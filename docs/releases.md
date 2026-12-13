@@ -14,9 +14,10 @@ HADAL ships a stable release every Friday. Between two Fridays, the next release
 A week with nothing to ship has no release. A change that is not ready by the freeze waits for the next week.
 
 A release is the tag and the GitHub release, and the app reads both to offer an update. Publishing a release also runs
-`.github/workflows/publish.yml`, which puts the package on npm as `@t-crypt/hadal`; it needs the `NPM_TOKEN` secret, and
-a version with a pre-release part goes to npm's `beta` dist-tag, never to `latest`. The first release is `v0.29.0`,
-2026-11-17: it is a GitHub release only, so an npm install takes the release after it.
+`.github/workflows/publish.yml`, which puts the package on npm as `@t-crypt/hadal` with npm trusted publishing, so no
+npm token is stored. A version with a pre-release part goes to npm's `beta` dist-tag, never to `latest`. The first
+release was `v0.29.0`, 2026-11-17, a GitHub release only. `v0.30.0` is the first release for npm; its first publish
+is by hand as below.
 
 ## Versions
 
@@ -29,6 +30,28 @@ a version with a pre-release part goes to npm's `beta` dist-tag, never to `lates
 - Open pull requests against `hadal`. A maintainer merges a ready one into the open release branch, with a merge commit that names the pull request and its author: `Merge PR #186: … (@Haichiu)`. Your commits keep your name.
 - A maintainer's follow-up commits on a pull request name it too: "Follow-up to PR #186 by @Haichiu".
 - GitHub marks the pull request merged when the release branch merges into `hadal`.
+
+## Trusted publishing
+
+`.github/workflows/publish.yml` publishes with [npm trusted publishing](https://docs.npmjs.com/trusted-publishers):
+GitHub Actions proves its identity to npm with OIDC, and no token is stored in the repository. Two things must hold:
+
+- The package has a trusted publisher for `T-Crypt/hadal` and the workflow `publish.yml`, with **Allow npm publish**.
+- The workflow keeps `id-token: write`, runs on GitHub-hosted `ubuntu-latest`, and uses npm 11.5.1 or newer (Node 24
+  brings 11.x).
+
+The first version of a package is the exception: npm configures trust on a package that exists, so publish it by hand
+once. Run `npm login`, then `npm publish --access public` from the tag; npm asks for the account's two-factor code.
+Then add the trusted publisher with 2FA (npm 11.15 or newer for `npm trust`, or use the website):
+
+```sh
+npm trust github @t-crypt/hadal --file publish.yml --repo T-Crypt/hadal --allow-publish
+```
+
+or use the package's **Settings → Trusted publishing** on npmjs.com. A new trusted publisher must complete its first
+successful publish within two days, or it expires; add it when the next release is ready, not weeks early. After that,
+the GitHub release publishes by itself; provenance is attached automatically. The `NPM_TOKEN` secret is no longer
+needed and can be removed.
 
 ## Cut a release
 
@@ -46,6 +69,8 @@ written down in the release pull request.
       version in Menu → About is the one being released.
 - [ ] **Publish the beta.** Tag `vX.Y.0-beta.N` on the release branch and make it a GitHub pre-release. It goes to
       npm's `beta` dist-tag, never `latest`.
+- [ ] **Check the trusted publisher.** The package's trusted publisher names `T-Crypt/hadal` and `publish.yml`, and
+      allows `npm publish`. A new configuration must publish within two days, or it expires.
 - [ ] **Publish the stable release.** Merge the release pull request into `main`, tag `vX.Y.0`, and make the GitHub
       release. `publish.yml` puts it on npm's `latest` tag.
 - [ ] **Check the release notes.** A one-way or risky step has its `[!WARNING]` alert at the top, and a needed step has

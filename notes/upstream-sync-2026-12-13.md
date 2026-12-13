@@ -16,7 +16,7 @@ Two separate failures, both on `main` today.
 2. The run before it (`b61c943`, the merge of PR #26) failed in `npm test`.
    `test/subagents.test.ts` "reports taken out of the queue by something other than a person go
    again, and reach HADAL once" failed on both matrix legs: `Error: Timed out waiting for sent
-   again, waiting`. 1636 passed, 1 failed. Run:
+again, waiting`. 1636 passed, 1 failed. Run:
    <https://github.com/T-Crypt/hadal/actions/runs/49060006154>.
 
 Badges read from `img.shields.io` at 09:15 MST: `ci | failing` (true), `release | v0.30.0`,
@@ -43,13 +43,13 @@ Upstream `src/server` is 405 files; HADAL has 319. 116 of upstream's files do no
 Divergence, measured with `git diff --name-only` from `2337a25` to each head, with a `hadal` to
 `pi-pocket` name map:
 
-| Area | upstream changed | HADAL changed | both | identical now |
-| --- | --- | --- | --- | --- |
-| `src/server` | 237 | 178 | 92 | 112 |
-| `web` | 143 | 96 | 63 | 40 |
-| `test` | 292 | 165 | 85 | 28 |
-| `docs` | 44 | 97 | 32 | 12 |
-| `site`, `docs-site` | 17 | 35 | 13 | 5 |
+| Area                | upstream changed | HADAL changed | both | identical now |
+| ------------------- | ---------------- | ------------- | ---- | ------------- |
+| `src/server`        | 237              | 178           | 92   | 112           |
+| `web`               | 143              | 96            | 63   | 40            |
+| `test`              | 292              | 165           | 85   | 28            |
+| `docs`              | 44               | 97            | 32   | 12            |
+| `site`, `docs-site` | 17               | 35            | 13   | 5             |
 
 206 of the 704 shared paths are byte-identical today. HADAL is not a rename away from upstream:
 the interface rebuild, `web/sheets` and the server extensions are real changes.
@@ -87,17 +87,17 @@ bumps. HADAL already pins `undici` 8.14.1 and `minimatch` 11.0.12, so those are 
 
 The 116 upstream `src/server` files HADAL lacks, grouped:
 
-| Group | Files | Notes |
-| --- | --- | --- |
-| Relay chat bridges | 15 | `extensions/pocket-relay/*` with discord, slack, telegram, matrix, http and rss connectors |
-| Pocket Surfaces | 14 | `extensions/surfaces.ts` and `surfaces/*` |
-| Gondolin sandboxes | 8 | `extensions/gondolin/*` |
-| Voice | 10 | `extensions/hush/*`, `extensions/pippen-voice/*` |
-| Antigravity | 10 | `extensions/antigravity/*` and its pi-worker hooks |
-| Classifier Hub and local classifier | 8 | `extensions/classifier-hub.ts`, `local-classifier/*`, `classify.ts` and related |
-| Recall and compaction evidence | 4 | `transcript-recall.ts`, `compaction-evidence.ts`, `turn-notes.ts`, `prompt-replay.ts` |
-| Storage and cleanup | 4 | `session-cleanup.ts`, `session-compact.ts`, `managed-storage.ts`, `sqlite-purge.ts` |
-| Support code split out of `app.ts` | about 35 | `app/host-factory.ts`, `commands/{queue,sessions,fork}.ts`, `processes.ts`, `deadline.ts`, `secrets.ts`, `socket-path.ts` and others |
+| Group                               | Files    | Notes                                                                                                                                |
+| ----------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Relay chat bridges                  | 15       | `extensions/pocket-relay/*` with discord, slack, telegram, matrix, http and rss connectors                                           |
+| Pocket Surfaces                     | 14       | `extensions/surfaces.ts` and `surfaces/*`                                                                                            |
+| Gondolin sandboxes                  | 8        | `extensions/gondolin/*`                                                                                                              |
+| Voice                               | 10       | `extensions/hush/*`, `extensions/pippen-voice/*`                                                                                     |
+| Antigravity                         | 10       | `extensions/antigravity/*` and its pi-worker hooks                                                                                   |
+| Classifier Hub and local classifier | 8        | `extensions/classifier-hub.ts`, `local-classifier/*`, `classify.ts` and related                                                      |
+| Recall and compaction evidence      | 4        | `transcript-recall.ts`, `compaction-evidence.ts`, `turn-notes.ts`, `prompt-replay.ts`                                                |
+| Storage and cleanup                 | 4        | `session-cleanup.ts`, `session-compact.ts`, `managed-storage.ts`, `sqlite-purge.ts`                                                  |
+| Support code split out of `app.ts`  | about 35 | `app/host-factory.ts`, `commands/{queue,sessions,fork}.ts`, `processes.ts`, `deadline.ts`, `secrets.ts`, `socket-path.ts` and others |
 
 HADAL has 30 `src/server` files upstream does not: `accounts.ts`, `agents.ts`, `brand.ts`,
 `context-meter.ts`, `credential-file.ts`, `env.ts`, `folder-lock.ts`, `gpu.ts`, `hosts.ts`,
@@ -113,14 +113,14 @@ I installed Pi 1.10.0 over `origin/main` with TypeScript 6.0.3 in the worktree
 `/home/tcrypt/hadal-mig110`. `npm install` resolves in 5 seconds with no peer conflict.
 `npm run check` exits 2 with **14 type errors in 11 files**. That is the visible API gap.
 
-| File | What Pi wants |
-| --- | --- |
-| `src/server/commands.ts:1846`, `src/server/resend.ts:154` | Pi 1.6.1 renamed the transaction form of submit: `Conversation.submit(tx, draft)` is `admit(tx, draft)`. |
-| `src/server/extensions/codemode.ts:379,389,396`, `read-economy.ts:58` | Pi 1.6.1 tagged tool parks: return `{ kind: "sleep", ... }` or `{ kind: "wait", ... }`, and tell a park from a result by `returned.kind`. |
-| `src/server/extensions/goals.ts:42` | `onYield` hook results are tagged: `{ kind: "continue", continue }`. |
-| `src/server/extensions/pip.ts:761`, `pruner.ts:16` | `beforeCompact` results are tagged: `{ kind: "decline" }` or `{ kind: "summary", summary }`. |
+| File                                                                              | What Pi wants                                                                                                                                                                                                                                 |
+| --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/server/commands.ts:1846`, `src/server/resend.ts:154`                         | Pi 1.6.1 renamed the transaction form of submit: `Conversation.submit(tx, draft)` is `admit(tx, draft)`.                                                                                                                                      |
+| `src/server/extensions/codemode.ts:379,389,396`, `read-economy.ts:58`             | Pi 1.6.1 tagged tool parks: return `{ kind: "sleep", ... }` or `{ kind: "wait", ... }`, and tell a park from a result by `returned.kind`.                                                                                                     |
+| `src/server/extensions/goals.ts:42`                                               | `onYield` hook results are tagged: `{ kind: "continue", continue }`.                                                                                                                                                                          |
+| `src/server/extensions/pip.ts:761`, `pruner.ts:16`                                | `beforeCompact` results are tagged: `{ kind: "decline" }` or `{ kind: "summary", summary }`.                                                                                                                                                  |
 | `src/server/ssh-env.ts:139`, `extensions/hosts.ts:215`, `test/ssh-env.test.ts:44` | Pi 1.8.0 requires `flushDir(path, context)` on the execution environment. HADAL's is the SSH one, so upstream has no code to copy. Open the directory with `O_DIRECTORY` and fsync it, and answer `not_directory` for a path that is not one. |
-| `src/server/projection.ts:737` | The `ClientToolSlot` shape changed. |
+| `src/server/projection.ts:737`                                                    | The `ClientToolSlot` shape changed.                                                                                                                                                                                                           |
 
 Steps, each with the check that proves it:
 
@@ -161,12 +161,12 @@ Conflict counts, each release merged alone onto the same base, so they are cumul
 bound. Resolving them in order makes each step smaller.
 
 | Release | conflicted files | paths the merge touched |
-| --- | --- | --- |
-| 0.29.0 | 40 | 144 |
-| 0.31.0 | 112 | 501 |
-| 0.32.0 | 135 | 646 |
-| 0.33.0 | 204 | 755 |
-| 0.34.0 | 211 | 785 |
+| ------- | ---------------- | ----------------------- |
+| 0.29.0  | 40               | 144                     |
+| 0.31.0  | 112              | 501                     |
+| 0.32.0  | 135              | 646                     |
+| 0.33.0  | 204              | 755                     |
+| 0.34.0  | 211              | 785                     |
 
 At 0.34.0, 330 upstream files come in clean as additions, 164 change clean, 80 delete clean, 160
 are changed on both sides, 47 are files HADAL deleted and upstream changed (mostly

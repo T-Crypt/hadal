@@ -30,6 +30,28 @@ a version with a pre-release part goes to npm's `beta` dist-tag, never to `lates
 - A maintainer's follow-up commits on a pull request name it too: "Follow-up to PR #186 by @Haichiu".
 - GitHub marks the pull request merged when the release branch merges into `hadal`.
 
+## Cut a release
+
+Run this checklist for a beta, and again for the stable release. A step that is not done is not skipped: it is
+written down in the release pull request.
+
+- [ ] **Back up the database.** Copy `~/.hadal/hadal.sqlite` (and the folder around it) before the new version starts
+      once. A migration is one way, so the copy before it is the only way back.
+- [ ] **Check the version and the tag.** `package.json` and the release notes name the same version, and
+      `git tag -l vX.Y.0` (or `vX.Y.0-beta.N`) prints nothing: a tag is never moved.
+- [ ] **Run the checks.** `npm run format`, `npm run check`, `npm run lint`, and `npm test` all pass on the release
+      branch.
+- [ ] **Smoke test the CLI and the server.** `node bin/hadal.js cli --help` and
+      `node bin/hadal.js run -p "say hello"` work, the server starts, and a session answers in the browser. The
+      version in Menu → About is the one being released.
+- [ ] **Publish the beta.** Tag `vX.Y.0-beta.N` on the release branch and make it a GitHub pre-release. It goes to
+      npm's `beta` dist-tag, never `latest`.
+- [ ] **Publish the stable release.** Merge the release pull request into `main`, tag `vX.Y.0`, and make the GitHub
+      release. `publish.yml` puts it on npm's `latest` tag.
+- [ ] **Check the release notes.** A one-way or risky step has its `[!WARNING]` alert at the top, and a needed step has
+      `[!IMPORTANT]`. The app reads the warning: it asks the owner to confirm that release and never installs it by
+      itself, so the alert is the only place a person learns what to do first.
+
 ## Publishing a beta
 
 1. On the release branch, set the version: `npm version 0.27.0-beta.1 --no-git-tag-version`, then commit "Version 0.27.0-beta.1".

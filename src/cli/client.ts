@@ -138,6 +138,7 @@ export interface Flags {
     leave: boolean;
     thinking: boolean;
     verbose: boolean;
+    json: boolean;
     help: boolean;
     /** The first option this command does not know, so a typo fails instead of being skipped. */
     unknown?: string;
@@ -152,6 +153,7 @@ export function flags(argv: string[]): Flags {
         leave: false,
         thinking: false,
         verbose: false,
+        json: false,
         help: false,
     };
 
@@ -183,6 +185,8 @@ export function flags(argv: string[]): Flags {
             result.thinking = true;
         } else if (arg === "--verbose") {
             result.verbose = true;
+        } else if (arg === "--json") {
+            result.json = true;
         } else if (arg === "--help" || arg === "-h") {
             result.help = true;
         } else if (arg.startsWith("-")) {
@@ -215,6 +219,7 @@ Options:
   --leave         Leave a server this command started running when it exits
   --thinking      Show the model's thinking
   --verbose       Show each tool's output
+  --json          Print one JSON object per line (the run, each step, the answer, usage, and the outcome)
   -h, --help      This help
 
 A session the CLI uses is an ordinary session: it shows in the browser at /s/<id>, with a "terminal"

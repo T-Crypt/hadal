@@ -4,10 +4,14 @@
 import { mkdirSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { clearProviderEnv } from "./provider-env.ts";
 
 export const root = mkdtempSync(join(tmpdir(), "hadal-test-"));
 // Isolate from the real HADAL install: its auth, settings, skills, and Lancet Guard.
 process.env.PI_CODING_AGENT_DIR = join(root, "agent");
+
+// A suite must not inherit a developer's cloud credentials: they add providers and models to what discovery finds.
+clearProviderEnv();
 
 // HADAL reads `HADAL_<name>` before the `PI_POCKET_<name>` it still honours, and `npm test` run from inside HADAL
 // inherits its server's environment: HADAL_DIR there names the real data folder, HADAL_GUARD its guard, and the rest say

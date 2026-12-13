@@ -1,4 +1,5 @@
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
+import { parseExtensionScopes, scopeOf } from "./extension-scopes.ts";
 import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -121,6 +122,12 @@ interface PocketConfig {
     extensionSettings?: Record<string, Record<string, string | number | boolean>>;
     /** Other machines HADAL may work on over SSH (`hosts.ts`), as the owner set them up. Absent: none. */
     hosts?: HostEntry[];
+    /**
+     * Extension modules that act only in some folders (`extension-scopes.ts`): a module file name or glob
+     * (`enyo-*.ts`) to the absolute folders (`~/` allowed) its sessions must work in. Absent: every module acts
+     * everywhere. Set by hand; read at start.
+     */
+    extensionScopes?: Record<string, string[]>;
 }
 
 /** The hours a run waits for a model's limit to clear, until the owner says otherwise. */
@@ -374,6 +381,30 @@ export class ConfigStore {
         return this.#config.enabledExtensions ?? [];
     }
 
+    /** The folders a module acts in (`extensionScopes`); undefined when it acts everywhere. */
+    extensionScope(file: string): readonly string[] | undefined {
+        this.#adoptHandEdits();
+
+        return scopeOf(parseExtensionScopes(this.#config.extensionScopes), file);
+    }
+
+    /**
+     * `extensionScopes` has no screen: the owner edits the file by hand while HADAL runs. Take the file's value, so a
+     * reload sees it and the next save keeps it instead of writing the stale value from memory over it.
+     */
+    #adoptHandEdits(): void {
+        try {
+            const onDisk = (JSON.parse(readFileSync(this.file, "utf8")) as PocketConfig)
+                .extensionScopes;
+
+            if (onDisk !== undefined) {
+                this.#config.extensionScopes = onDisk;
+            }
+        } catch {
+            // A missing or half-written file keeps the value in memory.
+        }
+    }
+
     /** Whether the owner turned a module on or off; undefined when they never chose, so its default applies. */
     extensionChoice(file: string): boolean | undefined {
         if (this.#config.disabledExtensions?.includes(file)) {
@@ -569,6 +600,7 @@ export class ConfigStore {
     }
 
     save(): void {
+        this.#adoptHandEdits();
         mkdirSync(dirname(this.file), { recursive: true, mode: 0o700 });
         const temp = `${this.file}.${process.pid}.tmp`;
 

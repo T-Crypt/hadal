@@ -106,7 +106,9 @@ const route: FauxResponseStep = (context, options) => {
 
     // About 5 s of streaming at the scripted model's 2000 tokens a second.
     if (text.includes("stream a long answer")) {
-        return fauxAssistantMessage([fauxText("word ".repeat(8000))]);
+        return fauxAssistantMessage([
+            fauxText(Array.from({ length: 8000 }, (_, index) => `word${index} `).join("")),
+        ]);
     }
 
     if (text.startsWith("[subagent helper answered")) {

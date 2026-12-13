@@ -229,6 +229,68 @@ text. Design and the first slice: [design/secrets.md](design/secrets.md).
 - **Metric:** plain-text hits for a saved value in the database, the logs, and the provider request: zero, checked by
   a test that greps for it.
 
+## Track 8: sessions that work together
+
+Goal: a live session knows what other sessions are doing, avoids overlapping edits, can move to another worktree
+without ending its run, and can ask another live session when the work needs it. A person stops being the relay
+between agents.
+
+What already exists: linked sessions and Agent Teams (`linked-sessions.ts`) send a message from one session to another,
+and a run's end reports itself. The session list already carries busy, waiting, approvals, people, model, chat, and
+limits. This track generalizes that path beyond a team, adds presence and claims, and makes a worktree switch a live
+operation.
+
+- **Presence.** A session can read a safe summary of the other sessions it may see: id, title, folder, worktree,
+  branch, model, state (working, waiting for a person, waiting for a limit, quiet), the tool it is in, and when it
+  last changed. The same access checks as the session list apply; a person's scoped sessions stay within their scope.
+- **Claims.** Before an edit or a write, a session can claim a file or folder for a short time. Other sessions see the
+  claim and are warned before they write there; the session list shows the claim. Claims are advisory and expire:
+  git's index and the file's contents remain the truth, and a claim never overrides a person. A stale claim is dropped
+  after the session ends or its lease expires.
+- **Worktree switch.** A running session can move from one git worktree of its repository to another without ending
+  its run or losing its transcript. The current tool call finishes first; the new folder and branch are resolved and
+  checked before the switch; uncommitted work in the old worktree is left as it was, or the switch is refused. The
+  model is told the new path, and every open client sees the move.
+- **Messages between live sessions.** A tool sends a short message to another session that is running, waiting, or
+  working in the background, by id. The target gets it through the same path as a linked session: fenced, attributed,
+  never a slash command, with the target's steering and approval checks. A reply comes back as a new message, not as
+  a shared transcript. The first message to a session outside the sender's team needs the owner's consent or a
+  folder policy.
+- **Wait and watch.** A session can wait for another session to finish, fail, or need a person, instead of polling the
+  list. A watched change (a run ended, a file changed in a shared worktree, a claim released) is delivered as one
+  compact event that says what changed; the session decides to re-read. Replies and watches have round and cost caps,
+  so two agents cannot talk in a loop.
+- **Background sessions.** The same presence, message, and watch rules cover background runs, not only linked teams:
+  a session can see that a background session is still working, ask it a question, or wait for its end report.
+
+Safety:
+
+- **Access first.** Every presence read, message, claim, and watch applies the same `canSee`, role, and scoped-session
+  checks as the list and the room. A message never carries a transcript the sender could not read.
+- **Messages are data.** They are fenced and attributed, and the target's model must treat them as a request. They
+  never become commands, prompts, or tool calls.
+- **No silent autonomy.** Messaging and claims are off by default for a session; presence is on. A person turns them
+  on for a folder or a session, and sees the messages and claims in the activity log.
+- **Loops have a stop.** A reply chain has a maximum number of rounds and a spend cap; a message to a session that
+  already replied to the same request is refused. A person can stop a chain from the session list.
+- **A switch is transactional.** A worktree switch moves no file and discards no uncommitted work. If the target is
+  dirty, missing, or not a worktree of the same repository, the switch fails with the reason and the run stays where
+  it was.
+- **Claims are not locks.** A claim warns and orders work; it never blocks a person, a check, or git. A session that
+  ignores a claim is visible in the activity log.
+
+| Item            | What changes                                                                 | Metric                                                      |
+| --------------- | ---------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| Presence        | A safe live summary of the sessions a session may see                        | Stale presence over 30 seconds; sessions listed             |
+| Claims          | A file or folder claimed for a short lease, with a warning before a write    | Conflicting writes per week; stale claims after an end: 0   |
+| Worktree switch | A live run moves to another worktree of its repository                       | Switches; runs lost: 0; uncommitted files lost: 0           |
+| Messages        | A message and a reply between live sessions, through the linked-session path | Delivered; loops blocked; unapproved cross-team messages: 0 |
+| Wait and watch  | Wait for an end, a failure, or a person; one event per change                | Waits that finish; polling calls removed                    |
+| Background      | Presence, messages, and waits for background sessions                        | Background sessions seen; end reports delivered             |
+
+A design note comes before code. The first slice is presence and wait, read-only. Claims follow. Messages and worktree
+switching need the riskiest checks, so they come last.
+
 ## Research intake
 
 Leads from Hugging Face's paper index (read 2026-11-17, all unverified here). Each is a candidate experiment, with
@@ -271,6 +333,9 @@ Each ends in a check a reviewer can run.
    Check: write inside the folder, read outside it, and try a network call in each mode.
 9. **Release health.** A release publishes to npm, tags the commit, and has a changelog.
    Check: install the published version in a clean folder and run `hadal cli --help`.
+10. **Live sessions.** Two sessions in one worktree: one claims a file, the other sees the claim before writing; one
+    sends a message and gets a reply; one switches worktrees and finishes its run.
+    Check: the activity log names each claim, message, and switch; no uncommitted file is lost.
 
 ## Non-goals
 

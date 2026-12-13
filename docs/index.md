@@ -31,8 +31,18 @@ A drop-in extension stays when HADAL updates, and the owner can turn it off in t
 
 ## The documents
 
-- [running.md](running.md): install, first start, remote access, updates, and backups.
-- [features.md](features.md): what each feature does, as people use it.
+- [quick-start.md](quick-start.md): install, first start, a provider, and the first session.
+- [phone.md](phone.md): the home-screen app, one-hand controls, notifications, dictation, and sharing.
+- [running.md](running.md): remote access modes, updates, and backups.
+- [features.md](features.md): what HADAL does, in short bullets, with a page per area:
+    - [features/sessions.md](features/sessions.md): sessions, runs, memory, roles, and people.
+    - [features/app.md](features/app.md): themes, layout, the sidebar, the launcher, and the menu.
+    - [features/conversation.md](features/conversation.md): messages, replies, dictation, uploads, and the phone.
+    - [features/files.md](features/files.md): files, Changes, the browser, artifacts, and Design.
+    - [features/tools.md](features/tools.md): shell commands, background tasks, hosts, watches, and spend.
+    - [features/models.md](features/models.md): providers, context, and local inference.
+    - [features/agents.md](features/agents.md): subagents, Agent Teams, routers, and Lantern.
+    - [features/extensions.md](features/extensions.md): drop-ins, the gallery, commands, and live editing.
 - [performance.md](performance.md): the measured numbers, and how to measure a change.
 - [customizing.md](customizing.md): how to change how HADAL works, without code.
 - [extensions.md](extensions.md): how to write extensions: tools, prompt sections, hooks, and pages, buttons, and routes in the app. It is an index: read it, then the guides in [extensions/](extensions/) that your task needs.

@@ -5,13 +5,28 @@ export const SIDEBAR = [
     {
         label: "Using HADAL",
         items: [
-            ["docs/running.md", "Quick start and remote access"],
-            ["docs/features.md", "Features"],
+            ["docs/quick-start.md", "Quick start"],
+            ["docs/phone.md", "On a phone"],
+            ["docs/running.md", "Remote access and updates"],
             ["docs/cli.md", "The terminal client"],
             ["docs/performance.md", "Performance"],
             ["docs/docker.md", "Docker and Podman"],
             ["docs/systemd.md", "systemd service"],
             ["docs/releases.md", "Releases and betas"],
+        ],
+    },
+    {
+        label: "Features",
+        items: [
+            ["docs/features.md", "Overview"],
+            ["docs/features/sessions.md", "Sessions and people"],
+            ["docs/features/app.md", "Appearance and navigation"],
+            ["docs/features/conversation.md", "The conversation"],
+            ["docs/features/files.md", "Files, browser, and artifacts"],
+            ["docs/features/tools.md", "Tools and workspace"],
+            ["docs/features/models.md", "Models and context"],
+            ["docs/features/agents.md", "Agents and Lantern"],
+            ["docs/features/extensions.md", "Extending and automation"],
         ],
     },
     {

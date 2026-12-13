@@ -1,46 +1,14 @@
 # Running HADAL
 
-This page covers install, first start, remote access, and updates. [features.md](features.md) tours what the app
-does, and [cli.md](cli.md) covers the terminal client.
+This page covers requirements, remote access, updates, and backups. [Quick start](quick-start.md) installs HADAL
+and starts the first session, [phone.md](phone.md) covers the phone, and [cli.md](cli.md) covers the terminal
+client.
 
 ## Requirements
 
 HADAL needs Node.js 22.19 or newer. It runs on Linux, macOS, and Windows; Linux is the most tested. The built-in
 browser needs Chromium, Chrome, Brave, or Edge on the server. Docker and Podman work too ([docker.md](docker.md)),
 and systemd can run it as a service ([systemd.md](systemd.md)).
-
-## Quick start
-
-```bash
-npm install -g @tcrypt/hadal
-hadal
-```
-
-From a checkout:
-
-```bash
-git clone https://github.com/T-Crypt/hadal.git
-cd hadal
-npm install
-npm start
-```
-
-The launcher asks how your devices should connect, then prints a sign-in link and a QR code. The link is the
-owner's key: keep it private. `--rotate-token` replaces it and signs out every device that used it.
-
-While the server runs, these keys work in its terminal:
-
-| Key | What it does       |
-| --- | ------------------ |
-| `q` | Quit               |
-| `r` | Restart the server |
-| `a` | Change access      |
-| `o` | Open in a browser  |
-| `s` | Show the QR code   |
-
-Sign in to a model provider in the terminal app (`npx pi`, then `/login`), or later in the app's Providers sheet.
-The app also adds an OpenAI-compatible endpoint from Providers: a base URL, an optional key, and the models to
-show. [features.md](features.md) covers the full first-run flow.
 
 ## Remote access
 
@@ -59,8 +27,8 @@ your user set as tailscaled's operator when the launcher is not root
 (`sudo tailscale set --operator=$USER`).
 
 Other options: `--port` (8787), `--cwd`, `--data`, `--host`, and `-y` to reuse the last access choice.
-`npm start -- --help` lists them all. Environment variables use the `HADAL_` prefix; the older `PI_POCKET_` names
-are still read. [features.md](features.md) lists each one.
+`npm start -- --help` lists them all. Environment variables use the `HADAL_` prefix (`HADAL_ACCESS`,
+`HADAL_PORT`, `HADAL_DIR`, `HADAL_HOST`, `HADAL_GUARD`); the older `PI_POCKET_` names are still read.
 
 > [!WARNING]
 > Anyone who can steer a session can make the agent run commands on this machine, as you. That reaches your files,

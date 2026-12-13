@@ -8,43 +8,61 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
 
 <StarlightPage
     frontmatter={{
-        title: "Extend HADAL",
+        title: "Overview",
         description:
-            "Write extensions for HADAL: tools, prompt sections, and hooks for Pi, and pages, buttons, and commands in the app.",
+            "Run HADAL, use it from a phone, and extend it: install, remote access, features, the terminal client, and the extension API.",
         template: "splash",
         hero: {
-            tagline: `Give Pi new tools, rules, and checks. Add pages, buttons, and commands to the app. Share what you make in the gallery. For HADAL ${__POCKET_VERSION__}.`,
+            tagline: `A self-hosted agent harness for local models. A browser, a phone, and a terminal share one durable session. For HADAL ${__POCKET_VERSION__}.`,
             actions: [
                 {
-                    text: "Read the guide",
-                    link: `${base}/extensions/`,
+                    text: "Quick start",
+                    link: `${base}/quick-start/`,
+                    icon: "rocket",
+                },
+                {
+                    text: "Explore features",
+                    link: `${base}/features/`,
                     icon: "right-arrow",
+                    variant: "minimal",
                 },
             ],
         },
     }}
 >
     <CardGrid>
-        <Card title="Pick the lightest change" icon="setting">
-            Instructions, AGENTS.md, and skills need no code. Write an extension only when they cannot
-            do the job.
+        <Card title="Durable sessions" icon="approve-check">
+            Every model call, tool call, and subagent is stored. A restart resumes the run.
         </Card>
-        <Card title="Tools, sections, and hooks" icon="seti:typescript">
-            An extension is one TypeScript file in your extensions folder. HADAL loads it again
-            when you save it.
+        <Card title="On a phone" icon="phone">
+            Install it to the home screen, steer a run with one hand, and get push notifications.
         </Card>
-        <Card title="Pages in the app" icon="laptop">
-            Add routes on the server, and a browser module with rail buttons, pages, sheets, and slash
-            commands.
+        <Card title="Local models" icon="laptop">
+            Any OpenAI-compatible endpoint, with per-model queues and a prompt cache that stays warm.
         </Card>
-        <Card title="Safe by design" icon="approve-check">
-            A drop-in starts off. Read the security model before you turn one on or share one.
+        <Card title="Extensions" icon="puzzle">
+            Add tools, prompt sections, hooks, pages, and commands in one TypeScript file.
         </Card>
     </CardGrid>
     <LinkCard
-        title="Changes without code"
-        description="Instructions, AGENTS.md, skills, and prompt templates"
-        href={`${base}/customizing/`}
+        title="Quick start"
+        description="Install HADAL, add a provider, and open the first session"
+        href={`${base}/quick-start/`}
+    />
+    <LinkCard
+        title="On a phone"
+        description="Home-screen app, one-hand controls, notifications, and dictation"
+        href={`${base}/phone/`}
+    />
+    <LinkCard
+        title="Features"
+        description="What HADAL does, in short bullets, with a page per area"
+        href={`${base}/features/`}
+    />
+    <LinkCard
+        title="Write an extension"
+        description="Tools, prompt sections, hooks, pages, and commands"
+        href={`${base}/extensions/`}
     />
     <LinkCard
         title="Security"

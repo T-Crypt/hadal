@@ -1,6 +1,6 @@
 // Room for the window's own buttons (Window Controls Overlay) over the page. docs/embedders.md describes it.
 
-const overlay = navigator.windowControlsOverlay;
+const overlay = /** @type {any} */ (navigator).windowControlsOverlay;
 const root = document.documentElement;
 
 const BARS =
@@ -9,17 +9,23 @@ const PUSHED = ".drawer, .home-list, .layout > .window";
 const LAYOUT = `${BARS}, .drawer, .home-list, .layout, .window`;
 const NOTCH_GAP = 6;
 
+/** @type {Map<any, { kind: string, room: number }>} */
 let marked = new Map();
 
+/** @type {WeakMap<any, number>} */
 const ownPadding = new WeakMap();
 
+/** @type {{ element: any, w: number, h: number } | null} */
 let notched = null;
+/** @type {HTMLElement | null} */
 let drag = null;
+/** @type {ResizeObserver | null} */
 let resizes = null;
 let frame = 0;
 let timer = 0;
 
 // Laid out without transforms: `getBoundingClientRect` gives where a popping or sliding window's animation has it.
+/** @param {any} element */
 function layoutBox(element) {
     let left = 0;
     let top = 0;
@@ -48,6 +54,7 @@ function layoutBox(element) {
     };
 }
 
+/** @param {Map<any, { kind: string, room: number }>} next */
 function mark(next) {
     for (const [element] of marked) {
         if (!next.has(element)) {
@@ -78,6 +85,7 @@ function mark(next) {
     marked = next;
 }
 
+/** @param {{ element: any, w: number, h: number } | null} next */
 function notch(next) {
     const same = notched !== null && notched.element === next?.element;
 
@@ -92,11 +100,11 @@ function notch(next) {
             next.element.setAttribute("data-controls-notch", "");
         }
 
-        if (!same || notched.w !== next.w) {
+        if (!same || notched?.w !== next.w) {
             next.element.style.setProperty("--notch-w", `${next.w}px`);
         }
 
-        if (!same || notched.h !== next.h) {
+        if (!same || notched?.h !== next.h) {
             next.element.style.setProperty("--notch-h", `${next.h}px`);
         }
     }
@@ -116,6 +124,13 @@ function clear() {
     drag?.remove();
 }
 
+/**
+ * @param {any} element
+ * @param {boolean} bar
+ * @param {string} side
+ * @param {number} reach
+ * @param {number} height
+ */
 function roomOf(element, bar, side, reach, height) {
     const box = layoutBox(element);
     const style = getComputedStyle(element);
@@ -142,6 +157,12 @@ function roomOf(element, bar, side, reach, height) {
  * Tiled, the window that holds `bar` has its border run under the buttons. Its corner is cut around them instead, as
  * wide and as deep as they reach into it, and a little more; never more than half the window. Without tiling there is
  * no border to cut.
+ */
+/**
+ * @param {any} bar
+ * @param {string} side
+ * @param {number} reach
+ * @param {number} height
  */
 function notchOf(bar, side, reach, height) {
     const window = root.dataset.tiling === "on" ? bar.closest(".layout > .window") : null;
@@ -290,7 +311,9 @@ function soon() {
 }
 
 /** Whether these changes in the page can change what is under the buttons: a window, a bar, or the layout's state. */
+/** @param {MutationRecord[]} records */
 function moves(records) {
+    /** @param {any} node */
     const layout = (node) =>
         node.nodeType === Node.ELEMENT_NODE &&
         node !== drag &&
@@ -299,7 +322,7 @@ function moves(records) {
     // The session list holds no window or bar, and hundreds of its rows change at once.
     return records.some(
         (record) =>
-            !record.target.closest?.(".session-items") &&
+            !(/** @type {any} */ (record.target).closest?.(".session-items")) &&
             (record.type === "attributes"
                 ? layout(record.target)
                 : [...record.addedNodes, ...record.removedNodes].some(layout)),

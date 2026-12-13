@@ -1,15 +1,15 @@
 /**
- * Pi's sessions from the terminal, to continue in Pi Pocket. Pi keeps each in a JSONL file in its sessions folder
+ * HADAL's sessions from the terminal, to continue in HADAL. HADAL keeps each in a JSONL file in its sessions folder
  * (`~/.pi/agent/sessions/`, a folder per project; or the one folder `PI_CODING_AGENT_SESSION_DIR` or `sessionDir` in
- * Pi's settings names), and finds them all with `SessionManager.listAll`, as `pi -r` lists every folder's. Their files
- * are only read, never written: Pi's own loader mends a file whose last line is cut off, and a `pi` still running may be
+ * HADAL's settings names), and finds them all with `SessionManager.listAll`, as `pi -r` lists every folder's. Their files
+ * are only read, never written: HADAL's own loader mends a file whose last line is cut off, and a `pi` still running may be
  * writing that line.
  *
- * A session continues here as a copy of where Pi left it, its current branch. People get every message of it to read,
- * and Pi gets the context Pi itself builds from the file (`buildSessionProjection`): a compaction becomes Pi Durable's,
- * keeping the same messages, and a context edit edits the same message. Pi's system prompt, its extensions' state, and
- * its model changes stay behind; Pi Pocket's prompt and tools apply. Nothing Pi did runs again: a tool call that never
- * finished gets a result saying so (Pi's says "No result provided"). Where Pi would send a tool result whose call is
+ * A session continues here as a copy of where HADAL left it, its current branch. People get every message of it to read,
+ * and HADAL gets the context HADAL itself builds from the file (`buildSessionProjection`): a compaction becomes Pi Durable's,
+ * keeping the same messages, and a context edit edits the same message. HADAL's system prompt, its extensions' state, and
+ * its model changes stay behind; HADAL's prompt and tools apply. Nothing HADAL did runs again: a tool call that never
+ * finished gets a result saying so (HADAL's says "No result provided"). Where HADAL would send a tool result whose call is
  * not there (a stray one, or one whose call a context edit took out), Pi Durable leaves it out, as providers refuse it.
  */
 import { createReadStream } from "node:fs";
@@ -44,9 +44,9 @@ import type { User } from "./config.ts";
 import { FROM_PI_ENTRY, type FromPiData } from "./entry-format.ts";
 import { HttpError } from "./errors.ts";
 
-/** Pi's variable for its sessions folder (`ENV_SESSION_DIR` in its config, which the package does not export). */
+/** HADAL's variable for its sessions folder (`ENV_SESSION_DIR` in its config, which the package does not export). */
 const SESSION_DIR_VARIABLE = "PI_CODING_AGENT_SESSION_DIR";
-/** How long a list of Pi's sessions answers "is this one of them?" for a preview or a continue after it. */
+/** How long a list of HADAL's sessions answers "is this one of them?" for a preview or a continue after it. */
 const FOUND_FOR_MS = 5_000;
 /** How many sessions a list holds, newest first: a search looks through them all first. */
 const MAX_LISTED = 300;
@@ -58,38 +58,38 @@ const TAIL_CHUNK = 1024 * 1024;
 /** How much of a file's start holds its header line, at most. */
 const HEADER_BYTES = 64 * 1024;
 const TITLE_LENGTH = 80;
-/** What a tool call that never finished in Pi gets as its result. */
-const NOT_RUN = "Not run: the Pi session ended before this call finished.";
+/** What a tool call that never finished in HADAL gets as its result. */
+const NOT_RUN = "Not run: the HADAL session ended before this call finished.";
 
-/** A message of the copy, in order: what it is, and the entry of Pi's it comes from (none for a result made here). */
+/** A message of the copy, in order: what it is, and the entry of HADAL's it comes from (none for a result made here). */
 export type PiEntry =
     | { kind: "user" | "assistant" | "toolResult"; from?: string; message: Message }
-    /** `head`: the first entry of Pi's the compaction keeps, or null when it keeps none. */
+    /** `head`: the first entry of HADAL's the compaction keeps, or null when it keeps none. */
     | { kind: "compaction"; from: string; head: string | null; message: Message };
 
-/** A Pi session as it continues here. */
+/** A HADAL session as it continues here. */
 export type PiSession = {
     id: string;
     cwd: string;
     title: string;
-    /** Message entries in the file, as `pi -r` counts them: more later means Pi went on in the terminal. */
+    /** Message entries in the file, as `pi -r` counts them: more later means HADAL went on in the terminal. */
     count: number;
     model: { provider: string; modelId: string } | null;
     thinkingLevel: string;
     entries: PiEntry[];
-    /** Pi's context edits on the current branch: the entry of Pi's they change, and its messages for Pi (none: left out). */
+    /** HADAL's context edits on the current branch: the entry of HADAL's they change, and its messages for HADAL (none: left out). */
     edits: { target: string; messages: Message[] }[];
 };
 
-/** One of Pi's sessions as listed: what Pi says of it, and what a search looks through (lower case). */
+/** One of HADAL's sessions as listed: what HADAL says of it, and what a search looks through (lower case). */
 type Listed = { info: SessionInfo; words: string };
 
-/** A session file Pi Pocket cannot continue, and why, in words for people. */
+/** A session file HADAL cannot continue, and why, in words for people. */
 export class PiSessionError extends Error {}
 
 /**
  * The entries from the first to `leafId`, along `parentId`. A file whose entries lead back to one already passed is
- * damaged: Pi's own walk along them, which comes next, would never end.
+ * damaged: HADAL's own walk along them, which comes next, would never end.
  */
 function branchTo(entries: readonly SessionEntry[], leafId: string): SessionEntry[] {
     const byId = new Map(entries.map((entry) => [entry.id, entry]));
@@ -103,7 +103,7 @@ function branchTo(entries: readonly SessionEntry[], leafId: string): SessionEntr
     ) {
         if (seen.has(entry.id)) {
             throw new PiSessionError(
-                "This Pi session file is damaged: its entries lead in a circle.",
+                "This HADAL session file is damaged: its entries lead in a circle.",
             );
         }
 
@@ -132,7 +132,7 @@ function firstFrom(sorted: readonly number[], from: number): number | undefined 
     return sorted[low];
 }
 
-/** What an entry of Pi's gives the model, as Pi sends it; Pi's system messages stay behind for Pi Pocket's own. */
+/** What an entry of HADAL's gives the model, as HADAL sends it; HADAL's system messages stay behind for HADAL's own. */
 function forModel(messages: Parameters<typeof convertToLlm>[0]): Message[] {
     return convertToLlm(messages).filter((message) => message.role !== "system");
 }
@@ -155,7 +155,7 @@ function textOf(message: Message): string {
 
 /**
  * A session file's entries, read a line at a time, as `parseSessionEntries` reads them: a line that is not JSON (a
- * last one cut off while Pi writes it) is skipped. A file is never held whole as text, so its size has no limit but
+ * last one cut off while HADAL writes it) is skipped. A file is never held whole as text, so its size has no limit but
  * the memory its entries take: big files are mostly images, kept once as their entries' strings.
  */
 async function readSessionEntries(path: string): Promise<FileEntry[]> {
@@ -173,7 +173,7 @@ async function readSessionEntries(path: string): Promise<FileEntry[]> {
         try {
             entries.push(JSON.parse(line));
         } catch {
-            // As Pi reads it: the line is left out.
+            // As HADAL reads it: the line is left out.
         }
     }
 
@@ -198,7 +198,7 @@ async function* linesFromEnd(path: string): AsyncGenerator<string> {
 
             position -= size;
 
-            // A file rewritten shorter while it is read (Pi migrates an old one in place) ends the walk: the rest of
+            // A file rewritten shorter while it is read (HADAL migrates an old one in place) ends the walk: the rest of
             // the chunk would be memory never written, not the file.
             if ((await handle.read(part, 0, size, position)).bytesRead < size) {
                 return;
@@ -244,14 +244,14 @@ async function firstEntry(path: string): Promise<FileEntry | undefined> {
     }
 }
 
-/** Whether a session file's header is one this Pi Pocket reads; why not, in words for people. */
+/** Whether a session file's header is one this HADAL reads; why not, in words for people. */
 function checkHeader(header: FileEntry | undefined): asserts header is SessionHeader {
     if (header?.type !== "session" || typeof header.id !== "string") {
-        throw new PiSessionError("This is not a Pi session file.");
+        throw new PiSessionError("This is not a HADAL session file.");
     }
 
     if ((header.version ?? 1) > CURRENT_SESSION_VERSION) {
-        throw new PiSessionError("A newer Pi wrote this session. Update Pi Pocket to continue it.");
+        throw new PiSessionError("A newer HADAL wrote this session. Update HADAL to continue it.");
     }
 }
 
@@ -291,7 +291,7 @@ async function readPiTail(path: string): Promise<Tail> {
         try {
             entry = JSON.parse(line);
         } catch {
-            // A line cut off, as a `pi` still writing it leaves it: as Pi reads it, it is not there.
+            // A line cut off, as a `pi` still writing it leaves it: as HADAL reads it, it is not there.
             continue;
         }
 
@@ -356,18 +356,18 @@ function lastTexts(entries: readonly PiEntry[]): Tail["last"] {
         .slice(-PREVIEW_MESSAGES);
 }
 
-/** A Pi session's file, read: the conversation on its current branch, and what Pi's context of it is. */
+/** A HADAL session's file, read: the conversation on its current branch, and what HADAL's context of it is. */
 export function readPiSession(text: string): PiSession {
     return piSessionOf(parseSessionEntries(text));
 }
 
-/** A Pi session from its file's entries, header first; they are changed (migrated) in place. */
+/** A HADAL session from its file's entries, header first; they are changed (migrated) in place. */
 function piSessionOf(file: FileEntry[]): PiSession {
     const header = file[0];
 
     checkHeader(header);
 
-    // In memory only: older files get the current format, as Pi gives them when it opens one.
+    // In memory only: older files get the current format, as HADAL gives them when it opens one.
     migrateSessionEntries(file);
     const all = file.slice(1) as SessionEntry[];
     const leaf = all.at(-1);
@@ -403,7 +403,7 @@ function piSessionOf(file: FileEntry[]): PiSession {
         if (entry.type === "compaction") {
             const summary = forModel(sessionEntryToContextMessages(entry))[0];
             const start = at.get(entry.firstKeptEntryId) ?? -1;
-            // The first of the kept entries that is a message here, as Pi keeps them up to the compaction.
+            // The first of the kept entries that is a message here, as HADAL keeps them up to the compaction.
             const first = start === -1 || start > index ? undefined : firstFrom(copied, start);
             const kept = first === undefined || first >= index ? undefined : path[first];
 
@@ -456,7 +456,7 @@ function piSessionOf(file: FileEntry[]): PiSession {
 
     closeOpen();
 
-    // Where Pi's context of an entry differs from the entry, a context edit changed it: the copy edits it the same way.
+    // Where HADAL's context of an entry differs from the entry, a context edit changed it: the copy edits it the same way.
     const edits = projection.entries.flatMap(({ sourceEntry, messages }) => {
         if (sourceEntry.type === "compaction") {
             return [];
@@ -479,7 +479,7 @@ function piSessionOf(file: FileEntry[]): PiSession {
     const title =
         (named?.type === "session_info" ? named.name?.trim() : undefined) ||
         firstText.slice(0, TITLE_LENGTH).trim() ||
-        "Pi session";
+        "HADAL session";
 
     return {
         id: header.id,
@@ -494,7 +494,7 @@ function piSessionOf(file: FileEntry[]): PiSession {
 }
 
 /**
- * Write a Pi session's copy into a new conversation, from its `init`: its messages, then where it came from. One
+ * Write a HADAL session's copy into a new conversation, from its `init`: its messages, then where it came from. One
  * commit, so a copy is whole or not there at all (a big one too: its text is held once already).
  */
 export async function writePiSession(
@@ -510,7 +510,7 @@ export async function writePiSession(
             entry.kind === "compaction"
                 ? await tx.appendEntry(CompactionEntry, id, {
                       model: [entry.message],
-                      // A kept entry is written before its compaction, as Pi keeps them.
+                      // A kept entry is written before its compaction, as HADAL keeps them.
                       head: entry.head === null ? "self" : made.get(entry.head)!,
                       data: { reason: "threshold" },
                   })
@@ -542,7 +542,7 @@ export async function writePiSession(
         ];
     });
 
-    // Last, after every entry it edits; it adds nothing for Pi itself.
+    // Last, after every entry it edits; it adds nothing for HADAL itself.
     await tx.appendEntry(id, {
         kind: FROM_PI_ENTRY,
         data,
@@ -554,21 +554,21 @@ export async function writePiSession(
 function titleOf(info: SessionInfo): string {
     const first = info.firstMessage.split("\n")[0]!.slice(0, TITLE_LENGTH).trim();
 
-    return info.name ?? (first || "Pi session");
+    return info.name ?? (first || "HADAL session");
 }
 
-/** A Pi session as the list shows it. */
+/** A HADAL session as the list shows it. */
 export type PiSessionSummary = {
     path: string;
     title: string;
     cwd: string;
     modified: number;
     messages: number;
-    /** The newest session here that continues it, and whether Pi went on in the terminal since. */
+    /** The newest session here that continues it, and whether HADAL went on in the terminal since. */
     pocket?: { id: number; behind: boolean };
 };
 
-/** Finding Pi's sessions, and reading one, for the owner. */
+/** Finding HADAL's sessions, and reading one, for the owner. */
 export class PiSessions {
     readonly #app: PocketApp;
 
@@ -583,7 +583,7 @@ export class PiSessions {
     #found: { at: number; list: Promise<Listed[]> } | undefined;
 
     /**
-     * Pi's sessions, newest first, as `pi -r` lists them all, each with what a search looks through, in lower case:
+     * HADAL's sessions, newest first, as `pi -r` lists them all, each with what a search looks through, in lower case:
      * made once per list, not for every letter typed. `fresh` reads them again.
      */
     #find(fresh = true): Promise<Listed[]> {
@@ -596,7 +596,7 @@ export class PiSessions {
         try {
             configured = this.#app.settings.getSessionDir();
         } catch {
-            // Unreadable settings: Pi's own folder.
+            // Unreadable settings: HADAL's own folder.
         }
 
         const folder = process.env[SESSION_DIR_VARIABLE] || configured;
@@ -636,7 +636,7 @@ export class PiSessions {
         return list;
     }
 
-    /** The newest session here that continues each of Pi's, by its id. */
+    /** The newest session here that continues each of HADAL's, by its id. */
     #continued(): Map<string, { id: number; count: number }> {
         const found = new Map<string, { id: number; count: number }>();
 
@@ -654,11 +654,11 @@ export class PiSessions {
 
     #requireOwner(user: User): void {
         if (user.role !== "owner") {
-            throw new HttpError(403, "Only the owner can continue Pi's sessions here.");
+            throw new HttpError(403, "Only the owner can continue HADAL's sessions here.");
         }
     }
 
-    /** Pi's sessions on this machine, newest first; with `query`, those whose title, folder, or words have it. */
+    /** HADAL's sessions on this machine, newest first; with `query`, those whose title, folder, or words have it. */
     async list(user: User, query = ""): Promise<{ sessions: PiSessionSummary[] }> {
         this.#requireOwner(user);
         const continued = this.#continued();
@@ -686,7 +686,7 @@ export class PiSessions {
         };
     }
 
-    /** What Pi lists of one of its sessions: only a file Pi lists is read, so nothing else can be read through this. */
+    /** What HADAL lists of one of its sessions: only a file HADAL lists is read, so nothing else can be read through this. */
     async #listed(user: User, path: string): Promise<SessionInfo> {
         this.#requireOwner(user);
 
@@ -696,20 +696,20 @@ export class PiSessions {
         const info = (await find(false)) ?? (await find(true));
 
         if (info === undefined) {
-            throw new HttpError(404, "Pi has no such session. It may have been deleted.");
+            throw new HttpError(404, "HADAL has no such session. It may have been deleted.");
         }
 
         return info;
     }
 
-    /** Read one of Pi's listed sessions with `read`, in words for people when it cannot be. */
+    /** Read one of HADAL's listed sessions with `read`, in words for people when it cannot be. */
     async #reading<T>(path: string, read: () => Promise<T>): Promise<T> {
         try {
             return await read();
         } catch (error) {
-            // Gone since the list was read (it is kept a few seconds): as Pi not having it.
+            // Gone since the list was read (it is kept a few seconds): as HADAL not having it.
             if ((error as NodeJS.ErrnoException)?.code === "ENOENT") {
-                throw new HttpError(404, "Pi has no such session. It may have been deleted.");
+                throw new HttpError(404, "HADAL has no such session. It may have been deleted.");
             }
 
             if (error instanceof PiSessionError) {
@@ -720,7 +720,7 @@ export class PiSessions {
         }
     }
 
-    /** One of Pi's sessions, read whole, to continue it. */
+    /** One of HADAL's sessions, read whole, to continue it. */
     async read(user: User, path: string): Promise<PiSession> {
         await this.#listed(user, path);
 
@@ -728,8 +728,8 @@ export class PiSessions {
     }
 
     /**
-     * One of Pi's sessions, to decide whether to continue it: where it worked, and its last messages. Quick for a big
-     * one: what Pi lists of it, and its file's end.
+     * One of HADAL's sessions, to decide whether to continue it: where it worked, and its last messages. Quick for a big
+     * one: what HADAL lists of it, and its file's end.
      */
     async preview(user: User, path: string) {
         const info = await this.#listed(user, path);

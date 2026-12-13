@@ -32,7 +32,7 @@ import {
 
 function manifest(root: string, version: string): void {
     mkdirSync(root, { recursive: true });
-    writeFileSync(join(root, "package.json"), JSON.stringify({ name: "pi-pocket", version }));
+    writeFileSync(join(root, "package.json"), JSON.stringify({ name: "hadal", version }));
 }
 
 function pending(root: string, fields: Partial<PendingUpdate> = {}): PendingUpdate {
@@ -67,8 +67,8 @@ function sandbox() {
     const prefix = join(dir, "global prefix");
     const root =
         process.platform === "win32"
-            ? join(prefix, "node_modules", "pi-pocket")
-            : join(prefix, "lib", "node_modules", "pi-pocket");
+            ? join(prefix, "node_modules", "hadal")
+            : join(prefix, "lib", "node_modules", "hadal");
     const env = {
         ...process.env,
         npm_config_cache: join(dir, "cache"),
@@ -134,15 +134,13 @@ test("npm stages a real offline tarball, swaps whole packages, and rolls back wi
     const { dir, prefix, root, env, npm, pack } = fixture;
 
     t.after(() => rmSync(dir, { recursive: true, force: true }));
-    const old = pack("pi-pocket", "1.0.0");
-    const fresh = pack("pi-pocket", "2.0.0");
+    const old = pack("hadal", "1.0.0");
+    const fresh = pack("hadal", "2.0.0");
 
     npm(["install", "--global", "--prefix", prefix, old]);
     const paths = updatePaths(root);
     const originalBin =
-        process.platform === "win32"
-            ? join(prefix, "pi-pocket.cmd")
-            : join(prefix, "bin", "pi-pocket");
+        process.platform === "win32" ? join(prefix, "hadal.cmd") : join(prefix, "bin", "hadal");
 
     assert.equal(existsSync(originalBin), true);
     await assert.rejects(stageNpmUpdate(root, "2.0.0", { spec: fresh, env }), /pending update/);
@@ -178,8 +176,8 @@ test("npm stage failures leave the live package and pending state unchanged", as
 
     t.after(() => rmSync(dir, { recursive: true, force: true }));
     manifest(root, "1.0.0");
-    const fresh = pack("pi-pocket", "2.0.0");
-    const failing = pack("pi-pocket", "3.0.0", true);
+    const fresh = pack("hadal", "2.0.0");
+    const failing = pack("hadal", "3.0.0", true);
 
     pending(root, { toVersion: "3.0.0" });
     await assert.rejects(
@@ -218,23 +216,23 @@ test("npm ignores the dot sibling during ls, another global install, and uninsta
     const { dir, root, prefix, npm, pack } = sandbox();
 
     t.after(() => rmSync(dir, { recursive: true, force: true }));
-    const first = pack("pi-pocket", "1.0.0");
+    const first = pack("hadal", "1.0.0");
     const other = pack("pocket-fixture-other", "1.0.0");
 
     npm(["install", "--global", "--prefix", prefix, first]);
     pending(root);
     const state = updatePaths(root);
 
-    assert.equal(state.dir, join(dirname(root), ".pi-pocket-update"));
+    assert.equal(state.dir, join(dirname(root), ".hadal-update"));
     writeFileSync(join(state.dir, "sentinel"), "keep");
     const listing = JSON.parse(npm(["ls", "--global", "--prefix", prefix, "--json"])) as {
         dependencies: Record<string, unknown>;
     };
 
-    assert.equal(".pi-pocket-update" in listing.dependencies, false);
+    assert.equal(".hadal-update" in listing.dependencies, false);
     npm(["install", "--global", "--prefix", prefix, other]);
     assert.equal(readFileSync(join(state.dir, "sentinel"), "utf8"), "keep");
-    npm(["uninstall", "--global", "--prefix", prefix, "pi-pocket"]);
+    npm(["uninstall", "--global", "--prefix", prefix, "hadal"]);
     assert.equal(existsSync(root), false);
     assert.equal(readFileSync(join(state.dir, "sentinel"), "utf8"), "keep");
     assert.equal(
@@ -246,7 +244,7 @@ test("npm ignores the dot sibling during ls, another global install, and uninsta
 
 test("npm state remembers a canonical global root without node_modules in its path", (t) => {
     const dir = mkdtempSync(join(tmpdir(), "pocket-npm-alias-"));
-    const root = join(dir, "packages", "pi-pocket");
+    const root = join(dir, "packages", "hadal");
 
     t.after(() => rmSync(dir, { recursive: true, force: true }));
     manifest(root, "1.0.0");
@@ -254,7 +252,7 @@ test("npm state remembers a canonical global root without node_modules in its pa
     pending(`${root}/`);
     const paths = updatePaths(root);
 
-    assert.equal(paths.dir, join(dirname(root), ".pi-pocket-update"));
+    assert.equal(paths.dir, join(dirname(root), ".hadal-update"));
     assert.equal(
         updatePaths(join(dirname(root), "checkout")).dir,
         join(dirname(root), "checkout", ".pocket-update"),
@@ -382,8 +380,8 @@ test("npm state handles interrupted swaps and restores, one-way releases, and ch
     );
     assert.equal(updatePaths(join(dir, "checkout")).dir, join(dir, "checkout", ".pocket-update"));
     assert.equal(
-        updatePaths(join(dir, "node_modules", "@scope", "pi-pocket")).dir,
-        join(dir, "node_modules", "@scope", ".pi-pocket-update"),
+        updatePaths(join(dir, "node_modules", "@scope", "hadal")).dir,
+        join(dir, "node_modules", "@scope", ".hadal-update"),
     );
 });
 

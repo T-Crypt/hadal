@@ -1,5 +1,5 @@
 // The extension gallery: drop-ins and themes other people wrote, from a reviewed index. Browse and search them, read
-// one's code before it is installed, install it (a drop-in off; a theme into Appearance's list, not applied), ask Pi to
+// one's code before it is installed, install it (a drop-in off; a theme into Appearance's list, not applied), ask HADAL to
 // review a drop-in, turn it on, update it with a diff, remove it; and share your own as a draft index entry. The
 // owner's alone; the server side is src/server/gallery.ts.
 //
@@ -285,7 +285,7 @@ function reachRows(declares, found) {
     }
 
     const changes = [
-        (declares.sections ?? []).length > 0 && "Adds to Pi's instructions",
+        (declares.sections ?? []).length > 0 && "Adds to HADAL's instructions",
         ...(declares.wraps ?? []).map((wrap) => `Wraps the ${wrap.replace(/^tool /, "")} tool`),
     ].filter(Boolean);
 
@@ -322,7 +322,7 @@ function rowFacts(entry, found) {
             RUN_TIME.test(s.programs.join()) ? "programs" : s.programs.join(", "),
         ],
         (d.hooks ?? []).length > 0 && ["eye", "sees turns"],
-        ((d.sections ?? []).length > 0 || (d.wraps ?? []).length > 0) && ["chat", "changes Pi"],
+        ((d.sections ?? []).length > 0 || (d.wraps ?? []).length > 0) && ["chat", "changes HADAL"],
         tools > 0 && ["sparkle", plural(tools, "tool")],
         d.client !== null && ["tiles", "in the app"],
     ]
@@ -338,7 +338,7 @@ function newReach(before, after) {
     return [
         added("hooks").length > 0 &&
             `sees ${sentence(added("hooks").map((hook) => HOOK_WORDS[hook] ?? hook))}`,
-        added("sections").length > 0 && "adds to Pi's instructions",
+        added("sections").length > 0 && "adds to HADAL's instructions",
         ...added("wraps").map((wrap) => `wraps the ${wrap.replace(/^tool /, "")} tool`),
         tools.length > 0 && plural(tools.length, "new tool"),
         added("commands").length > 0 && plural(added("commands").length, "new command"),
@@ -600,7 +600,9 @@ function IndexAddress({ address, onChanged }) {
         return html`<div class="setting wrap">
             <div class="grow small">
                 <div class="muted">Index</div>
-                <div class="mono gallery-address">${address}</div>
+                <div class=${address ? "mono gallery-address" : "gallery-address"}>
+                    ${address || "None yet: pick an index to list extensions and themes."}
+                </div>
             </div>
             <button
                 class="button small"
@@ -609,7 +611,7 @@ function IndexAddress({ address, onChanged }) {
                     setEditing(true);
                 }}
             >
-                Change
+                ${address ? "Change" : "Pick one"}
             </button>
         </div>`;
     }
@@ -639,7 +641,7 @@ function IndexAddress({ address, onChanged }) {
                 fallback !== null &&
                 fallback !== address &&
                 html`<button type="button" class="button small ghost" disabled=${busy} onClick=${() => save("")}>
-                    Use the default (${fallback})
+                    ${fallback === "" ? "Use none" : `Use the default (${fallback})`}
                 </button>`
             }
             <button type="button" class="button small" onClick=${() => setEditing(false)}>Cancel</button>
@@ -660,9 +662,9 @@ const KINDS = [
     ["themes", "Themes", "palette"],
 ];
 const WANTS = [
-    ["tools", "Tools for Pi", "sparkle"],
+    ["tools", "Tools for HADAL", "sparkle"],
     ["app", "In the app", "tiles"],
-    ["changes", "Changes Pi", "chat"],
+    ["changes", "Changes HADAL", "chat"],
 ];
 
 function wanted(entry, want) {
@@ -924,7 +926,7 @@ export function GallerySheet({
                                       <span>Everything is up to date.</span>`
                                 : needle || kind !== "all" || want
                                   ? "Nothing matches. Try other words, or All."
-                                  : "The index has nothing for this Pi Pocket yet."
+                                  : "The index has nothing for this HADAL yet."
                         }
                     </div>`
                 }
@@ -953,7 +955,7 @@ export function GallerySheet({
                         ${
                             hidden.incompatible > 0 &&
                             html`<p class="muted small">
-                                ${plural(hidden.incompatible, "entry")} need a newer Pi Pocket.
+                                ${plural(hidden.incompatible, "entry")} need a newer HADAL.
                             </p>`
                         }
                         ${
@@ -1029,8 +1031,8 @@ function Declares({ declares }) {
 }
 
 /**
- * Ask Pi to review an installed extension: a new session in the drop-in folder, in plan mode, with the review prompt.
- * Pi reads code that may hold instructions to it: without plan mode, which blocks its edits and commands that change
+ * Ask HADAL to review an installed extension: a new session in the drop-in folder, in plan mode, with the review prompt.
+ * HADAL reads code that may hold instructions to it: without plan mode, which blocks its edits and commands that change
  * things, the review is not sent.
  */
 async function askForReview(name) {
@@ -1058,7 +1060,7 @@ async function askForReview(name) {
     navigate(id);
     notify(
         "info",
-        "Pi reviews it in plan mode: it reads the files, and plan mode keeps it from changing them.",
+        "HADAL reviews it in plan mode: it reads the files, and plan mode keeps it from changing them.",
     );
 }
 
@@ -1494,7 +1496,7 @@ export function GalleryEntrySheet({
         View source
     </button>`;
     const askPi = html`<button class="button small" disabled=${busy} onClick=${() => run(() => askForReview(name), false)}>
-        <${Icon} name="sparkle" size=${14} /> Ask Pi to review
+        <${Icon} name="sparkle" size=${14} /> Ask HADAL to review
     </button>`;
     const revoked = installed?.revoked ?? offeredRevoked;
 
@@ -1590,7 +1592,7 @@ export function GalleryEntrySheet({
             <${EntryFacts}
                 entry=${entry}
                 installed=${installed}
-                needs=${entry && `Pi Pocket ${entry.minPocket} or newer · extension API ${entry.pocketApi}`}
+                needs=${entry && `HADAL ${entry.minPocket} or newer · extension API ${entry.pocketApi}`}
             />
             <${Files} files=${files} />
             <div class="group">
@@ -1805,7 +1807,7 @@ function ThemeEntry({ name, entry, installed, palette, problem, busy, run, embed
             <${EntryFacts}
                 entry=${entry}
                 installed=${installed}
-                needs=${entry && `Pi Pocket ${entry.minPocket} or newer · theme API ${entry.themeApi}`}
+                needs=${entry && `HADAL ${entry.minPocket} or newer · theme API ${entry.themeApi}`}
             />
             <${Files} files=${files} />
         </details>
@@ -2087,7 +2089,7 @@ function fieldProblems({ repo, commit, path, tags, github, name }) {
                     !REPO_NAME.test(repository ?? "") ||
                     repository === "." ||
                     repository === ".."
-                  ? "Write it as owner/name, such as tannermidd/pocket-clock."
+                  ? "Write it as owner/name, such as you/hadal-clock."
                   : null,
         commit:
             commit === ""
@@ -2199,7 +2201,7 @@ export function GalleryShareSheet({ file, theme = false }) {
 
     return html`<${Sheet} title=${`Share ${shareName}`} onClose=${closeSheet} wide=${true} className="gallery">
         <p class="muted small">
-            To share it, add its entry to the gallery's index with a pull request. Pi Pocket makes no GitHub calls: you put its files on GitHub and open the pull request yourself.
+            To share it, add its entry to the gallery's index with a pull request. HADAL makes no GitHub calls: you put its files on GitHub and open the pull request yourself.
         </p>
         ${
             data.problems.length > 0

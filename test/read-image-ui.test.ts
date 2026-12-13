@@ -94,7 +94,7 @@ after(async () => {
     cleanUp();
 });
 
-test("an image a read returned shows only once the read is opened", real, async () => {
+test("an image a read returned shows live under the read, once", real, async () => {
     const id = await newSession(app);
 
     await page.setViewport(VIEWPORTS.desktop);
@@ -109,7 +109,7 @@ test("an image a read returned shows only once the read is opened", real, async 
     });
     await see(
         `return JSON.stringify(document.body.textContent.includes("seen"))`,
-        "Pi's answer",
+        "HADAL's answer",
         20_000,
     );
 
@@ -125,16 +125,22 @@ test("an image a read returned shows only once the read is opened", real, async 
         `return JSON.stringify(document.querySelector('${step} .step-meta')?.textContent.trim() === "image")`,
         "the read's line",
     );
+    // The picture shows live, under the closed read, the moment the model saw it.
+    await see(
+        `return JSON.stringify(document.querySelector('${step} .step-extras .thumbs img') !== null)`,
+        "the picture live under the read",
+    );
     assert.equal(
         await inPage(`return JSON.stringify(document.querySelectorAll("${step} .thumbs").length)`),
-        0,
-        "no picture under the closed read",
+        1,
+        "the picture under the closed read, once",
     );
 
+    // Opening the read keeps it there, once: not a second copy in the opened body.
     await inPage(`document.querySelector('${step} .step-head').click(); return "null";`);
     await see(
-        `return JSON.stringify(document.querySelector('${step} .step-body .thumbs img') !== null)`,
-        "the picture in the opened read",
+        `return JSON.stringify(document.querySelector('${step} .step-head[aria-expanded="true"]') !== null)`,
+        "the opened read",
     );
     assert.equal(
         await inPage(`return JSON.stringify(document.querySelectorAll("${step} .thumbs").length)`),

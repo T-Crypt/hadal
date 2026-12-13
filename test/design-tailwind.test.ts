@@ -213,7 +213,7 @@ test("dist/names.md lists every token with its variable in each file and its uti
     const tailwind = tailwindNames(system);
 
     assert.equal(rows.length, system.tokens.length, "one row for each token");
-    assert.match(text, /^# Names: Pi Pocket\n/);
+    assert.match(text, /^# Names: HADAL\n/);
     assert.match(text, /## How the names come out/);
     assert.match(text, /`color\.border\.default` is `--color-border`/);
 

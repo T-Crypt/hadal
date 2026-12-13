@@ -329,7 +329,7 @@ ${modeSwitch}
 ${overview}
 ${body}
 <p class="empty" id="nomatch" hidden>No token or component matches that filter.</p>
-<footer class="foot"><strong>${esc(name)}</strong> · ${plural(ctx.system.tokens.length, "token")} · ${plural(ctx.modes.length, "mode")} · ${plural(ctx.system.components.length, "component")} · generated ${new Date().toISOString().slice(0, 10)} by Pi Pocket</footer>
+<footer class="foot"><strong>${esc(name)}</strong> · ${plural(ctx.system.tokens.length, "token")} · ${plural(ctx.modes.length, "mode")} · ${plural(ctx.system.components.length, "component")} · generated ${new Date().toISOString().slice(0, 10)} by HADAL</footer>
 </main>
 </div>
 <div class="toast" role="status" aria-live="polite"></div>

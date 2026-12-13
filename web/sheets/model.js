@@ -1,6 +1,7 @@
 // The model picker: a menu over the model chip, searchable once there are many models; and the same menu for the model
 // and thinking level new sessions start with.
 import { useEffect, useRef, useState } from "preact/hooks";
+import { toggleRouters } from "../routers.js";
 import { actions, api, attempt, closeSheet, openSheet, store } from "../store.js";
 import { useDragToClose } from "../gestures.js";
 import { favoriteModels } from "../model-favorites.js";
@@ -37,10 +38,10 @@ export function defaultLabel(chosen, models) {
         (each) => each.provider === chosen.provider && each.id === chosen.modelId,
     );
 
-    // Not signed in any more, or gone from its provider: new sessions start with it anyway, and say so, rather than
-    // with a model nobody chose for them.
+    // Not in the list: signed out at its provider, or the owner does not offer it to the pickers. New sessions
+    // start with it anyway, and say so, rather than with a model nobody chose for them.
     if (!model) {
-        return `${chosen.modelId} (not signed in)`;
+        return `${chosen.modelId} (not in the model list)`;
     }
 
     return `${model.name}${model.reasoning ? ` · ${chosen.thinkingLevel ?? "off"}` : ""}${model.signIn ? " (needs sign-in)" : ""}`;
@@ -59,8 +60,8 @@ const matches = (model, query) => {
 
 /**
  * The model picker: a menu that opens up from the message box's model chip, with the current model first and checked,
- * and how hard Pi thinks below, then, for the owner, Make default. Arrows and Enter pick, and Tab switches between the
- * scoped models (Pi's `enabledModels`) and all of them; a search box shows when there are many models, or when
+ * and how hard HADAL thinks below, then, for the owner, Make default. Arrows and Enter pick, and Tab switches between the
+ * scoped models (HADAL's `enabledModels`) and all of them; a search box shows when there are many models, or when
  * `/model son` opened it already searching. Opened for the default (`forDefault`, from the menu), it picks the model
  * and thinking level new sessions start with instead, and stays open for both.
  */
@@ -100,7 +101,16 @@ export function ModelPicker() {
     const list = useRef(null);
     // Arrows scroll the list to the model they reach; the mouse does not, or the list would run away under it.
     const keyed = useRef(false);
+    // The Routers group: a session runs as one, its model and stage models with it. Not for the default's picker.
+    const [routers, setRouters] = useState([]);
     const agent = view.agent;
+    // A session in a locked folder keeps to local models (`folder-lock.ts`): the others show, but cannot be picked.
+    const sealedHere =
+        !forDefault &&
+        pipId === undefined &&
+        store.state.sessions.some(
+            (session) => session.id === view.conversation?.id && session.sealed === true,
+        );
 
     // On a phone, a swipe away from where it opens closes it, as a sheet's does.
     useDragToClose(box, {
@@ -117,6 +127,9 @@ export function ModelPicker() {
     const current = forDefault ? chosen : agent?.model;
     const isCurrent = (model) =>
         current?.provider === model.provider && current?.modelId === model.id;
+    // A session running as a router shows the router as its pick, not the model under it.
+    const routed = !forDefault && Boolean(view.router);
+    const isPicked = (model) => !routed && isCurrent(model);
     const levels = (forDefault ? defaultModel?.levels : agent?.levels) ?? ["off"];
     // Before there is a default, the first one picked thinks as hard as this session does.
     const level = forDefault
@@ -166,6 +179,13 @@ export function ModelPicker() {
         };
     }, []);
     useEffect(() => {
+        if (!forDefault && view.conversation) {
+            api("routers")
+                .then((answer) => setRouters(answer?.routers ?? []))
+                .catch(() => {});
+        }
+    }, []);
+    useEffect(() => {
         if (!keyed.current) {
             return;
         }
@@ -175,6 +195,10 @@ export function ModelPicker() {
     }, [active]);
 
     const pick = (model) => {
+        if (sealedHere && model.local !== true) {
+            return;
+        }
+
         if (locked) {
             return;
         }
@@ -187,6 +211,9 @@ export function ModelPicker() {
         attempt(async () => {
             if (!isCurrent(model)) {
                 await configure({ model: { provider: model.provider, modelId: model.id } });
+            } else if (routed) {
+                // The router's own model, picked as a plain model: the session stops running as the router.
+                await actions.setRouter(null);
             }
 
             closeSheet();
@@ -276,7 +303,7 @@ export function ModelPicker() {
                             <button
                                 class=${!showAll ? "on" : ""}
                                 aria-pressed=${!showAll}
-                                title="Models from Pi’s enabledModels setting"
+                                title="Models from HADAL’s enabledModels setting"
                                 onClick=${() => {
                                     setShowAll(false);
                                     setPicked(0);
@@ -349,7 +376,7 @@ export function ModelPicker() {
                 ${
                     models.length === 0 &&
                     html`<p class="muted pop-menu-note">
-                        No models are available. Add a provider first.
+                        No models to pick. Add a provider, or turn its models on in Providers.
                     </p>`
                 }
                 ${
@@ -359,25 +386,73 @@ export function ModelPicker() {
                         ${favoritesOnly && query.trim() === "" ? "No favorites in this model scope." : `No model matches “${query.trim()}”.`}
                     </p>`
                 }
+                ${
+                    routers.length > 0 &&
+                    query.trim() === "" &&
+                    html`<div class="pop-menu-group" role="group" aria-label="Routers">
+                        <div class="pop-menu-group-head">
+                            <span>Routers</span>
+                            <button
+                                class="pop-menu-link"
+                                onClick=${() => {
+                                    closeSheet();
+                                    toggleRouters();
+                                }}
+                            >
+                                Edit
+                            </button>
+                        </div>
+                        ${routers.map(
+                            (router) => html`<button
+                                key=${`router:${router.id}`}
+                                class="pop-menu-row router-row"
+                                role="option"
+                                aria-selected=${view.router?.id === router.id}
+                                title=${`${router.id} on ${router.model || "no model yet"}`}
+                                onClick=${() =>
+                                    attempt(async () => {
+                                        // Picked again, it sets the router's model again: the router may have changed.
+                                        await actions.setRouter(router.id);
+                                        closeSheet();
+                                    })}
+                            >
+                                <span class="pop-menu-row-text">
+                                    <span class="pop-menu-row-name">${router.label}</span>
+                                    <span class="pop-menu-row-sub">
+                                        router · ${router.model || "no model yet"}
+                                    </span>
+                                </span>
+                                ${view.router?.id === router.id && html`<${Icon} name="check" size=${14} />`}
+                            </button>`,
+                        )}
+                        <div class="pop-menu-group-head"><span>Models</span></div>
+                    </div>`
+                }
+                ${
+                    sealedHere &&
+                    html`<div class="pop-menu-group-head sealed-note" data-part="model-sealed">
+                        <span><${Icon} name="lock" size=${11} /> Locked to local models</span>
+                    </div>`
+                }
                 ${shown.map(
                     (model, index) => html`<button
                         key=${`${model.provider}/${model.id}`}
                         class=${`pop-menu-row ${index === active ? "on" : ""} ${isCurrent(model) ? "current" : ""}`}
                         role="option"
-                        aria-selected=${isCurrent(model)}
-                        disabled=${locked}
-                        title=${`${model.provider}/${model.id} · ${formatTokens(model.contextWindow)} context${model.images ? " · images" : ""}`}
+                        aria-selected=${isPicked(model)}
+                        disabled=${locked || (sealedHere && model.local !== true)}
+                        title=${`${model.provider}/${model.id} · ${formatTokens(model.contextWindow)} context${model.images ? " · images" : ""}${sealedHere && model.local !== true ? " · not local: this session is locked to local models" : ""}`}
                         onMouseMove=${() => index !== active && setPicked(index)}
                         onClick=${() => pick(model)}
                     >
                         <span class="pop-menu-row-text">
                             <span class="pop-menu-row-name">${model.name}</span>
                             <span class="pop-menu-row-sub">
-                                ${model.provider}${!forDefault && isDefault(model) ? " · default" : ""}${model.signIn ? " · needs sign-in" : ""}
+                                ${model.provider}${!forDefault && isDefault(model) ? " · default" : ""}${model.signIn ? " · needs sign-in" : ""}${sealedHere && model.local === true ? " · local" : ""}
                             </span>
                         </span>
                         ${isFavorite(model) && html`<${Icon} name="star" size=${14} />`}
-                        ${isCurrent(model) && html`<${Icon} name="check" size=${14} />`}
+                        ${isPicked(model) && html`<${Icon} name="check" size=${14} />`}
                     </button>`,
                 )}
             </div>
@@ -418,7 +493,7 @@ export function ModelPicker() {
                                         Clear owner default: use project defaults, then last picked
                                     </button>`
                                   : html`<span class="muted">
-                                        No owner default: new sessions use trusted project defaults, then the last model picked, then Pi's global default.
+                                        No owner default: new sessions use trusted project defaults, then the last model picked, then HADAL's global default.
                                     </span>`
                           }
                       </div>`

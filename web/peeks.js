@@ -8,6 +8,7 @@
 // covers every session.
 import { Component } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
+import { MARK } from "./brand.js";
 import { AgentTile } from "./agent-tile.js";
 import { folderColor } from "./avatar.js";
 import { describeCall } from "./calls.js";
@@ -56,7 +57,7 @@ let slots = [];
 let lastLeft = null;
 let previous = openId();
 
-// The session left stays a tile, in the place of the one opened; one with a board opened over it (PiP's) is not left.
+// The session left stays a tile, in the place of the one opened; one with a board opened over it (Lantern's) is not left.
 // `seen.js` marks both seen.
 store.subscribe((state) => {
     const open = openId(state);
@@ -433,7 +434,7 @@ function PeekLine({ line }) {
             </div>`;
         case "text":
             return html`<div class="peek-line text">
-                <span class="peek-mark pi">π</span>
+                <span class="peek-mark pi" dangerouslySetInnerHTML=${{ __html: MARK }} />
                 <span class="peek-text">${line.text}</span>
             </div>`;
 
@@ -669,6 +670,12 @@ const SHAPES = {
  */
 class PeekTile extends Component {
     state = { clipped: false };
+    /**
+     * The tile's own element, taken in the render. Preact gives a component no node of its own, so
+     * `measure` cannot read one off the component.
+     * @type {Element | null}
+     */
+    root = null;
 
     shouldComponentUpdate(next, state) {
         return (
@@ -687,18 +694,19 @@ class PeekTile extends Component {
 
     /** Whether the command waiting on this tile is cut off anywhere, by a clamp or by the tile's edge. */
     measure() {
-        const what = this.base?.querySelector(".peek-ask-what");
+        const tile = this.root;
+        const what = tile?.querySelector(".peek-ask-what");
         let clipped = false;
 
-        if (what) {
+        if (tile && what) {
             const box = what.getBoundingClientRect();
-            const tile = this.base.getBoundingClientRect();
+            const edge = tile.getBoundingClientRect();
 
             clipped =
                 what.scrollHeight > what.clientHeight + 1 ||
                 what.scrollWidth > what.clientWidth + 1 ||
-                box.bottom > tile.bottom + 1 ||
-                box.right > tile.right + 1;
+                box.bottom > edge.bottom + 1 ||
+                box.right > edge.right + 1;
         }
 
         if (clipped !== this.state.clipped) {
@@ -724,6 +732,12 @@ class PeekTile extends Component {
             data-part="peek-tile"
             data-state=${status}
             data-peek=${session.id}
+            ref=${
+                /** @param {Element | null} node */
+                (node) => {
+                    this.root = node;
+                }
+            }
         >
             <button class="peek-head" title=${`Open ${title}`} onClick=${open}>
                 <span class="peek-name">

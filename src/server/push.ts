@@ -60,7 +60,7 @@ export type EmbedderMessage = PushMessage & {
     approval?: { id: string; allow: boolean; may: boolean; call: string };
 };
 
-const DEFAULT_SUBJECT = "mailto:pi-pocket@example.com";
+const DEFAULT_SUBJECT = "mailto:hadal@example.com";
 const DEFAULT_RECORD_SIZE = 4096;
 const MAX_BODY = 1000;
 const MAX_TITLE = 200;

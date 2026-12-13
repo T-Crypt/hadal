@@ -24,7 +24,7 @@ test(
     async (t) => {
         const packageDir = process.env.PI_POCKET_TEST_PACKAGE;
         const source = readFileSync(process.env.PI_POCKET_TEST_EXTENSION, "utf8");
-        const root = mkdtempSync(join(tmpdir(), "pi-pocket-installed-"));
+        const root = mkdtempSync(join(tmpdir(), "hadal-installed-"));
         const data = join(root, "data");
         const extensions = join(data, "extensions");
         const file = join(extensions, "extension.ts");
@@ -49,7 +49,7 @@ test(
 
         function start() {
             child = spawn(
-                join(packageDir, "bin/pi-pocket"),
+                join(packageDir, "bin/hadal"),
                 [
                     "--access",
                     "local",
@@ -224,11 +224,11 @@ test(
 
         assert.equal(
             realpathSync(join(extensions, "node_modules")),
-            realpathSync(join(packageDir, "share/pi-pocket/node_modules")),
+            realpathSync(join(packageDir, "share/hadal/node_modules")),
         );
         assert.equal(
             realpathSync(join(extensions, "_pocket.d.ts")),
-            realpathSync(join(packageDir, "share/pi-pocket/types/pocket.d.ts")),
+            realpathSync(join(packageDir, "share/hadal/types/pocket.d.ts")),
         );
         assert.equal((await module()).enabled, false);
         assert.deepEqual((await module()).extensions, []);

@@ -1,6 +1,6 @@
 /**
  * The built-in browser: one headless Chromium on this machine, driven over the DevTools protocol through a pipe, with a
- * page per conversation that Pi (the `browser` tool) and the people in the conversation (the Browser panel) share.
+ * page per conversation that HADAL (the `browser` tool) and the people in the conversation (the Browser panel) share.
  * People see the page as a stream of JPEG frames and send it taps, scrolls, and keys. The page runs on this machine, not
  * in their own browser: it does not share their app tab or its cookies, and pages only this machine can reach (a dev
  * server on localhost) work from a phone too.
@@ -14,6 +14,7 @@ import { findBrowser, profileFolder } from "./browser/discovery.ts";
 import { BrowserPage, type BrowserState, type Saved, wait } from "./browser/page.ts";
 import { type Viewport, VIEWPORTS, viewportFrom } from "./browser/viewport.ts";
 import { describe } from "./errors.ts";
+import { env } from "./env.ts";
 
 export type OpenOptions = {
     /** The size of a page that has no saved size. */
@@ -142,7 +143,7 @@ export class Browsers {
 
         if (executable === undefined) {
             throw new BrowserError(
-                "No Chromium-based browser was found on this machine. Install Chromium or Google Chrome, or set PI_POCKET_BROWSER to a browser's path.",
+                "No Chromium-based browser was found on this machine. Install Chromium or Google Chrome, or set HADAL_BROWSER to a browser's path.",
             );
         }
 
@@ -160,7 +161,7 @@ export class Browsers {
 
         const extra = [
             ...(this.#options.args ?? []),
-            ...(process.env.PI_POCKET_BROWSER_ARGS?.split(/\s+/).filter(Boolean) ?? []),
+            ...(env("BROWSER_ARGS")?.split(/\s+/).filter(Boolean) ?? []),
         ];
         const launching = Chromium.launch(
             executable,

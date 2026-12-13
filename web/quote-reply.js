@@ -5,13 +5,13 @@ import { quoteReply, showsPip, store } from "./store.js";
 import { prefs } from "./theme.js";
 import { html, Icon } from "./ui.js";
 
-/** Which of the pill's buttons show: each has its own switch in Appearance, and PiP's orb needs PiP on. */
+/** Which of the pill's buttons show: each has its own switch in Appearance, and Lantern's orb needs Lantern on. */
 const buttons = () => ({
-    // Whoever cannot write to Pi has no message box to put the quote in.
+    // Whoever cannot write to HADAL has no message box to put the quote in.
     reply:
         prefs().quoteReply !== false &&
         Boolean(document.querySelector('[data-part="composer"] textarea')),
-    // Never in PiP's own conversation (as a board, or opened as one): Reply already goes to PiP there.
+    // Never in Lantern's own conversation (as a board, or opened as one): Reply already goes to Lantern there.
     pip: prefs().askPipQuote !== false && pipAvailable() && !showsPip(),
 });
 
@@ -97,7 +97,7 @@ export function QuoteReplyButton() {
             timer = setTimeout(() => setAt(selected()), 160);
         };
 
-        // Appearance's switches and PiP turned on or off change which buttons show: measured again, at once.
+        // Appearance's switches and Lantern turned on or off change which buttons show: measured again, at once.
         let was = buttons();
         const unsubscribe = store.subscribe(() => {
             const now = buttons();
@@ -145,7 +145,7 @@ export function QuoteReplyButton() {
         }
     };
 
-    // The passage goes over PiP's box as a quote instead, with the session it came from (unless that is PiP's own).
+    // The passage goes over Lantern's box as a quote instead, with the session it came from (unless that is Lantern's own).
     const askPip = () => {
         if (!buttons().pip) {
             return done();
@@ -153,7 +153,7 @@ export function QuoteReplyButton() {
 
         const text = at.text;
         const { conversationId, sessions } = store.state;
-        // Only a session of the list (never a subagent's conversation, nor PiP's own) is named: PiP can read it.
+        // Only a session of the list (never a subagent's conversation, nor Lantern's own) is named: Lantern can read it.
         const session = sessions.some((each) => each.id === conversationId)
             ? conversationId
             : undefined;
@@ -184,8 +184,8 @@ export function QuoteReplyButton() {
             html`<button
                 type="button"
                 class="quote-reply-action quote-reply-pip"
-                aria-label="Ask PiP"
-                title="Ask PiP"
+                aria-label="Ask Lantern"
+                title="Ask Lantern"
                 onClick=${askPip}
             >
                 <${Icon} name="pip" size=${16} />

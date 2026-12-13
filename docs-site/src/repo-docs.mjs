@@ -1,5 +1,5 @@
-// Pi Pocket's docs, read where they are in the repository, with no copies: docs/**/*.md (not docs/design/),
-// SECURITY.md, and CONTRIBUTING.md. Pi reads the same files, and GitHub shows them, so they stay plain Markdown
+// HADAL's docs, read where they are in the repository, with no copies: docs/**/*.md (not docs/design/),
+// SECURITY.md, and CONTRIBUTING.md. HADAL reads the same files, and GitHub shows them, so they stay plain Markdown
 // without front matter.
 //
 // - `repoDocsLoader` is Astro's glob loader on the repository root. A page's title is its `# H1`, its description
@@ -20,8 +20,8 @@ import { checkReference } from "./reference-check.mjs";
 import { MOVED } from "./sidebar.mjs";
 
 export const REPO = resolve(fileURLToPath(new URL("../../", import.meta.url)));
-export const GITHUB = "https://github.com/TannerMidd/pi-pocket";
-export const BASE = "/pi-pocket/docs";
+export const GITHUB = "https://github.com/T-Crypt/hadal";
+export const BASE = "/hadal/docs";
 
 /** The commit code links point at: DOCS_REF, or this checkout's. */
 export const REF =
@@ -37,7 +37,7 @@ export const REF =
         }
     })();
 
-/** Pi Pocket's version, as the footer says it. */
+/** HADAL's version, as the footer says it. */
 export const VERSION = JSON.parse(readFileSync(join(REPO, "package.json"), "utf8")).version;
 
 const ROOT_PAGES = ["SECURITY.md", "CONTRIBUTING.md"];
@@ -327,7 +327,7 @@ export function repoDocsLoader() {
     });
 
     return {
-        name: "pi-pocket-docs",
+        name: "hadal-docs",
         load: async (context) => {
             const errors = checkLinks();
 
@@ -393,7 +393,7 @@ export function repoMarkdown({ fileURL }) {
     };
 
     return {
-        name: "pi-pocket-docs",
+        name: "hadal-docs",
         heading(node, ctx) {
             if (!titled && node.depth === 1) {
                 titled = true;
@@ -402,7 +402,7 @@ export function repoMarkdown({ fileURL }) {
         },
         link: relink,
         definition: relink,
-        // "Since 0.14.0 · Stable" under a reference member: plain text on GitHub and for Pi, two tags here.
+        // "Since 0.14.0 · Stable" under a reference member: plain text on GitHub and for HADAL, two tags here.
         paragraph(node, ctx) {
             const first = node.children[0];
             const meta = first?.type === "text" ? META.exec(first.value) : null;

@@ -1,4 +1,4 @@
-// Extensions: the modules the owner can turn on and off, Lancet Guard, who may allow risky calls, and when PiP compacts
+// Extensions: the modules the owner can turn on and off, Lancet Guard, who may allow risky calls, and when Lantern compacts
 // its context.
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { browserModuleState, leaveSafeMode, safeMode } from "../extension-ui.js";
@@ -7,9 +7,9 @@ import { html, Icon, Loader, Sheet, shortPath, Switch } from "../ui.js";
 import { ACCESS_WORDS, galleryApi, galleryAvailable, Tile } from "./gallery.js";
 
 /** The guide for people who write extensions: its first page, on the docs site, which describes the latest release. */
-const GUIDE = "https://tannermidd.github.io/pi-pocket/docs/extensions/first-extension/";
+const GUIDE = "https://github.com/T-Crypt/hadal/blob/hadal/docs/extensions.md";
 
-/** What Lancet Guard does here, given the module's switch and Pi's own setting. */
+/** What Lancet Guard does here, given the module's switch and HADAL's own setting. */
 function guardNote(module, guard) {
     if (!guard.available) {
         return { warn: true, text: guard.detail };
@@ -18,14 +18,14 @@ function guardNote(module, guard) {
     if (!guard.enabled) {
         return {
             warn: true,
-            text: "Off in Pi's own settings (~/.pi/lancet-guard.json), so it does not run here either.",
+            text: "Off in HADAL's own settings (~/.pi/lancet-guard.json), so it does not run here either.",
         };
     }
 
     if (!module.enabled) {
         return {
             warn: true,
-            text: "Off in Pi Pocket: bash, background, write, and edit calls run unchecked here. Pi itself still uses it.",
+            text: "Off in HADAL: bash, background, write, and edit calls run unchecked here. HADAL itself still uses it.",
         };
     }
 
@@ -49,7 +49,7 @@ function GuardModel({ owner, model, onStart }) {
             <div class=${`small ${model.state === "failed" ? "warn" : "muted"}`}>
                 ${
                     model.state === "missing"
-                        ? "Not downloaded yet. The guard needs it to score commands. The download (about 109 MB) comes from the LANCET-model GitHub release, is checked against fixed checksums, and Pi uses it too."
+                        ? "Not downloaded yet. The guard needs it to score commands. The download (about 109 MB) comes from the LANCET-model GitHub release, is checked against fixed checksums, and HADAL uses it too."
                         : model.detail
                 }
             </div>
@@ -349,7 +349,7 @@ function GalleryPart({ module, installed, busy, turnOff }) {
     </div>`;
 }
 
-/** When PiP compacts its own context: once idle above so many tokens (`pip-compact.ts`), or only as sessions do. */
+/** When Lantern compacts its own context: once idle above so many tokens (`pip-compact.ts`), or only as sessions do. */
 const PIP_COMPACT = [
     [0, "As sessions do"],
     [40000, "Above 40k tokens"],
@@ -363,13 +363,13 @@ function PipCompactAt({ owner }) {
 
     return html`<div class="setting wrap">
         <div class="grow">
-            <div class="small">Compact PiP's context</div>
+            <div class="small">Compact Lantern's context</div>
             <div class="muted small">
-                When PiP's older messages become a short summary: as a session's do, or sooner,
-                once PiP is idle above a limit, which keeps each reply cheaper.
+                When Lantern's older messages become a short summary: as a session's do, or sooner,
+                once Lantern is idle above a limit, which keeps each reply cheaper.
             </div>
         </div>
-        <div class="segmented" role="group" aria-label="Compact PiP's context">
+        <div class="segmented" role="group" aria-label="Compact Lantern's context">
             ${PIP_COMPACT.map(
                 ([value, label]) => html`<button
                     class=${at === value ? "on" : ""}
@@ -393,7 +393,7 @@ export function ExtensionsSheet() {
 /** Claude subscription billing: what the owner must know before it is on, and a line while it is. */
 const CLAUDE_BILLING = "anthropic-subscription.ts";
 const CLAUDE_RISK =
-    "Anthropic's terms forbid using Claude through scripts or other automated means, except with an API key or where Anthropic explicitly allows it. Its help pages say third-party apps can use your subscription limits, but its servers often bill such requests as extra usage. This makes Pi Pocket's requests look like Claude Code's. Anthropic could refuse them, bill them, or act on your account. Turn it on only if you accept that risk.";
+    "Anthropic's terms forbid using Claude through scripts or other automated means, except with an API key or where Anthropic explicitly allows it. Its help pages say third-party apps can use your subscription limits, but its servers often bill such requests as extra usage. This makes HADAL's requests look like Claude Code's. Anthropic could refuse them, bill them, or act on your account. Turn it on only if you accept that risk.";
 const CLAUDE_ON =
     "On at your own risk: Anthropic's terms and its help pages disagree on using a subscription in third-party apps.";
 
@@ -416,7 +416,7 @@ const ICONS = {
     "anthropic-subscription.ts": "key",
 };
 
-/** A module's summary without the name it starts with ("Browser: Pi opens…" → "Pi opens…"), as its row shows the name. */
+/** A module's summary without the name it starts with ("Browser: HADAL opens…" → "HADAL opens…"), as its row shows the name. */
 function summaryOf(module) {
     const name = module.title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     const rest = (module.summary ?? "").replace(new RegExp(`^(the )?${name}: `, "i"), "");
@@ -636,7 +636,7 @@ export function ExtensionsContent({
                         }
                     }}
                 >
-                    <span id="guard-confirm-warning">bash, background, write, and edit calls will run without checks in every session here. Pi's own setting stays as it is.</span>
+                    <span id="guard-confirm-warning">bash, background, write, and edit calls will run without checks in every session here. HADAL's own setting stays as it is.</span>
                     <div class="sheet-actions">
                         <button
                             class="button small"

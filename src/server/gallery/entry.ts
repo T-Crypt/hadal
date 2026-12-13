@@ -2,11 +2,11 @@
  * The extension gallery's index, read strictly: everything in it comes from elsewhere. An index is one JSON file (the
  * index repository's generated `index.json`): its format, and an entry for each extension, which names the files of
  * one drop-in at a pinned commit of a GitHub repository, with each file's SHA-256, and what the module installs. An
- * entry with `kind: "theme"` names a theme folder's files the same way, and declares nothing: a Pi Pocket before
+ * entry with `kind: "theme"` names a theme folder's files the same way, and declares nothing: a HADAL before
  * 0.14.0 reads it as not valid (it has a field that one does not know), so never installs it as an extension.
  *
- * Pi Pocket reads it here, and the index repository's checks use these same functions, so an entry they let in is one
- * Pi Pocket reads (they import this file from a Pi Pocket checkout, the loader's lists of reserved names with it). Text
+ * HADAL reads it here, and the index repository's checks use these same functions, so an entry they let in is one
+ * HADAL reads (they import this file from a HADAL checkout, the loader's lists of reserved names with it). Text
  * is kept to one plain line (no control, invisible, or direction characters), names to the drop-in folder's rules, and
  * sizes to `LIMITS`.
  */
@@ -21,10 +21,10 @@ import { atLeast, POCKET_VERSION, versionParts } from "../versions.ts";
 // Where they always were: the index repository's checks import them from here.
 export { atLeast, versionParts };
 
-/** The index format this Pi Pocket reads. */
+/** The index format this HADAL reads. */
 export const INDEX_FORMAT = 1;
 
-/** How much Pi Pocket reads from the index and from an extension's repository. */
+/** How much HADAL reads from the index and from an extension's repository. */
 export const LIMITS = {
     /** The index, in bytes. */
     index: 4 * 1024 * 1024,
@@ -64,7 +64,7 @@ export interface Declares {
     access: Access;
     /**
      * Its slash commands, each with who may run it, as a route has its method: `conversation clock-zone` (anyone who
-     * can steer the session), `global clock-reset` (the owner). Left out when it has none, so older Pi Pockets read it.
+     * can steer the session), `global clock-reset` (the owner). Left out when it has none, so older HADALs read it.
      */
     commands?: string[];
 }
@@ -90,10 +90,10 @@ export interface Entry {
     files: EntryFile[];
     /** The extension API version it needs (`POCKET_API`). */
     pocketApi: number;
-    /** The oldest Pi Pocket it works with: `0.14.0`. */
+    /** The oldest HADAL it works with: `0.14.0`. */
     minPocket: string;
     declares: Declares;
-    /** Commits of it that must not be used: Pi Pocket warns where one is installed. */
+    /** Commits of it that must not be used: HADAL warns where one is installed. */
     revoked: { commit: string; reason: string }[];
 }
 
@@ -126,23 +126,23 @@ export interface Index {
     entries: Entry[];
     /** The themes' entries. */
     themes: ThemeEntry[];
-    /** Entries for a newer Pi Pocket, or a newer extension API. */
+    /** Entries for a newer HADAL, or a newer extension API. */
     incompatible: number;
     /** Entries that are not valid, or repeat a name, with why. */
     invalid: { name?: string; problem: string }[];
     /**
-     * Each name's revoked commits, from every entry whose `revoked` can be read: also one for a newer Pi Pocket, or one
+     * Each name's revoked commits, from every entry whose `revoked` can be read: also one for a newer HADAL, or one
      * not valid otherwise, as a revocation is a warning for whoever has that commit, whatever else the entry says.
      */
     revoked: Map<string, Entry["revoked"]>;
-    /** The names of the entries for a newer Pi Pocket or extension API. */
+    /** The names of the entries for a newer HADAL or extension API. */
     newer: Set<string>;
 }
 
 /** Why something in the index is not valid. */
 export class EntryError extends Error {}
 
-/** The kinds of entry this Pi Pocket reads: an entry with no `kind` is an extension's. Others are for a newer one. */
+/** The kinds of entry this HADAL reads: an entry with no `kind` is an extension's. Others are for a newer one. */
 const KINDS = ["extension", "theme"];
 
 // ─── Names ─────────────────────────────────────────────────────────────────────────
@@ -380,7 +380,7 @@ function declares(value: unknown, where: string): Declares {
 
     for (const command of result.commands ?? []) {
         if (command.length > 80 || BUILT_IN_COMMANDS.has(command.split(" ")[1]!)) {
-            throw new EntryError(`${where}.commands has ${command}, a command of Pi Pocket's own`);
+            throw new EntryError(`${where}.commands has ${command}, a command of HADAL's own`);
         }
     }
 
@@ -404,9 +404,7 @@ function declares(value: unknown, where: string): Declares {
 
     for (const name of result.extensions) {
         if (RESERVED_EXTENSIONS.test(name)) {
-            throw new EntryError(
-                `${where}.extensions has ${name}, a name Pi Pocket keeps for itself`,
-            );
+            throw new EntryError(`${where}.extensions has ${name}, a name HADAL keeps for itself`);
         }
     }
 
@@ -540,7 +538,7 @@ export function parseEntry(value: unknown): Entry {
     const name = text(shape.name, "name", 64, NAME);
 
     if (BUILT_IN_MODULES.has(name) || name.startsWith("pocket-")) {
-        throw new EntryError(`name ${name} is Pi Pocket's own: give it a name of its own`);
+        throw new EntryError(`name ${name} is HADAL's own: give it a name of its own`);
     }
 
     const about = common(shape);
@@ -574,7 +572,7 @@ export function parseEntry(value: unknown): Entry {
 }
 
 /**
- * Ids a theme in the index may not have, as Pi Pocket keeps them for itself (`reservedThemeIds`): `pocket`, `desktop`
+ * Ids a theme in the index may not have, as HADAL keeps them for itself (`reservedThemeIds`): `pocket`, `desktop`
  * (the desktop's colors), the themes that come with it (`web/themes/`), and its palettes (`web/themes.js`). Read from
  * this checkout, as the index's checks import this file from one.
  */
@@ -611,7 +609,7 @@ export function parseThemeEntry(value: unknown): ThemeEntry {
     const name = text(shape.name, "name", 48, THEME_ID);
 
     if (RESERVED_THEMES.has(name)) {
-        throw new EntryError(`name ${name} is Pi Pocket's own: give it a name of its own`);
+        throw new EntryError(`name ${name} is HADAL's own: give it a name of its own`);
     }
 
     const about = common(shape);
@@ -720,8 +718,8 @@ export function pinOf(entry: Entry | ThemeEntry): string {
 }
 
 /**
- * Whether an entry is for this Pi Pocket: `newer` when it needs a newer extension API or Pi Pocket. Read loosely,
- * before the entry is checked whole, so an entry written for a newer Pi Pocket (with fields this one does not know)
+ * Whether an entry is for this HADAL: `newer` when it needs a newer extension API or HADAL. Read loosely,
+ * before the entry is checked whole, so an entry written for a newer HADAL (with fields this one does not know)
  * counts as one for later, not as invalid.
  */
 export function compatibility(
@@ -773,8 +771,8 @@ export function parseIndex(source: string, here: { api: number; version: string 
     ) {
         throw new EntryError(
             typeof value.format === "number" && value.format > INDEX_FORMAT
-                ? "The index is in a newer format: update Pi Pocket to read it"
-                : "The index is not in a format Pi Pocket reads",
+                ? "The index is in a newer format: update HADAL to read it"
+                : "The index is not in a format HADAL reads",
         );
     }
 

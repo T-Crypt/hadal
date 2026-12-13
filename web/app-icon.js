@@ -7,9 +7,9 @@ const SIZE = 512;
 const APPLE = 180;
 // What a palette lacks keeps the app's own icon color.
 const DEFAULTS = {
-    "--o-bg": "#1a1b26",
-    "--o-bg-darker": "#13141c",
-    "--o-orange": "#ff9e64",
+    "--o-bg-darker": "#0a1014",
+    "--o-fg": "#e5f1fc",
+    "--o-orange": "#65d9ff",
     "--o-cyan": "#33ccff",
     "--o-green": "#00ff99",
 };
@@ -19,15 +19,13 @@ export function iconSvg(vars) {
     const color = (name) => vars[name] ?? DEFAULTS[name];
 
     return `<svg xmlns="http://www.w3.org/2000/svg" width="${SIZE}" height="${SIZE}" viewBox="0 0 ${SIZE} ${SIZE}">
-        <defs>
-            <linearGradient id="ring" x1="0" y1="1" x2="1" y2="0">
-                <stop offset="0" stop-color="${color("--o-cyan")}" />
-                <stop offset="1" stop-color="${color("--o-green")}" />
-            </linearGradient>
-        </defs>
         <rect width="${SIZE}" height="${SIZE}" fill="${color("--o-bg-darker")}" />
-        <rect x="40" y="40" width="432" height="432" rx="75" fill="${color("--o-bg")}" stroke="url(#ring)" stroke-width="12" />
-        <text x="256" y="350" font-family="Georgia, 'Times New Roman', serif" font-size="280" text-anchor="middle" fill="${color("--o-orange")}">π</text>
+        <g fill="none" stroke="${color("--o-fg")}" stroke-width="20" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M192 168V344" />
+            <path d="M320 168V344" />
+            <path d="M192 224L256 296L320 224" />
+        </g>
+        <circle cx="256" cy="340" r="13.6" fill="${color("--o-orange")}" />
     </svg>`;
 }
 
@@ -52,14 +50,16 @@ const hex = (vars, name) => {
  * The home-screen icon's address: the server draws the PNG (`src/server/icon-render.ts`). A phone fetches it when the
  * icon is added, and does not take a `data:` or `blob:` address for it.
  */
+// The colors as the server takes them: the depth is `frame`, the point of light is `card`, the mark's strokes are
+// `pi`; `ring1` and `ring2` keep the stored five-color format and are not drawn.
 const homeIconUrl = (vars) => {
     const color = (name) => hex(vars, name);
     const query = new URLSearchParams({
         frame: color("--o-bg-darker"),
-        card: color("--o-bg"),
+        card: color("--o-orange"),
         ring1: color("--o-cyan"),
         ring2: color("--o-green"),
-        pi: color("--o-orange"),
+        pi: color("--o-fg"),
         size: String(APPLE),
     });
 
@@ -72,7 +72,7 @@ const homeIconUrl = (vars) => {
  */
 const COOKIE = "pocket_icon";
 const cookieValue = (vars) =>
-    ["--o-bg-darker", "--o-bg", "--o-cyan", "--o-green", "--o-orange"]
+    ["--o-bg-darker", "--o-orange", "--o-cyan", "--o-green", "--o-fg"]
         .map((name) => hex(vars, name))
         .join(".");
 
@@ -106,11 +106,11 @@ async function reportToServer(colors) {
 
         if (!response.ok && response.status !== 401 && response.status !== 403) {
             console.warn(
-                `Pi Pocket: the icon colors were not kept by the server (${response.status}).`,
+                `HADAL: the icon colors were not kept by the server (${response.status}).`,
             );
         }
     } catch (error) {
-        console.warn("Pi Pocket: the icon colors could not be sent to the server.", error);
+        console.warn("HADAL: the icon colors could not be sent to the server.", error);
     }
 }
 

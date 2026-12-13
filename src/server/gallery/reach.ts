@@ -214,7 +214,7 @@ function keysOf(code: string): string[] {
     const keys = new Set<string>();
 
     for (const match of code.matchAll(PI_KEY_CALL)) {
-        keys.add(`${match[2]} key from Pi`);
+        keys.add(`${match[2]} key from HADAL`);
     }
 
     const names = new Set<string>();

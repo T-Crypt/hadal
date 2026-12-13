@@ -1,34 +1,34 @@
 /**
- * Pi's skills for a session's folder, from the places Pi's CLI looks, in its order. The first skill of a name wins:
+ * HADAL's skills for a session's folder, from the places Pi's CLI looks, in its order. The first skill of a name wins:
  *
- * 1. `.pi/skills/` in the session's folder, unless Pi was told not to trust the project.
+ * 1. `.pi/skills/` in the session's folder, unless HADAL was told not to trust the project.
  * 2. `.agents/skills/` in the session's folder and each folder above it, nearest first, up to the root of its git
- *    repository, or to `/` outside one. Only in a project Pi trusts, below.
- * 3. The skill paths in Pi's settings.
- * 4. `skills/` in Pi's folder (`~/.pi/agent/skills/`).
+ *    repository, or to `/` outside one. Only in a project HADAL trusts, below.
+ * 3. The skill paths in HADAL's settings.
+ * 4. `skills/` in HADAL's folder (`~/.pi/agent/skills/`).
  * 5. `~/.agents/skills/`, for every session.
  *
- * The `skills` setting works as in Pi: a relative path is from Pi's folder; `-path` and `+path` (exact), and `!pattern`
+ * The `skills` setting works as in the terminal app: a relative path is from HADAL's folder; `-path` and `+path` (exact), and `!pattern`
  * (a glob) turn skills off or on, and so does a plain glob among the paths. The exclusions count for the settings'
  * paths and for places 4 and 5, not for the project's own folders (only the project's own settings reach those).
  *
  * Pi trusts a project when its trust store (`trust.json` in Pi's folder) says so for the folder or one above it, or
  * says nothing and Pi's `defaultProjectTrust` setting is "always". Where it says nothing, the CLI asks when it starts.
- * Pi Pocket asks its owner (`readProjectTrust` says when) and saves the answer in the same store, with the three
- * answers the CLI's `/trust` saves (`saveProjectTrust`); until then the project is not trusted, as when Pi runs without
- * a terminal. Pi also asks before it loads `.pi/skills/`: Pi Pocket loads those until it is told not to trust the
- * project (a saved "no", or `defaultProjectTrust` "never"), as it always has, and then leaves them out as Pi does.
+ * HADAL asks its owner (`readProjectTrust` says when) and saves the answer in the same store, with the three
+ * answers the CLI's `/trust` saves (`saveProjectTrust`); until then the project is not trusted, as when HADAL runs without
+ * a terminal. HADAL also asks before it loads `.pi/skills/`: HADAL loads those until it is told not to trust the
+ * project (a saved "no", or `defaultProjectTrust` "never"), as it always has, and then leaves them out as HADAL does.
  *
- * The search for `.agents/skills/` stops at the repository's root, as Pi's loading does; Pi's question also counts
- * folders above the root, whose skills it never loads, so Pi Pocket does not ask about those.
+ * The search for `.agents/skills/` stops at the repository's root, as HADAL's loading does; HADAL's question also counts
+ * folders above the root, whose skills it never loads, so HADAL does not ask about those.
  *
  * This follows `addAutoDiscoveredResources`, `collectAncestorAgentsSkillDirs`, `resolveLocalEntries`, `applyPatterns`,
  * and `isEnabledByOverrides` in `dist/core/package-manager.js`,
  * `resolveProjectTrusted` in `dist/core/project-trust.js`, and `getProjectTrustOptions` in `dist/core/trust-manager.js`
- * of @earendil-works/pi-coding-agent, which the package does not export: check them when updating Pi. Pi's
+ * of @earendil-works/pi-coding-agent, which the package does not export: check them when updating HADAL. HADAL's
  * `DefaultPackageManager.resolve` is the one export that applies the setting, but it is async, takes the project's
- * trust from Pi's own settings object, and loads package skills: Pi Pocket keeps its trust code and its folders.
- * `test/skills.test.ts` checks the skills against Pi's own loader.
+ * trust from HADAL's own settings object, and loads package skills: HADAL keeps its trust code and its folders.
+ * `test/skills.test.ts` checks the skills against HADAL's own loader.
  */
 import { existsSync, realpathSync, statSync } from "node:fs";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
@@ -43,11 +43,11 @@ import { minimatch } from "minimatch";
 
 /** What, besides the session's folder, says where skills are. */
 export type SkillSources = {
-    /** Pi's folder (`~/.pi/agent`): its `skills/`, and `trust.json`, which projects Pi was told to trust or not. */
+    /** HADAL's folder (`~/.pi/agent`): its `skills/`, and `trust.json`, which projects Pi was told to trust or not. */
     agentDir: string;
     /** The home folder, whose `.agents/skills/` every session has. */
     home: string;
-    /** The skill paths in Pi's settings. */
+    /** The skill paths in HADAL's settings. */
     settingsPaths: readonly string[];
     /** Pi's `defaultProjectTrust` setting: whether a project nobody decided about is trusted. */
     defaultProjectTrust: "always" | "never" | "ask";
@@ -99,11 +99,11 @@ function skillFilesAt(path: string): string[] {
           : [];
 }
 
-/** Whether `path` is an override (`!`, `+`, `-`) or a glob, rather than a plain path, among Pi's settings entries. */
+/** Whether `path` is an override (`!`, `+`, `-`) or a glob, rather than a plain path, among HADAL's settings entries. */
 const isPattern = (path: string) => /^[-+!]|[*?]/.test(path);
 
 /**
- * The files `entries` (Pi's `skills` setting) leave on, as Pi's `applyPatterns` decides, with paths and globs from
+ * The files `entries` (HADAL's `skills` setting) leave on, as HADAL's `applyPatterns` decides, with paths and globs from
  * `base`. A plain glob includes, `!` excludes, `+` puts an exact path back, and `-` takes an exact path out.
  */
 function enabledBy(files: string[], entries: string[], base: string, home: string): string[] {
@@ -145,13 +145,13 @@ function enabledBy(files: string[], entries: string[], base: string, home: strin
     });
 }
 
-/** The answers Pi's `/trust` offers: trust the folder, trust the folder above it (and so this one too), or not. */
+/** The answers HADAL's `/trust` offers: trust the folder, trust the folder above it (and so this one too), or not. */
 export type TrustChoice = "trust" | "trust-parent" | "distrust";
 
-/** A decision in Pi's trust store: the folder it was saved for, and whether Pi trusts it and the folders in it. */
+/** A decision in Pi's trust store: the folder it was saved for, and whether HADAL trusts it and the folders in it. */
 type Saved = { path: string; trusted: boolean };
 
-/** Whether Pi trusts a session's project, and the project skills that load only while it does. */
+/** Whether HADAL trusts a session's project, and the project skills that load only while it does. */
 export type ProjectTrust = {
     /** The session's folder, as the trust store names it: links resolved. */
     folder: string;
@@ -161,17 +161,17 @@ export type ProjectTrust = {
     saved: Saved | null;
     /** Pi's `defaultProjectTrust` setting: it decides for a folder without a saved decision. */
     defaultProjectTrust: SkillSources["defaultProjectTrust"];
-    /** Whether Pi trusts the project now. */
+    /** Whether HADAL trusts the project now. */
     trusted: boolean;
     /** The project's `.agents/skills/` folders. */
     folders: string[];
     /** The skills in them. */
     skills: { name: string; description: string }[];
-    /** The skills in its `.pi/skills/`, which load unless Pi was told not to trust it. */
+    /** The skills in its `.pi/skills/`, which load unless HADAL was told not to trust it. */
     ownSkills: { name: string; description: string }[];
     /** The project has a .pi/settings.json file, whose model defaults require trust. */
     settings: boolean;
-    /** Whether to ask the owner: project skills or settings exist, no decision applies, and Pi's setting is to ask. */
+    /** Whether to ask the owner: project skills or settings exist, no decision applies, and HADAL's setting is to ask. */
     ask: boolean;
     /** Pi's trust store cannot be read: nothing is trusted, and no answer can be saved until it is mended. */
     unreadable?: true;
@@ -198,7 +198,7 @@ function savedDecision(cwd: string, agentDir: string): Saved | null | undefined 
 }
 
 /**
- * What Pi decided about a project, as it decides without asking: trusted, not trusted (a saved "no", or
+ * What HADAL decided about a project, as it decides without asking: trusted, not trusted (a saved "no", or
  * `defaultProjectTrust` "never"), or nothing yet, which includes a trust store that cannot be read.
  */
 type Decision = "trusted" | "distrusted" | "undecided";
@@ -220,7 +220,7 @@ function decides(saved: Saved | null | undefined, sources: SkillSources): Decisi
 }
 
 /**
- * Whether Pi was told not to trust the project a session in `cwd` works in (a saved "no", or `defaultProjectTrust`
+ * Whether HADAL was told not to trust the project a session in `cwd` works in (a saved "no", or `defaultProjectTrust`
  * "never"), for what of its own `.pi` folder trust gates: its `.pi/prompts` stay out then, as its `.pi/skills` do. The
  * trust store is read only for a project with `.pi/prompts`.
  */
@@ -233,18 +233,18 @@ export function projectDistrusted(cwd: string, sources: SkillSources): boolean {
     );
 }
 
-/** Where a session in `cwd` loads skills from, in order: the project's folders, then skill files Pi's settings leave on. */
+/** Where a session in `cwd` loads skills from, in order: the project's folders, then skill files HADAL's settings leave on. */
 export function skillPlaces(cwd: string, sources: SkillSources): string[] {
     const folder = resolve(cwd);
     const own = join(folder, CONFIG_DIR_NAME, "skills");
     const hasOwn = existsSync(own);
     const agents = projectAgentsFolders(folder, sources.home);
-    // The trust store is read only for a project with skills of its own: Pi needs no trust from one without.
+    // The trust store is read only for a project with skills of its own: HADAL needs no trust from one without.
     const decision =
         hasOwn || agents.length > 0
             ? decides(savedDecision(folder, sources.agentDir), sources)
             : "undecided";
-    // Pi's folder and the home folder's `.agents` are the base of the exclusions for the skills in each.
+    // HADAL's folder and the home folder's `.agents` are the base of the exclusions for the skills in each.
     const user: [string, string][] = [
         [join(sources.agentDir, "skills"), sources.agentDir],
         [join(sources.home, ".agents", "skills"), join(sources.home, ".agents")],
@@ -277,7 +277,7 @@ export function skillPlaces(cwd: string, sources: SkillSources): string[] {
     ];
 }
 
-/** Pi's skills for a session in `cwd`: the first of each name, from `skillPlaces`. */
+/** HADAL's skills for a session in `cwd`: the first of each name, from `skillPlaces`. */
 export function loadSessionSkills(cwd: string, sources: SkillSources): Skill[] {
     return loadSkills({
         cwd,
@@ -287,7 +287,7 @@ export function loadSessionSkills(cwd: string, sources: SkillSources): Skill[] {
     }).skills;
 }
 
-/** Whether Pi trusts the project a session in `cwd` works in, and the project skills that wait for it. */
+/** Whether HADAL trusts the project a session in `cwd` works in, and the project skills that wait for it. */
 export function readProjectTrust(cwd: string, sources: SkillSources): ProjectTrust {
     const folder = canonical(cwd);
     const parent = dirname(folder);

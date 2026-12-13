@@ -12,7 +12,7 @@ const load = (name: string) =>
 const color = await load("color");
 const sys = await load("system");
 
-const folder = mkdtempSync(join(tmpdir(), "pi-pocket-system-"));
+const folder = mkdtempSync(join(tmpdir(), "hadal-system-"));
 
 writeSystemFixture(folder);
 

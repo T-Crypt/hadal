@@ -1,19 +1,19 @@
 /**
- * What Pi Pocket writes into stored conversations: the kinds of its own entries, and the markers it puts into message
+ * What HADAL writes into stored conversations: the kinds of its own entries, and the markers it puts into message
  * text. Stored entries and the web app depend on these exact values: never change them.
  */
 
 /** How a file sent along with a message starts (`<file name="path">`): such parts show as the file's name only. */
 export const FILE_BLOCK = '<file name="';
 /**
- * How what Pi Pocket adds to a message for the model only starts (`<pocket-context …>`), such as where a passage asked
+ * How what HADAL adds to a message for the model only starts (`<pocket-context …>`), such as where a passage asked
  * about came from: after the message's first part, such parts never show to people.
  */
 export const CONTEXT_BLOCK = "<pocket-context";
 /** The entry kind of a note about what a person did (`Commands.note`). */
 export const NOTE_ENTRY = "pocket.note";
 
-/** The speaker prefix Pi Pocket adds to messages when several people share the server. */
+/** The speaker prefix HADAL adds to messages when several people share the server. */
 export const FROM_PREFIX = /^\[from: ([^\]\n]{1,60})\] /;
 
 /** What separates a message from the list of files attached to it. The web app splits messages on it too. */
@@ -34,14 +34,14 @@ export function splitAttachments(text: string): [written: string, files: string 
 export const SHELL_ENTRY = "pocket.shell";
 
 /**
- * The entry kind that ends a session continued from Pi in the terminal: what comes before it is Pi's. It gives the model
- * nothing; it carries the context edits Pi had made to that history.
+ * The entry kind that ends a session continued from HADAL in the terminal: what comes before it is HADAL's. It gives the model
+ * nothing; it carries the context edits HADAL had made to that history.
  */
 export const FROM_PI_ENTRY = "pocket.from-pi";
 
-/** What that entry holds: the Pi session's id, its title, and its file. */
+/** What that entry holds: the HADAL session's id, its title, and its file. */
 export type FromPiData = { session: string; title: string; file: string };
-/** The entry kind of an extension command's card: text for the people here, never in Pi's context. */
+/** The entry kind of an extension command's card: text for the people here, never in HADAL's context. */
 export const COMMAND_ENTRY = "pocket.extension-command";
 
 export type CommandData = {
@@ -59,7 +59,7 @@ export type ShellData = {
     command: string;
     by: string;
     name: string;
-    /** Pi sees this command and its output. */
+    /** HADAL sees this command and its output. */
     context: boolean;
     output: string;
     /** Absent when the command did not get to exit. */

@@ -1,9 +1,9 @@
 /*
- * Pi Pocket's theme: soft tiles over an Omarchy palette. The palette is the Omarchy theme's colors.toml (theme.js sets
- * the --o-* variables, from a bundled theme or the desktop's own); everything else mixes from it the way omarchy-shell
- * does: the foreground over the background at a few percent for fills and hairlines. Windows still tile like
- * Hyprland's, with rounded corners, 1px hairlines, and a soft accent ring on the one in focus. Geist sets the words;
- * JetBrains Mono only code, paths, branches, numbers, counts, and keys. Motion keeps Hyprland's curves.
+ * HADAL's look: depth and signal (tokens.css). The colors chosen in Appearance (theme.js sets the --o-* variables from
+ * HADAL's own, an Omarchy theme's, or the desktop's) are mapped into the --h-* depths and inks, and surfaces stack the
+ * way water does: the field, the working ground, what is raised. The accent is the one point of light: it marks what
+ * is alive — focus, running, unread — and never decorates. Geist sets the words; IBM Plex Mono only code, commands,
+ * ids, figures, paths, branches, numbers, counts, and keys. Motion settles in short and exits at 70% of its entrance.
  */
 /*
  * Contents, in the order the cascade reads them. Search for "─── " and a name to jump to a section. A rule later in
@@ -15,8 +15,8 @@
  *   Loaders                        the boot screen, the spinner
  *   Layout                         windows on a desktop, the sidebar's edge
  *   Top bar
- *   Transcript                     messages, Pi's replies, code blocks, answer actions, arrivals, chevrons
- *   Tool cards                     what Pi did: activity groups and their timelines, approvals, the live line
+ *   Transcript                     messages, HADAL's replies, code blocks, answer actions, arrivals, chevrons
+ *   Tool cards                     what HADAL did: activity groups and their timelines, approvals, the live line
  *   Composer                       the queue, slash commands, file mentions, the message box, the bar under it
  *   Extensions                     extension cards, and the switch every sheet uses
  *   Sessions                       the sidebar: tabs, groups, rows, selection, its foot
@@ -46,8 +46,8 @@
 
 @font-face {
     font-family: "Pocket Mono";
-    src: url("/fonts/JetBrainsMono.woff2") format("woff2");
-    font-weight: 100 800;
+    src: url("/fonts/IBMPlexMono-Variable.woff2") format("woff2");
+    font-weight: 100 700;
     font-display: swap;
 }
 
@@ -62,8 +62,8 @@
    Code has none: the browser slants its upright letters. */
 @font-face {
     font-family: "Pocket Mono";
-    src: url("/fonts/JetBrainsMono-Italic.woff2") format("woff2");
-    font-weight: 100 800;
+    src: url("/fonts/IBMPlexMono-Variable-Italic.woff2") format("woff2");
+    font-weight: 100 700;
     font-style: italic;
     font-display: swap;
 }
@@ -165,95 +165,99 @@
 }
 
 :root {
-    /* The palette. These defaults are Tokyo Night; theme.js replaces them. */
-    --o-bg: #1a1b26;
-    --o-bg-dark: #13141c;
-    --o-bg-darker: #0e0e14;
-    --o-bg-light: #24283b;
-    --o-fg: #a9b1d6;
-    --o-fg-dim: #565f89;
-    --o-fg-light: #b4bee6;
-    --o-fg-bright: #c0caf5;
-    --o-accent: #7aa2f7;
-    --o-selection: #292e42;
-    --o-red: #f7768e;
-    --o-yellow: #e0af68;
-    --o-orange: #eb927b;
-    --o-green: #9ece6a;
-    --o-cyan: #449dab;
-    --o-blue: #7aa2f7;
-    --o-magenta: #ad8ee6;
+    /* The palette. These defaults are HADAL's own colors; theme.js replaces them with those chosen in Appearance. */
+    --o-bg: #10181e;
+    --o-bg-dark: #0c1319;
+    --o-bg-darker: #0a1014;
+    --o-bg-light: #18242c;
+    --o-fg: #91a9bc;
+    --o-fg-dim: #5b7284;
+    --o-fg-light: #c7d9ea;
+    --o-fg-bright: #e5f1fc;
+    --o-accent: #65d9ff;
+    --o-selection: #1d3040;
+    --o-red: #ff8a9b;
+    --o-yellow: #f0c674;
+    --o-orange: #f09b5d;
+    --o-green: #72e6c1;
+    --o-cyan: #65d9ff;
+    --o-blue: #7ec8ff;
+    --o-magenta: #7fb2c8;
 
-    /* Surfaces, after omarchy-shell's control states: the foreground laid over the background. */
-    --desk: var(--o-bg-darker);
-    --bg: var(--o-bg);
+    /* Surfaces, by depth (tokens.css): the field, the working ground, and what is raised over it. */
+    --desk: var(--h-depth-0);
+    --bg: var(--h-depth-1);
     --panel: var(--bg);
-    --card: color-mix(in srgb, var(--body) 4%, var(--bg));
-    --card-2: color-mix(in srgb, var(--body) 8%, var(--bg));
+    --card: var(--h-depth-2);
+    --card-2: color-mix(in oklab, var(--h-ink-1) 6%, var(--h-depth-2));
     /* A selected segment, raised from its track. */
-    --raised: color-mix(in srgb, var(--body) 12%, var(--bg));
-    --hover: color-mix(in srgb, var(--body) 7%, transparent);
-    --pressed: color-mix(in srgb, var(--body) 18%, transparent);
-    --line: color-mix(in srgb, var(--body) 13%, var(--bg));
-    --line-strong: color-mix(in srgb, var(--body) 26%, var(--bg));
-    --edge: color-mix(in srgb, var(--body) 25%, transparent);
-    /* Hairlines: the usual 1px line, and a stronger one (fields, a switch's track while off). */
-    --hair: color-mix(in srgb, var(--body) 10%, transparent);
-    --hair-2: color-mix(in srgb, var(--body) 17%, transparent);
-    --text: var(--o-fg-bright);
-    --body: var(--o-fg);
-    /* Quieter text at 4.5:1 or more on the ground (WCAG AA) with every palette that comes with the app. */
-    --muted: color-mix(in oklab, var(--body) 76%, var(--bg));
-    --faint: color-mix(in oklab, var(--body) 42%, var(--bg));
-    --accent: var(--o-accent);
-    --accent-ink: var(--bg);
+    --raised: color-mix(in oklab, var(--h-ink-1) 12%, var(--h-depth-2));
+    --hover: color-mix(in oklab, var(--h-ink-1) 7%, transparent);
+    --pressed: color-mix(in oklab, var(--h-ink-1) 16%, transparent);
+    --line: var(--h-line);
+    --line-strong: var(--h-line-strong);
+    --edge: color-mix(in oklab, var(--h-ink-1) 18%, transparent);
+    /* Hairlines: the usual 1px line, and a stronger one (a switch's track while off). */
+    --hair: color-mix(in oklab, var(--h-ink-1) 8%, transparent);
+    --hair-2: color-mix(in oklab, var(--h-ink-1) 15%, transparent);
+    /* A form field's edge: a hairline sits under 3:1, so a field carries its own, stronger edge. */
+    --field-edge: color-mix(in oklab, var(--h-ink-1) 60%, var(--h-depth-2));
+    --text: var(--h-ink-1);
+    --body: var(--h-ink-2);
+    /* Quieter text at 4.5:1 or more on every surface (WCAG AA): muted leans body toward the working ground, faint is
+     * ink-3 toward the field, and the mute ink is never text. */
+    --muted: color-mix(in oklab, var(--h-ink-2) 94%, var(--h-depth-1));
+    --faint: var(--h-ink-3);
+    --accent: var(--h-signal);
+    --accent-ink: var(--h-signal-ink);
     /* The accent as a fill under text (buttons, badges): darker in light themes, so text on it stays readable. */
     --accent-fill: var(--accent);
     --accent-soft: color-mix(in srgb, var(--accent) 14%, transparent);
     --accent-line: color-mix(in srgb, var(--accent) 50%, transparent);
     /* The keyboard's focus ring: keep it visible (a theme may change its color, never take it away). */
-    --focus-ring: var(--accent);
-    /* The second color of loaders and thoughts. */
-    --spark: var(--o-magenta);
+    --focus-ring: var(--h-signal);
+    /* The second voice of loaders and thoughts: Lantern and the subagents. */
+    --spark: var(--h-signal-2);
     /* A second accent, for what a theme draws in two colors (Hyprland's active border is a gradient): the app uses none. */
     --accent-2: var(--spark);
-    --brand: var(--o-orange);
-    --ok: var(--o-green);
-    --ok-soft: color-mix(in srgb, var(--o-green) 14%, transparent);
-    --warn: var(--o-yellow);
-    --warn-soft: color-mix(in srgb, var(--o-yellow) 10%, transparent);
-    --warn-line: color-mix(in srgb, var(--o-yellow) 42%, transparent);
-    --err: var(--o-red);
-    --err-soft: color-mix(in srgb, var(--o-red) 14%, transparent);
-    --err-line: color-mix(in srgb, var(--o-red) 50%, transparent);
-    --code-bg: var(--o-bg-dark);
-    /* Syntax colors, from the theme's own palette so every Omarchy theme colors code its way. */
-    --hl-kw: var(--o-magenta);
-    --hl-str: var(--o-green);
-    --hl-num: var(--o-orange);
-    --hl-fn: var(--o-blue);
-    --hl-type: var(--o-yellow);
-    --hl-op: var(--o-cyan);
-    --hl-tag: var(--o-red);
-    --scrim: color-mix(in srgb, var(--desk) 55%, transparent);
-    /* Shadows: a soft lift (the message box), and what floats over the page (popovers, sheets, the launcher, PiP). */
-    --sh: rgba(0, 0, 0, 0.5);
-    --shadow: 0 18px 40px -18px var(--sh), 0 2px 6px -2px var(--sh);
-    --pop: 0 24px 60px -16px var(--sh), 0 0 0 1px var(--hair-2);
+    --brand: var(--h-signal);
+    --ok: var(--h-ok);
+    --ok-soft: color-mix(in oklab, var(--h-ok) 14%, transparent);
+    --warn: var(--h-warn);
+    --warn-soft: color-mix(in oklab, var(--h-warn) 10%, transparent);
+    --warn-line: color-mix(in oklab, var(--h-warn) 42%, transparent);
+    --err: var(--h-err);
+    --err-soft: color-mix(in oklab, var(--h-err) 14%, transparent);
+    --err-line: color-mix(in oklab, var(--h-err) 50%, transparent);
+    --code-bg: var(--h-depth-0);
+    /* Syntax colors, from the palette: signal and its second voice carry names and calls, ok strings, warn numbers. */
+    --hl-kw: var(--h-signal-2);
+    --hl-str: var(--h-ok);
+    --hl-num: var(--h-warn);
+    --hl-fn: var(--h-signal);
+    --hl-type: var(--h-ink-2);
+    --hl-op: color-mix(in oklab, var(--h-signal) 60%, var(--h-ink-2));
+    --hl-tag: var(--h-err);
+    --scrim: color-mix(in srgb, var(--h-depth-0) 70%, transparent);
+    /* Shadows: a soft lift (the message box), and what floats over the page (popovers, sheets, the launcher, Lantern). */
+    --sh: color-mix(in oklab, var(--h-depth-0) 80%, transparent);
+    --shadow: var(--h-shadow);
+    --pop: var(--h-shadow-float);
     /*
-     * Corners, from small to large: state squares; inline code, keys, and small tags; a segment in its track; small
-     * buttons and list rows; icon buttons, fields, and segmented tracks; cards and primary buttons; windows, approval
-     * cards, and peek tiles; the message box, sheets, and the launcher; PiP. Pills and avatars are round (999px).
+     * Corners, from small to large: state squares; inline code, keys, and small tags; a segment in its track;
+     * small buttons and list rows; icon buttons, fields, and segmented tracks; cards and primary buttons; windows,
+     * approval cards, and peek tiles; the message box, sheets, and the launcher; Lantern. Pills and avatars are
+     * round (999px). The Bell set is etched: control 3, card 6, the rest between the two.
      */
     --r-mark: 2px;
-    --r-tag: 4px;
-    --r-seg: 5px;
+    --r-tag: 3px;
+    --r-seg: 3px;
     --r-row: 6px;
-    --r-control: 7px;
-    --r-card: 8px;
-    --r-window: 10px;
-    --r-sheet: 12px;
-    --r-float: 12px;
+    --r-control: 3px;
+    --r-card: 6px;
+    --r-window: var(--h-r-surface);
+    --r-sheet: var(--h-r-surface);
+    --r-float: var(--h-r-control);
     --r-pill: 999px;
     /* Fields and plain controls that name no corner of their own. */
     --radius: var(--r-control);
@@ -273,7 +277,7 @@
     /* Tiled windows' border, the one in focus, and the ring around that one. */
     --window-border: var(--hair);
     --window-border-active: var(--accent-line);
-    --window-ring: 0 0 0 3px var(--accent-soft);
+    --window-ring: 0 0 0 0 transparent;
     /* What shows in the gaps between tiled windows: the desktop's wallpaper when Appearance asks for it (inline), else this. */
     --wallpaper: none;
     /*
@@ -285,15 +289,15 @@
     --space-x: 1;
     --leading: 1.65;
 
-    /* Motion: Omarchy's Hyprland curves, and its speeds in milliseconds. */
-    --ease-out: cubic-bezier(0.23, 1, 0.32, 1); /* easeOutQuint */
+    /* Motion: things settle in and leave at 70% of their entrance; only transform and opacity animate. */
+    --ease-out: var(--h-ease-out);
     --ease-in-out: cubic-bezier(0.65, 0.05, 0.36, 1); /* easeInOutCubic */
     --ease-almost: cubic-bezier(0.5, 0.5, 0.75, 1); /* almostLinear */
-    --t-in: 410ms; /* windowsIn */
-    --t-out: 150ms; /* windowsOut */
-    --t-fade: 175ms; /* fadeIn */
-    --t-border: 540ms; /* border */
-    --t-hover: 140ms;
+    --t-in: 220ms; /* entrances, short */
+    --t-out: 150ms; /* exits, at 70% */
+    --t-fade: 220ms;
+    --t-border: 220ms;
+    --t-hover: 120ms;
     /* Fluid motion's own (Appearance → Motion → Fluid): a spring that settles with a 2% overshoot (damping 0.78), a
      * glide that slows to rest without one, an exit that speeds away, and the step between staggered arrivals. */
     --ease-spring: linear(
@@ -327,8 +331,8 @@
     /* Ligatures: none, as in a terminal. A theme may turn on a font's own (`contextual`, `normal`). */
     --ligatures: none;
     --mono:
-        "Pocket Mono", "Pocket Nerd Symbols", "JetBrains Mono", "JetBrainsMono Nerd Font",
-        ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+        "Pocket Mono", "Pocket Nerd Symbols", "IBM Plex Mono", "JetBrains Mono", ui-monospace,
+        "SF Mono", Menlo, Consolas, monospace;
     --sans: "Pocket Sans", "Geist", ui-sans-serif, system-ui, sans-serif;
     color-scheme: dark;
 }
@@ -379,11 +383,39 @@ html,
 body {
     margin: 0;
     height: 100%;
-    background: var(--desk);
     color: var(--body);
     font: 14px / 1.55 var(--sans);
     -webkit-text-size-adjust: 100%;
     -webkit-tap-highlight-color: transparent;
+}
+
+/* The field: the depths, and the two still light pools that mark where something lives. The marine snow canvas
+ * (atmosphere.js) floats between this ground and the windows. */
+html {
+    background:
+        radial-gradient(
+            60% 50% at 15% 0%,
+            color-mix(in oklab, var(--h-signal) 6%, transparent),
+            transparent 70%
+        ),
+        radial-gradient(
+                55% 45% at 88% 100%,
+                color-mix(in oklab, var(--h-signal-2) 4%, transparent),
+                transparent 70%
+            )
+            var(--desk);
+}
+
+body {
+    background: none;
+}
+
+#atmosphere {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    color: var(--h-ink-1);
+    pointer-events: none;
 }
 
 #app {
@@ -564,8 +596,21 @@ kbd {
     color: var(--err);
 }
 
+/* HADAL's mark: two uprights, the sounding line, one point of light. The strokes take the surrounding color;
+   the point takes the brand's. */
+.mark-line {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.mark-light {
+    fill: var(--brand);
+}
+
 .pi {
-    font-family: Georgia, "Times New Roman", serif;
     color: var(--brand);
 }
 
@@ -661,7 +706,7 @@ kbd {
 
 /* ─── Loaders, after Omarchy's ───────────────────────────────── */
 
-/* The boot screen: π over a flat square bar (Omarchy's boot screen) that eases toward 70% while it waits. */
+/* The boot screen: the mark over a flat square bar (Omarchy's boot screen) that eases toward 70% while it waits. */
 .boot {
     display: flex;
     flex-direction: column;
@@ -684,12 +729,42 @@ kbd {
 }
 
 .boot-mark {
-    font:
-        4.5rem/1 Georgia,
-        "Times New Roman",
-        serif;
-    color: var(--brand);
-    animation: boot-breathe 2.4s var(--ease-in-out) infinite;
+    font-size: 4.5rem;
+    line-height: 1;
+    color: var(--text);
+}
+
+.boot-mark svg {
+    display: block;
+    width: 1em;
+    height: 1em;
+}
+
+/* The mark draws in once; the point of light is the progress cue while it starts. */
+.boot .mark-line {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: mark-draw 420ms var(--ease-out) forwards;
+}
+
+.boot .mark-line:nth-of-type(3) {
+    animation-delay: 120ms;
+}
+
+.boot .boot-mark .mark-light {
+    animation: mark-light 1.4s var(--ease-in-out) infinite;
+}
+
+@keyframes mark-draw {
+    to {
+        stroke-dashoffset: 0;
+    }
+}
+
+@keyframes mark-light {
+    50% {
+        opacity: 0.35;
+    }
 }
 
 @keyframes boot-breathe {
@@ -700,6 +775,15 @@ kbd {
 
 .boot.inline .boot-mark {
     font-size: 3rem;
+}
+
+.boot.failed .boot-mark .mark-line,
+.boot.failed .boot-mark .mark-light {
+    animation: none;
+}
+
+.boot.failed .boot-mark .mark-line {
+    stroke-dashoffset: 0;
 }
 
 .boot-bar {
@@ -727,10 +811,6 @@ kbd {
 }
 
 /* A file of the app did not load or run (index.html): the screen stops, and says so under the caption. */
-.boot.failed .boot-mark {
-    animation: none;
-}
-
 .boot.failed .boot-bar {
     display: none;
 }
@@ -924,7 +1004,7 @@ kbd {
     padding-right: calc(12px + var(--inset-r));
 }
 
-/* A short screen (a phone on its side): the rail drops its marks (Pi, and the sessions it is on) so its buttons fit,
+/* A short screen (a phone on its side): the rail drops its marks (HADAL, and the sessions it is on) so its buttons fit,
  * and the home list puts its search and tabs side by side, so more sessions show (where they fit). */
 @media (max-height: 500px) {
     .rail {
@@ -996,7 +1076,7 @@ kbd {
         padding: var(--gap-out) calc(var(--gap-out) + env(safe-area-inset-right)) var(--gap-out)
             calc(var(--gap-out) + env(safe-area-inset-left));
         gap: calc(var(--gap-in) * 2);
-        background: var(--desk) var(--wallpaper, none) center / cover no-repeat;
+        background: var(--wallpaper, none) center / cover no-repeat;
     }
     /* Rounded, so what they hold is cut to their corners; the edges to drag sit inside them. */
     :root[data-tiling="on"] .window {
@@ -1171,7 +1251,7 @@ kbd {
     right: 0;
 }
 
-/* Something over the app (a sheet's scrim, the launcher, a viewer, PiP) takes clicks under the strip too. */
+/* Something over the app (a sheet's scrim, the launcher, a viewer, Lantern) takes clicks under the strip too. */
 :is(.overlay, .launcher-overlay, .viewer, .lightbox, .pip-panel, .notices, .sheet-host > *) {
     app-region: no-drag;
 }
@@ -1564,7 +1644,103 @@ kbd {
     color: var(--faint);
 }
 
-/* The composer hides the model on a phone while Pi works, so a subagent's line names it. */
+/* ─── Readout rail: the top bar's live figures, read across like a control room. Desk only; a phone reads the
+    status line under the message box. Every value is the store's own, so the rail says what the session is. ─── */
+
+.rail-readout {
+    display: none;
+    align-items: stretch;
+    flex: none;
+}
+
+/* The rail shows when the bar itself has room for it — the pane, not the viewport, which tiling narrows. */
+@container topbar (min-width: 760px) {
+    .rail-readout {
+        display: flex;
+    }
+}
+
+.rail-seg {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 0 10px;
+    border-right: 1px solid var(--hair);
+    white-space: nowrap;
+    font: 400 11px/1 var(--mono);
+    color: var(--muted);
+}
+
+.rail-seg .lab {
+    color: var(--faint);
+    text-transform: lowercase;
+}
+
+.rail-seg b {
+    color: var(--text);
+    font-weight: 500;
+}
+
+.rail-seg b.signal {
+    color: var(--accent);
+}
+
+/* The environment's light, leading the readout: the same states the navigator's tree uses for its rows. */
+.rail-env {
+    display: inline-flex;
+    align-items: center;
+    padding: 0 11px;
+    border-right: 1px solid var(--hair);
+}
+
+.rail-env::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--faint);
+}
+
+.rail-env--busy::before {
+    background: var(--accent);
+}
+
+.rail-env--warn::before {
+    background: var(--warn);
+}
+
+/* The context meter: ten etched steps, the filled ones carrying the signal. */
+.rail-seg .meter {
+    display: inline-flex;
+    gap: 2px;
+}
+
+.rail-seg .meter i {
+    width: 9px;
+    height: 11px;
+    background: var(--card);
+    border-radius: 1px;
+}
+
+.rail-seg .meter i.on {
+    background: var(--accent);
+}
+
+/* The people count rides at the far right of the readout, away from the figures. */
+.rail-right .rail-seg {
+    border-right: none;
+    border-left: 1px solid var(--hair);
+}
+
+/* Below the room for the extras, the bar drops think and now so the title keeps its room. */
+@container topbar (max-width: 919px) {
+    .rail-seg--think,
+    .rail-seg--now {
+        display: none;
+    }
+}
+
+/* The composer hides the model on a phone while HADAL works, so a subagent's line names it. */
 .title-sub > button.title-model {
     position: relative;
     z-index: 1;
@@ -1764,7 +1940,7 @@ kbd {
     padding-inline: var(--inset-l) var(--inset-r);
 }
 
-/* A column of turns: a person's message, what Pi did, Pi's reply, an approval, the live line. Its text size is
+/* A column of turns: a person's message, what HADAL did, HADAL's reply, an approval, the live line. Its text size is
  * Appearance's; the cards inside keep fixed sizes. */
 .transcript {
     max-width: var(--transcript-width);
@@ -1795,7 +1971,7 @@ kbd {
     }
 }
 
-/* What arrives while the session is open slides up into place: a message sent, or Pi starting to answer. */
+/* What arrives while the session is open slides up into place: a message sent, or HADAL starting to answer. */
 .enter {
     animation: rise-in 0.42s var(--ease-out) backwards;
 }
@@ -1878,24 +2054,32 @@ kbd {
     color: var(--muted);
 }
 
-/* A person's message: a card, with who and when over what they wrote. Scoped to its row: the launcher's input has a
- * `.prompt` of its own. */
+/* A person's message: a block of depth, with who and when over what they wrote. Their own sits right, at 60ch;
+ * other people's keep the left. Scoped to its row: the launcher's input has a `.prompt` of its own. */
 .user-row > .prompt {
     display: flex;
     flex-direction: column;
     gap: calc(4px * var(--space-y));
-    padding: calc(12px * var(--space-y)) calc(16px * var(--space-x)) calc(14px * var(--space-y));
-    border: 1px solid var(--hair);
-    border-radius: var(--r-window);
-    background: var(--card);
+    padding: calc(10px * var(--space-y)) calc(14px * var(--space-x)) calc(12px * var(--space-y));
+    border-radius: var(--r-control);
+    background: color-mix(in oklab, var(--h-ink-1) 3%, transparent);
     color: var(--text);
+    max-width: min(60ch, 100%);
     transition: background-color var(--t-hover) var(--ease-out);
+}
+
+/* A log, not bubbles: your lines sit flush to the left, marked by a quiet signal rule and a fainter tint, so the
+ * whole column reads down one edge the way a control-room log does. */
+.user-row > .prompt[data-from="me"] {
+    border-left: 2px solid color-mix(in srgb, var(--accent) 55%, transparent);
+    background: color-mix(in oklab, var(--h-ink-1) 5%, transparent);
+    padding-left: 12px;
 }
 
 @media (max-width: 699px) {
     .user-row > .prompt {
-        padding: calc(12px * var(--space-y)) calc(14px * var(--space-x)) calc(13px * var(--space-y));
-        border-radius: calc(var(--r-window) + 2px);
+        padding: calc(10px * var(--space-y)) calc(12px * var(--space-x)) calc(11px * var(--space-y));
+        border-radius: var(--r-control);
     }
 }
 
@@ -1905,7 +2089,7 @@ kbd {
 
 @media (hover: hover) {
     .user-row > .prompt.tappable:hover {
-        background: var(--card-2);
+        background: color-mix(in oklab, var(--h-ink-1) 7%, transparent);
     }
 }
 
@@ -1955,7 +2139,7 @@ kbd {
     text-wrap: pretty;
 }
 
-/* Code a person wrote in backticks: as Pi's replies show it (`.md code`, `.md pre`), sized like the message's text. */
+/* Code a person wrote in backticks: as HADAL's replies show it (`.md code`, `.md pre`), sized like the message's text. */
 .user-text code {
     padding: 2px 6px;
     border-radius: var(--r-tag);
@@ -1977,7 +2161,7 @@ kbd {
 }
 
 /* A linked session's message (`LinkedMessage`): an agent's, not a person's. A head that names the session over its text,
- * a square mark in the color Pi's thoughts use (people's marks are round), and a long message folded to its first lines. */
+ * a square mark in the color HADAL's thoughts use (people's marks are round), and a long message folded to its first lines. */
 .user-row > .prompt.linked-message {
     gap: 0;
     padding: 0;
@@ -2116,7 +2300,7 @@ kbd {
     }
 }
 
-/* An input a module presents (`web.presentEntry`), folded: a card of one line, as Pi's groups are, that opens to the
+/* An input a module presents (`web.presentEntry`), folded: a card of one line, as HADAL's groups are, that opens to the
  * message. It starts a turn like a person's message, and is a card like theirs, but quieter: nobody typed it. */
 .presented-input {
     min-width: 0;
@@ -2290,7 +2474,7 @@ kbd {
     margin-bottom: -16px;
 }
 
-/* What a PR watch or a webhook fenced for Pi (a check's log, a post): a block of its own, scrolling past a few lines. */
+/* What a PR watch or a webhook fenced for HADAL (a check's log, a post): a block of its own, scrolling past a few lines. */
 .fenced-data {
     margin: 0.4rem 0;
     border: 1px solid var(--hair);
@@ -2324,7 +2508,7 @@ kbd {
     margin-top: 0.35rem;
 }
 
-/* Pi's words: plain prose, without a container. */
+/* HADAL's words: plain prose, without a container. */
 .reply {
     display: flex;
     flex-direction: column;
@@ -2640,7 +2824,7 @@ kbd {
     }
 }
 
-/* Under Pi's answers: reactions, then React, Discuss, Pin, Copy, and More. */
+/* Under HADAL's answers: reactions, then React, Discuss, Pin, Copy, and More. */
 .answer-actions {
     display: flex;
     flex-wrap: wrap;
@@ -2756,7 +2940,7 @@ kbd {
 
 /* ─── Tool cards ───────────────────────────────────────────── */
 
-/* What Pi did between its words: a card with one line ("Read 2 files, ran 1 command · 18s") that opens into a
+/* What HADAL did between its words: a card with one line ("Read 2 files, ran 1 command · 18s") that opens into a
  * timeline. */
 .activity {
     min-width: 0;
@@ -2876,6 +3060,8 @@ kbd {
     min-width: 0;
 }
 
+/* A run of calls reads as one aligned log: every row shares the column track, so the kind, the argument, and the
+ * result line up down the group. The mark, the kind, the argument (which takes the room), and the result. */
 .step-line {
     display: flex;
     align-items: center;
@@ -2963,9 +3149,13 @@ kbd {
     color: color-mix(in oklab, var(--spark) 60%, var(--body));
 }
 
+/* A run of calls reads as one aligned log: the kind holds one column (wide enough for a tool and its action, e.g.
+ * "Subagent run", at 14ch in the mono), so the argument and the result line up down the group. A longer name (an
+ * extension's) ellipsizes, and the subject carries the detail. The head is a real button, kept for its hit area, thumb
+ * height, and theme part. */
 .step-label {
     flex: none;
-    max-width: 45%;
+    width: 14ch;
     font: 600 12.5px var(--mono);
     color: var(--text);
     white-space: nowrap;
@@ -3058,6 +3248,21 @@ kbd {
 
 .step-extras > .thumbs {
     margin-top: 0;
+}
+
+/* An image the model just viewed rises in with a brief signal edge, live, the moment its call settles; the same
+ * thumbnails from a session opened earlier stay still. The reveal plays once, as the settle flash does, so scrolling
+ * an old transcript never replays it. */
+.step.settled > .step-extras .thumb {
+    animation: image-reveal 0.5s var(--ease-out) backwards;
+}
+
+@keyframes image-reveal {
+    from {
+        opacity: 0;
+        transform: translateY(10px) scale(0.97);
+        border-color: var(--accent-line);
+    }
 }
 
 .step-extras > .artifact-preview {
@@ -3164,7 +3369,7 @@ pre.diff .del {
     border-color: var(--err-line);
 }
 
-/* Reports that arrived together, as one message to Pi: a card each. */
+/* Reports that arrived together, as one message to HADAL: a card each. */
 .report-group {
     display: flex;
     flex-direction: column;
@@ -3265,7 +3470,7 @@ pre.diff .del {
     line-height: 1.5;
 }
 
-/* An extension's question for the person Pi works for (`host.ask`): a field for each value, a thumb's height. */
+/* An extension's question for the person HADAL works for (`host.ask`): a field for each value, a thumb's height. */
 .ask-field {
     display: flex;
     flex-direction: column;
@@ -3535,7 +3740,7 @@ pre.diff .del {
     }
 }
 
-/* The live turn's last line: what Pi does now, for how long, and how to stop it. */
+/* The live turn's last line: what HADAL does now, for how long, and how to stop it. */
 .live-line {
     display: flex;
     align-items: center;
@@ -3894,7 +4099,7 @@ pre.diff .del {
     gap: 0.5rem;
 }
 
-/* Messages waiting for Pi: a few rows' height at most, so the conversation stays in view; more scroll inside. */
+/* Messages waiting for HADAL: a few rows' height at most, so the conversation stays in view; more scroll inside. */
 .inbox {
     display: flex;
     flex-direction: column;
@@ -3905,7 +4110,7 @@ pre.diff .del {
     overscroll-behavior: contain;
 }
 
-/* A message waiting for Pi: Steer or Queue, what it says, and a way to take it back. */
+/* A message waiting for HADAL: Steer or Queue, what it says, and a way to take it back. */
 .queued {
     /* Its own height in a queue that scrolls: shrunk, the dock would measure it smaller and let it grow again. */
     flex: none;
@@ -3966,7 +4171,7 @@ pre.diff .del {
 }
 
 /* Tapped open, one's own message: a quiet row under it, past a line from edge to edge, to move it to Steer or Queue, or
-   send it now. Words at the end, as under Pi's answers. */
+   send it now. Words at the end, as under HADAL's answers. */
 .queued:has(> .queued-actions) {
     flex-wrap: wrap;
 }
@@ -4129,7 +4334,7 @@ pre.diff .del {
     container: composer / inline-size;
     position: relative;
     background: var(--card);
-    border: 1px solid var(--hair-2);
+    border: 1px solid var(--field-edge);
     border-radius: var(--r-sheet);
     box-shadow: var(--shadow);
     transition: border-color var(--t-border) var(--ease-out);
@@ -4213,30 +4418,53 @@ pre.diff .del {
     color: var(--muted);
 }
 
-/* The model and its thinking level: opens the model menu. */
+/* The model and its thinking level: opens the model menu. Its parts (the mark, the name, the level, the chevron) cannot
+ * shrink below their own widths, so a tight row squeezes the pill past what they leave: the pill clips what is left over
+ * (overflow: hidden) rather than painting its name over the chip beside it. */
+/* The model and its thinking level as a labeled knob: the `model` label sits boxed on the left, the value to its
+ * right. Opens the model menu. Etched, mono, quiet; the value clips (never the label) on a tight row. */
 .model-chip {
     display: inline-flex;
     align-items: center;
     gap: 6px;
     min-width: 0;
     height: 30px;
-    padding: 0 10px 0 11px;
-    border-radius: var(--r-pill);
-    background: var(--hover);
-    font-size: 13px;
+    padding: 0 9px 0 0;
+    border: 1px solid var(--hair-2);
+    border-radius: var(--r-control);
+    background: transparent;
+    font-family: var(--mono);
+    font-size: 11.5px;
     color: var(--text);
     white-space: nowrap;
-    transition: background-color var(--t-hover) var(--ease-out);
+    overflow: hidden;
+    transition:
+        border-color var(--t-hover) var(--ease-out),
+        background-color var(--t-hover) var(--ease-out);
 }
 
 @media (hover: hover) {
     .model-chip:hover {
-        background: var(--card-2);
+        border-color: var(--muted);
     }
 }
 
-.model-chip .model-spark {
-    color: var(--accent);
+/* The `model` label: boxed on the left, a surface step and a hairline from the value. */
+.model-chip .knob-lab {
+    flex: none;
+    padding: 3px 8px 3px 9px;
+    border: 1px solid var(--hair-2);
+    border-left-width: 0;
+    color: var(--muted);
+    background: color-mix(in srgb, var(--card-2) 55%, transparent);
+    font-size: 11px;
+}
+
+/* A narrow box gives the label up first (the value is what matters); the sparkle's old slot is gone with it. */
+@container composer (max-width: 452px) {
+    .model-chip .knob-lab {
+        display: none;
+    }
 }
 
 .model-chip .model-name {
@@ -4259,8 +4487,9 @@ pre.diff .del {
     color: var(--warn);
 }
 
-/* A narrow message box (a narrow pane, or a phone) gives up the level first, then, while Pi works and Steer and Queue
- * take room, Plan and the sparkle: the model's name stays. */
+/* A narrow message box (a narrow pane, or a phone) gives up the level first, then, while HADAL works and Steer and Queue
+ * take room, Plan and the sparkle: the model's name stays. On a phone the row is full at rest too, so the parts step out
+ * there as well, and the pill clips what is left rather than drawing over its neighbour ("Phones", below). */
 @container composer (max-width: 340px) {
     .model-chip .model-level {
         display: none;
@@ -4279,13 +4508,7 @@ pre.diff .del {
     }
 }
 
-@container composer (max-width: 355px) {
-    .composer.busy .model-chip .model-spark {
-        display: none;
-    }
-}
-
-/* Steer, Queue, and Interrupt leave no room for the model on a narrow box while Pi works: it shows again after. */
+/* Steer, Queue, and Interrupt leave no room for the model on a narrow box while HADAL works: it shows again after. */
 @container composer (max-width: 480px) {
     .composer.busy .composer-row .model-chip {
         display: none;
@@ -4294,7 +4517,7 @@ pre.diff .del {
 
 /* The buttons that extensions add to the row: any number of them can come. Where they would push Send (or Stop) out of a
  * narrow box (two or more up to 480 px, one up to 340 px), they take a line of their own under the row, where they stay
- * while Pi works. The break is the row's `::after`: a line of no height, so only the buttons' margin parts the lines. A
+ * while HADAL works. The break is the row's `::after`: a line of no height, so only the buttons' margin parts the lines. A
  * wrapping row breaks before an item that is too wide, not after shrinking one: the model asks for no room, so Send
  * stays on the first line, then takes what is left, up to its whole name. */
 @container composer (max-width: 480px) {
@@ -4345,7 +4568,7 @@ pre.diff .del {
     }
 }
 
-/* One button, on its line in the row: while Pi works it steps aside on a narrow box, so Steer, Queue, Interrupt, and
+/* One button, on its line in the row: while HADAL works it steps aside on a narrow box, so Steer, Queue, Interrupt, and
  * Stop stay inside it. It shows again after. */
 @container composer (340px < width <= 480px) {
     .composer.busy
@@ -4356,8 +4579,8 @@ pre.diff .del {
 }
 
 /* On a screen up to 360 px wide (an iPhone SE is 320 px; a 360 px screen's box is 334 px, and the row needs 335), Steer,
- * Queue, and Interrupt would push Stop out of the box: while Pi works, Attach goes and the three get closer. Attach
- * comes back when Pi stops. */
+ * Queue, and Interrupt would push Stop out of the box: while HADAL works, Attach goes and the three get closer. Attach
+ * comes back when HADAL stops. */
 @container composer (max-width: 340px) {
     .composer.busy .composer-row .attach-button {
         display: none;
@@ -4434,13 +4657,15 @@ pre.diff .del {
 }
 
 /* Plan mode: an outlined pill, filled softly in the accent while it is on. */
+/* Plan and Browser are knobs like the model: etched, mono, quiet; on, they take the signal, a quiet tint, not a fill. */
 .composer-row .plan-chip {
     flex: none;
     height: 30px;
-    padding: 0 12px;
+    padding: 0 11px;
     border: 1px solid var(--hair-2);
-    border-radius: var(--r-pill);
-    font-size: 13px;
+    border-radius: var(--r-control);
+    font-family: var(--mono);
+    font-size: 11.5px;
     color: var(--muted);
     white-space: nowrap;
     transition:
@@ -4451,17 +4676,48 @@ pre.diff .del {
 
 @media (hover: hover) {
     .composer-row .plan-chip:hover {
+        border-color: var(--muted);
         color: var(--text);
     }
 }
 
 .composer-row .plan-chip.on {
     border-color: var(--accent-line);
-    background: var(--accent-soft);
+    background: color-mix(in srgb, var(--accent) 9%, transparent);
     color: var(--accent);
 }
 
-/* While Pi works: whether a message steers the run or waits for its end. */
+/* Browser use: a plan-style switch with the globe before its word. */
+.composer-row .browser-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+
+/* Which models this session's subagents may run on: a quiet knob like the rest of the row; the signal while some run
+ * besides the session's own. */
+.composer-row .subagents-chip {
+    flex: none;
+    height: 30px;
+    padding: 0 11px;
+    border: 1px solid var(--hair-2);
+    border-radius: var(--r-control);
+    font-family: var(--mono);
+    font-size: 11.5px;
+    background: none;
+    color: var(--muted);
+    white-space: nowrap;
+}
+
+.composer-row .subagents-chip.on {
+    color: var(--accent);
+}
+
+.subagents-now {
+    margin: 0 0 8px;
+}
+
+/* While HADAL works: whether a message steers the run or waits for its end. */
 .mode-switch {
     flex: none;
     display: flex;
@@ -4683,6 +4939,13 @@ pre.diff .del {
     display: inline-flex;
     align-items: center;
     gap: 6px;
+    /* A button that looks like the rest of the line: tapping it shows where the context goes. */
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
 }
 
 .status-line .meter {
@@ -4706,7 +4969,7 @@ pre.diff .del {
     color: var(--warn);
 }
 
-/* Commands Pi runs in the background: a pill that opens Running now, with a dot that pulses while they run. */
+/* Commands HADAL runs in the background: a pill that opens Running now, with a dot that pulses while they run. */
 .status-line .background-now {
     display: inline-flex;
     align-items: center;
@@ -4919,7 +5182,7 @@ pre.diff .del {
     cursor: default;
 }
 
-/* ─── The rail: Pi, the tools, and you; folded, the sessions too ─── */
+/* ─── The rail: HADAL, the tools, and you; folded, the sessions too ─── */
 
 .rail {
     width: 56px;
@@ -5019,9 +5282,8 @@ pre.diff .del {
 }
 
 .rail-brand {
-    font:
-        22px/1 Georgia,
-        serif;
+    font-size: 22px;
+    line-height: 1;
     color: var(--brand);
     transition: background-color var(--t-hover) var(--ease-out);
 }
@@ -5061,7 +5323,7 @@ pre.diff .del {
     background: var(--card-2);
 }
 
-/* A tool whose window is open (peek tiles, PiP, the subagents board, an extension's page): the accent's soft fill. */
+/* A tool whose window is open (peek tiles, Lantern, the subagents board, an extension's page): the accent's soft fill. */
 .rail-button.open {
     color: var(--accent);
     background: var(--accent-soft);
@@ -5078,7 +5340,7 @@ pre.diff .del {
     stroke-width: 2.4;
 }
 
-/* How many: sessions where Pi works, or subagents that work or wait. */
+/* How many: sessions where HADAL works, or subagents that work or wait. */
 .rail-count {
     position: absolute;
     top: 1px;
@@ -5096,7 +5358,7 @@ pre.diff .del {
     animation: popin var(--t-in) var(--ease-out);
 }
 
-/* A dot at a button's corner: something new in PiP, or a subagent that failed or waits for an approval. */
+/* A dot at a button's corner: something new in Lantern, or a subagent that failed or waits for an approval. */
 .rail-trouble,
 .rail-news {
     position: absolute;
@@ -5217,7 +5479,7 @@ pre.diff .del {
     background: linear-gradient(90deg, var(--accent), var(--spark));
 }
 
-/* Commands Pi runs in the background, with the session not working: the same underline, dashed and quiet. */
+/* Commands HADAL runs in the background, with the session not working: the same underline, dashed and quiet. */
 .ws.has-background:not(.busy)::after {
     content: "";
     position: absolute;
@@ -5303,7 +5565,7 @@ pre.diff .del {
     gap: 8px;
     min-height: 36px;
     background: var(--card);
-    border: 1px solid var(--hair);
+    border: 1px solid var(--field-edge);
     border-radius: var(--r-control);
     padding: 0 12px;
     color: var(--muted);
@@ -5363,7 +5625,7 @@ pre.diff .del {
     min-height: 34px;
     padding: 0 6px 0 10px;
     background: var(--card);
-    border: 1px solid var(--hair);
+    border: 1px solid var(--field-edge);
     border-radius: var(--r-control);
     color: var(--muted);
     transition:
@@ -5634,6 +5896,90 @@ pre.diff .del {
     transform: rotate(-90deg);
 }
 
+/*
+ * The navigator's environment row: its light leads, the folder name and path follow, the count sits in mono. The
+ * light is what is alive in the environment; it never glows.
+ */
+.env-led {
+    flex: none;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--faint);
+}
+
+.env-led.busy {
+    background: var(--accent);
+}
+
+.env-led.warn {
+    background: var(--warn);
+}
+
+/*
+ * A locked environment (`folder-lock.ts`): an etched chip, the lock and the word, in the ok voice: local is the safe
+ * state, not a warning. The owner's lock button sits at the row's edge, quiet until the row is hovered or focused,
+ * and lit while the folder is locked.
+ */
+.env-seal {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 4px;
+    height: 16px;
+    padding: 0 5px;
+    border: 1px solid color-mix(in oklab, var(--h-ok) 45%, transparent);
+    border-radius: var(--h-r-chip);
+    color: var(--h-ok);
+    font: 500 10px/1 var(--h-mono);
+}
+
+.env-bar .env-lock {
+    color: var(--h-ink-3);
+    opacity: 0;
+    transition: opacity var(--h-t-micro) var(--h-ease-out);
+}
+
+.env-bar:hover .env-lock,
+.env-bar:focus-within .env-lock,
+.env-bar .env-lock.on {
+    opacity: 1;
+}
+
+.env-bar .env-lock.on {
+    color: var(--h-ok);
+}
+
+@media (hover: none) {
+    .env-bar .env-lock {
+        opacity: 1;
+    }
+}
+
+.rail-seg--seal b {
+    color: var(--h-ok);
+}
+
+.sealed-note span {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--h-ok);
+}
+
+/* The environment row reads name left, count right, chevron at the edge. */
+.group-head.env .group-count {
+    flex: none;
+    margin-left: auto;
+}
+
+/* An environment's sessions nest under it: a hairline runs the column, the rows sit in beside it. */
+.env-group .group-body > div {
+    margin-left: 11px;
+    padding-left: 8px;
+    border-left: 1px solid var(--hair);
+}
+
 /* Groups fold smoothly: a one-row grid whose row goes from 1fr to 0fr. */
 .group-body {
     display: grid;
@@ -5887,7 +6233,7 @@ pre.diff .del {
     opacity: 0.55;
 }
 
-/* Pi Pocket's spinner, in the folder's color: one lit quadrant stepping around the four. */
+/* HADAL's spinner, in the folder's color: one lit quadrant stepping around the four. */
 .state-mark.working {
     overflow: hidden;
     --dim: color-mix(in oklab, currentColor 28%, transparent);
@@ -5929,7 +6275,7 @@ pre.diff .del {
     background: linear-gradient(90deg, currentColor 0 3px, transparent 0 5px, currentColor 0);
 }
 
-/* Pi waits for the provider's limit to clear: a hollow square, not dimmed, with a dot at its center. */
+/* HADAL waits for the provider's limit to clear: a hollow square, not dimmed, with a dot at its center. */
 .state-mark.limited {
     box-shadow: inset 0 0 0 var(--line-w) currentColor;
     background: radial-gradient(circle at center, currentColor 0 1.25px, transparent 1.5px);
@@ -6091,7 +6437,7 @@ pre.diff .del {
     color: var(--accent);
 }
 
-/* Commands Pi runs in the background there: the same pill, quieter, since nothing waits on them. */
+/* Commands HADAL runs in the background there: the same pill, quieter, since nothing waits on them. */
 .session-background {
     display: inline-flex;
     align-items: center;
@@ -6129,7 +6475,7 @@ pre.diff .del {
     font: 500 11px var(--sans);
 }
 
-/* Pi works there. */
+/* HADAL works there. */
 .session-working {
     width: 7px;
     height: 7px;
@@ -6857,228 +7203,268 @@ div.group-head {
     }
 }
 
-/* ─── The home screen on wide screens: a fastfetch for Pi Pocket ─── */
+/* ─── The home screen on wide screens: the Atlas ─── */
 
-/* One centered column, 640px at most. */
-.splash {
+/*
+ * Environments lead: one etched plate per folder at work, its light and readouts in mono, its latest sessions under
+ * it; what needs you and where to jump back in sit in a column beside. Hairlines do the structure; the only color is
+ * the light of what is alive.
+ */
+.splash.atlas {
     flex: 1;
     min-height: 0;
     overflow-y: auto;
-    align-items: center;
-    justify-content: safe center;
     flex-direction: column;
-    gap: 28px;
-    padding: 40px;
-    position: relative;
+    gap: var(--h-s-6);
+    padding: var(--h-s-7) clamp(var(--h-s-6), 4vw, var(--h-s-8));
 }
 
-.splash > * {
-    width: min(640px, 100%);
-    flex: none;
-}
-
-/* The menu (App items only, with no session open), where a session's top bar keeps it. */
-.splash > .splash-menu {
-    position: absolute;
-    top: calc(env(safe-area-inset-top) + 3px + 6px * var(--space-y));
-    right: calc(10px + var(--inset-r));
-    width: 40px;
-}
-
-.fetch {
+.atlas-head {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
-    gap: 36px;
+    gap: var(--h-s-4);
+    border-bottom: 1px solid var(--h-line);
+    padding-bottom: var(--h-s-4);
 }
 
-.fetch-logo {
+.atlas-title {
     margin: 0;
-    font: 13px / 1.15 var(--mono);
-    color: var(--brand);
-    user-select: none;
-    animation: popin 0.6s var(--ease-out) backwards;
+    font: 600 var(--h-fs-lg) / 1.2 var(--h-sans);
+    color: var(--h-ink-1);
 }
 
-.fetch-info {
-    flex: 1;
-    min-width: 260px;
+.atlas-count {
+    margin-left: var(--h-s-2);
+    font: 500 var(--h-fs-sm) / 1 var(--h-mono);
+    font-variant-numeric: tabular-nums;
+    color: var(--h-ink-3);
+}
+
+.atlas-actions {
     display: flex;
-    flex-direction: column;
-    gap: 2px;
+    align-items: center;
+    gap: var(--h-s-2);
+    margin-left: auto;
 }
 
-.fetch-info > * {
-    animation: rise-in 0.42s var(--ease-out) backwards;
-    animation-delay: calc(var(--i, 0) * 45ms + 120ms);
+.atlas-actions .button {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--h-s-2);
+    border-radius: var(--h-r-control);
 }
 
-.fetch-title {
-    margin-bottom: 8px;
-    font: 600 15px var(--mono);
-    color: var(--text);
-}
-
-.fetch-title b {
-    color: var(--accent);
-}
-
-.fetch-row {
-    display: grid;
-    grid-template-columns: 84px minmax(0, 1fr);
-    gap: 12px;
-    margin: 0;
-    font-size: 13.5px;
-    line-height: 1.75;
-}
-
-.fetch-row dt {
-    color: var(--muted);
-}
-
-.fetch-row dd {
-    margin: 0;
-    color: var(--text);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.fetch-colors {
-    display: flex;
-    gap: 6px;
-    margin-top: 10px;
-}
-
-.fetch-colors span {
-    width: 16px;
-    height: 16px;
-    border-radius: var(--r-tag);
-    transition: transform var(--t-in) var(--ease-out);
-}
-
-@media (hover: hover) {
-    .fetch-colors span:hover {
-        transform: translateY(-3px);
-    }
-}
-
-/* New session, the launcher, and Appearance: 38px buttons, set in full here. */
-.splash-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    animation: rise-in 0.5s var(--ease-out) 0.45s backwards;
-}
-
-.splash-actions .button {
-    height: 38px;
-    padding: 0 14px;
-    gap: 8px;
-    border: 1px solid var(--hair-2);
-    border-radius: var(--r-control);
-    background: var(--card);
-    color: var(--text);
-    font-size: 13.5px;
-    font-weight: 500;
-}
-
-@media (hover: hover) {
-    .splash-actions .button:hover {
-        border-color: var(--hair-2);
-        background: var(--card-2);
-    }
-}
-
-.splash-actions .button.primary {
-    border-color: transparent;
-    background: var(--accent-fill);
-    color: var(--accent-ink);
-    font-weight: 600;
-}
-
-@media (hover: hover) {
-    .splash-actions .button.primary:hover {
-        border-color: transparent;
-        background: color-mix(in oklab, var(--accent-fill) 85%, var(--text));
-    }
-}
-
-/* The key's name, in mono beside the label. */
-.splash-actions .button kbd {
-    min-width: 0;
-    height: auto;
-    padding: 0;
-    border: 0;
-    background: none;
-    font: 400 11px var(--mono);
-    color: var(--faint);
-    opacity: 1;
-}
-
-.splash-actions .button.primary kbd {
+.atlas-actions kbd {
+    font: 500 10.5px / 1 var(--h-mono);
     color: inherit;
     opacity: 0.7;
 }
 
-/* Jump back in: a row per recent session, numbered as Alt+1…9 number them. */
-.splash-recent {
+.atlas-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(240px, 300px);
+    gap: var(--h-s-6);
+    align-items: start;
+}
+
+.atlas-envs {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: var(--h-s-4);
+}
+
+.atlas-env {
     display: flex;
     flex-direction: column;
-    gap: 4px;
-    animation: rise-in 0.5s var(--ease-out) 0.55s backwards;
+    gap: var(--h-s-3);
+    min-width: 0;
+    padding: var(--h-s-4);
+    border: 1px solid var(--h-line);
+    border-radius: var(--h-r-surface);
+    background: var(--h-depth-2);
 }
 
-.splash-heading {
-    padding: 0 4px 6px;
-    font-size: 12px;
-    font-weight: 500;
-    color: var(--muted);
+/* What is alive marks its plate's edge, never with a glow. */
+.atlas-env[data-light="busy"] {
+    border-left: 2px solid var(--h-signal);
 }
 
-.splash-row {
+.atlas-env[data-light="warn"] {
+    border-left: 2px solid var(--h-warn);
+}
+
+.atlas-env-head {
     display: flex;
     align-items: center;
-    gap: 12px;
-    height: 40px;
-    padding: 0 12px;
-    border-radius: var(--r-control);
-    text-align: left;
-    transition: background-color var(--t-hover) var(--ease-out);
-}
-
-@media (hover: hover) {
-    .splash-row:hover {
-        background: var(--hover);
-    }
-}
-
-.splash-key {
-    flex: none;
-    width: 20px;
-    height: 20px;
-    display: grid;
-    place-items: center;
-    border: 1px solid var(--hair-2);
-    border-radius: calc(var(--r-tag) + 1px);
-    font: 11px / 1 var(--mono);
-    color: var(--muted);
-}
-
-.splash-title {
-    flex: 1;
+    gap: var(--h-s-2);
     min-width: 0;
-    font-size: 14px;
-    color: var(--text);
+}
+
+/* The folder's own name always shows: the path before it gives way first. */
+.atlas-env-name {
+    display: flex;
+    min-width: 0;
     white-space: nowrap;
+    font: 400 var(--h-fs-sm) / 1.3 var(--h-mono);
+    color: var(--h-ink-1);
+}
+
+.atlas-env-path {
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
+    color: var(--h-ink-3);
 }
 
-.splash-meta {
+.atlas-env-name b {
     flex: none;
-    font: 11.5px var(--mono);
-    color: var(--faint);
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-weight: 600;
+}
+
+.atlas-env-new {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 26px;
+    height: 26px;
+    margin-left: auto;
+    border: 1px solid var(--h-line);
+    border-radius: var(--h-r-control);
+    background: none;
+    color: var(--h-ink-2);
+    cursor: pointer;
+}
+
+.atlas-env-new:hover {
+    border-color: var(--h-line-strong);
+    color: var(--h-ink-1);
+}
+
+.atlas-readout {
+    display: flex;
+    margin: 0;
+    border: 1px solid var(--h-line);
+    border-radius: var(--h-r-chip);
+}
+
+.atlas-readout > div {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    padding: 5px var(--h-s-2);
+    border-right: 1px solid var(--h-line);
+}
+
+.atlas-readout > div:last-child {
+    border-right: 0;
+}
+
+.atlas-readout dt {
+    font: 400 10px / 1 var(--h-mono);
+    color: var(--h-ink-3);
+}
+
+.atlas-readout dd {
+    margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font: 500 var(--h-fs-sm) / 1.2 var(--h-mono);
+    font-variant-numeric: tabular-nums;
+    color: var(--h-ink-1);
+}
+
+.atlas-readout > .on dd {
+    color: var(--h-signal);
+}
+
+.atlas-readout > .warn dd {
+    color: var(--h-warn);
+}
+
+.atlas-env-sessions,
+.atlas-side section {
+    display: flex;
+    flex-direction: column;
+}
+
+.atlas-side {
+    display: flex;
+    flex-direction: column;
+    gap: var(--h-s-5);
+}
+
+.atlas-heading {
+    display: flex;
+    align-items: baseline;
+    margin: 0 0 var(--h-s-2);
+    font: 600 var(--h-fs-sm) / 1.2 var(--h-sans);
+    color: var(--h-ink-2);
+}
+
+.atlas-session {
+    display: flex;
+    align-items: center;
+    gap: var(--h-s-2);
+    min-width: 0;
+    min-height: 32px;
+    padding: 0 var(--h-s-2);
+    border: 0;
+    border-radius: var(--h-r-control);
+    background: none;
+    color: var(--h-ink-1);
+    font: 400 var(--h-fs-sm) / 1.3 var(--h-sans);
+    text-align: left;
+    cursor: pointer;
+}
+
+.atlas-session:hover {
+    background: color-mix(in oklab, var(--h-ink-1) 6%, transparent);
+}
+
+.atlas-key {
+    flex: none;
+    width: 16px;
+    font: 500 11px / 1 var(--h-mono);
+    color: var(--h-ink-3);
+    text-align: center;
+}
+
+.atlas-session-title {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.atlas-session-meta {
+    flex: none;
+    font: 400 11px / 1 var(--h-mono);
+    color: var(--h-ink-3);
+}
+
+.atlas-working {
+    color: var(--h-signal);
+}
+
+.atlas-empty,
+.atlas-quiet {
+    margin: 0;
+    color: var(--h-ink-3);
+    font-size: var(--h-fs-sm);
+}
+
+/* A narrower window keeps one column: the side list goes under the plates. */
+@media (max-width: 1279px) {
+    .atlas-body {
+        grid-template-columns: minmax(0, 1fr);
+    }
 }
 
 /* ─── Sheets ───────────────────────────────────────────────── */
@@ -7162,7 +7548,7 @@ div.group-head {
     .sheet.wide {
         max-width: 760px;
     }
-    /* Pending memories (PiP's strip): as tall as a full Memory sheet (its 86dvh, inside the overlay's 7vh and 16px), not
+    /* Pending memories (Lantern's strip): as tall as a full Memory sheet (its 86dvh, inside the overlay's 7vh and 16px), not
        a short card high on the screen. */
     .sheet.pending-memories {
         min-height: min(86dvh, calc(93dvh - 16px));
@@ -7233,12 +7619,20 @@ div.group-head {
     position: fixed;
     display: flex;
     flex-direction: column;
-    background: var(--panel);
-    border-radius: var(--r-window);
+    background: var(--h-glass);
+    backdrop-filter: var(--h-glass-blur);
+    -webkit-backdrop-filter: var(--h-glass-blur);
+    border-radius: var(--h-r-control);
     box-shadow: var(--pop);
     overflow: hidden;
     outline: none;
     animation: pop 0.25s var(--ease-out);
+}
+
+@supports not (backdrop-filter: blur(1px)) {
+    .pop-menu {
+        background: var(--h-depth-2);
+    }
 }
 
 .session-menu {
@@ -8525,6 +8919,12 @@ div.group-head {
     margin-bottom: 0.35rem;
 }
 
+/* One provider in the Providers sheet: its row, and the models open under it. */
+.provider-block {
+    display: flex;
+    flex-direction: column;
+}
+
 .provider {
     display: flex;
     justify-content: space-between;
@@ -8694,6 +9094,27 @@ div.group-head {
         /* Opaque, so rows scrolling under it do not show through. */
         background: linear-gradient(var(--card), var(--card)), var(--panel);
     }
+}
+
+/* The models a provider offers the pickers: searched above, switched one by one below. */
+.provider-models {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    padding: 0.4rem 0.2rem 0.7rem;
+    border-bottom: 1px solid var(--line);
+}
+
+.provider-models .setting {
+    margin-top: 0;
+}
+
+.provider-models .setting .mono {
+    font-size: 0.72rem;
+}
+
+.provider-models .row {
+    padding: 0.15rem 0 0.25rem;
 }
 
 .provider-actions {
@@ -9467,6 +9888,7 @@ div.group-head {
         var(--panel);
     box-shadow: var(--pop);
     color: var(--text);
+    white-space: pre-line;
     text-align: left;
     font-size: 13.5px;
     font-weight: 500;
@@ -9867,7 +10289,7 @@ body.plain-page {
     gap: 6px;
     align-items: flex-end;
     background: var(--card);
-    border: 1px solid var(--hair-2);
+    border: 1px solid var(--field-edge);
     border-radius: var(--r-sheet);
     padding: 4px 4px 4px 14px;
 }
@@ -10332,7 +10754,7 @@ textarea.notes {
 
 /* ─── Parts of sheets: share, schedules, goals, running now, changes, spend ─── */
 
-/* Share to Pi: what another app shared, before it goes into a message box. */
+/* Share to HADAL: what another app shared, before it goes into a message box. */
 .share-text {
     white-space: pre-wrap;
     overflow-wrap: anywhere;
@@ -10363,7 +10785,7 @@ textarea.notes {
     flex: 1 1 14rem;
 }
 
-/* A scheduled message in its sheet: what Pi gets, when, and who set it. */
+/* A scheduled message in its sheet: what HADAL gets, when, and who set it. */
 .schedule {
     display: flex;
     align-items: center;
@@ -10388,7 +10810,7 @@ textarea.notes {
     border-left: 2px solid var(--accent);
 }
 
-/* Under Pi's memory call: the lesson's state, and Approve and Discard while it waits. */
+/* Under HADAL's memory call: the lesson's state, and Approve and Discard while it waits. */
 .lesson-call {
     display: flex;
     flex-wrap: wrap;
@@ -10410,7 +10832,7 @@ textarea.notes {
     flex: 1 1 16rem;
 }
 
-/* Memory: a lesson Pi keeps, who saved it and where, and what can be done with it. */
+/* Memory: a lesson HADAL keeps, who saved it and where, and what can be done with it. */
 .lesson {
     display: flex;
     flex-direction: column;
@@ -10490,7 +10912,7 @@ textarea.notes {
     white-space: nowrap;
 }
 
-/* Done when: a goal met, or one Pi gave up on. */
+/* Done when: a goal met, or one HADAL gave up on. */
 .goal-bar.met {
     --tone: var(--ok);
 }
@@ -10873,7 +11295,7 @@ textarea.notes {
     max-width: 260px;
     padding: 8px 10px;
     border-radius: var(--r-card);
-    background: var(--raised);
+    background: var(--card);
     box-shadow: var(--pop);
     font-size: 12px;
     color: var(--muted);
@@ -11741,7 +12163,7 @@ textarea.notes {
     align-self: flex-start;
 }
 
-/* Spend: a person or a session, what Pi spent for it, and its limit. */
+/* Spend: a person or a session, what HADAL spent for it, and its limit. */
 .spend-total {
     display: flex;
     flex-wrap: wrap;
@@ -11860,12 +12282,20 @@ textarea.notes {
     max-height: 74dvh;
     display: flex;
     flex-direction: column;
-    background: var(--bg);
+    background: var(--h-glass);
+    backdrop-filter: var(--h-glass-blur);
+    -webkit-backdrop-filter: var(--h-glass-blur);
     border-radius: var(--r-sheet);
     box-shadow: var(--pop);
     overflow: hidden;
     animation: pop 0.28s var(--ease-out);
     outline: none;
+}
+
+@supports not (backdrop-filter: blur(1px)) {
+    .launcher {
+        background: var(--h-depth-2);
+    }
 }
 
 .leaving.launcher-overlay {
@@ -11893,7 +12323,7 @@ textarea.notes {
     gap: 10px;
     height: 58px;
     padding: 0 12px 0 18px;
-    border-bottom: 1px solid var(--hair);
+    border-bottom: 1px solid var(--field-edge);
     color: var(--accent);
 }
 
@@ -12361,7 +12791,7 @@ textarea.notes {
     gap: 5px;
     height: 62px;
     padding: 6px;
-    border-radius: 9px;
+    border-radius: 6px;
     background: var(--o-bg-darker);
 }
 
@@ -12370,7 +12800,7 @@ textarea.notes {
     flex-direction: column;
     gap: 4px;
     padding: 6px;
-    border-radius: 5px;
+    border-radius: 3px;
     background: var(--o-bg);
     border: 1px solid color-mix(in srgb, var(--o-fg) 13%, transparent);
 }
@@ -12812,7 +13242,7 @@ textarea.notes {
 
 @media (pointer: coarse) {
     .search-keys,
-    .splash-actions kbd,
+    .atlas-actions kbd,
     .launcher-item .hint kbd {
         display: none;
     }
@@ -13234,12 +13664,11 @@ textarea.notes {
     color: var(--accent);
 }
 
-/* Pi's own words: its mark in Georgia, as everywhere. */
+/* The agent's own words: its mark in the brand's color, as everywhere. */
 .peek-mark.pi {
     color: var(--brand);
-    font:
-        13px / 1.5 Georgia,
-        serif;
+    font-size: 13px;
+    line-height: 18px;
 }
 
 .peek-text {
@@ -14303,7 +14732,7 @@ textarea.notes {
     min-width: 7rem;
     height: 30px;
     padding: 0 10px;
-    border-color: var(--hair);
+    border-color: var(--field-edge);
     border-radius: calc(var(--r-row) - 1px);
 }
 
@@ -14407,7 +14836,8 @@ textarea.notes {
 
 .dr-pi {
     color: var(--spark);
-    font-size: 11px;
+    font-size: 13px;
+    line-height: 1;
 }
 
 .dr-tail {
@@ -14607,12 +15037,13 @@ textarea.notes {
 }
 
 /* The bar: Files and Changes as a switch, the folder, and close. */
+/* The porthole cap: a tight header on a hairline, like the readout rail — not a card's title bar. */
 .files-bar {
     display: flex;
     align-items: center;
     gap: 8px;
     flex: none;
-    height: calc(58px + env(safe-area-inset-top));
+    height: calc(50px + env(safe-area-inset-top));
     padding: env(safe-area-inset-top) 10px 0 14px;
     border-bottom: 1px solid var(--hair);
 }
@@ -14639,14 +15070,14 @@ textarea.notes {
     font: 11.5px var(--mono);
 }
 
-/* The switch between Files and Changes, and the review's layout: a track with the chosen one raised. */
+/* The switch between Files and Changes, and the review's layout: an etched, mono segmented control on a hairline —
+ * the same knob as the console tray, not a filled track. The chosen one is raised on the plate and lit. */
 .files-tabs,
 .dr-layout {
     display: flex;
     flex: none;
-    padding: 3px;
+    border: 1px solid var(--hair-2);
     border-radius: var(--r-control);
-    background: var(--card);
 }
 
 .files-tabs button,
@@ -14654,15 +15085,20 @@ textarea.notes {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    height: 28px;
-    padding: 0 12px;
-    border-radius: var(--r-seg);
-    font-size: 13px;
-    font-weight: 500;
+    height: 26px;
+    padding: 0 11px;
+    border-radius: var(--r-control);
+    font-family: var(--mono);
+    font-size: 11.5px;
     color: var(--muted);
     transition:
         background-color var(--t-hover) var(--ease-out),
         color var(--t-hover) var(--ease-out);
+}
+
+.files-tabs button + button,
+.dr-layout button + button {
+    border-left: 1px solid var(--hair-2);
 }
 
 @media (hover: hover) {
@@ -14674,7 +15110,7 @@ textarea.notes {
 
 .files-tabs button.on,
 .dr-layout button.on {
-    background: var(--raised);
+    background: var(--hover);
     color: var(--text);
 }
 
@@ -14689,14 +15125,15 @@ textarea.notes {
     font-size: 12px;
 }
 
+/* The changed-file count: an etched chip on the tab, the signal only where a change waits. */
 .files-count {
     display: grid;
     place-items: center;
-    min-width: 16px;
-    height: 16px;
+    min-width: 15px;
+    height: 15px;
     padding: 0 4px;
-    border-radius: var(--r-pill);
-    background: var(--accent-soft);
+    border: 1px solid var(--accent-line);
+    border-radius: var(--r-control);
     color: var(--accent);
     font: 600 10px/1 var(--mono);
 }
@@ -15304,7 +15741,7 @@ textarea.notes {
     align-items: center;
     gap: 0.3rem;
     padding: 0.4rem 0.4rem calc(env(safe-area-inset-bottom) + 0.4rem);
-    border-top: 1px solid var(--line);
+    border-top: 1px solid var(--field-edge);
     background: var(--panel);
 }
 
@@ -15413,6 +15850,22 @@ textarea.notes {
 
 .console-line.debug {
     color: var(--faint);
+}
+
+.console-line.net {
+    color: var(--muted);
+}
+
+.console-count {
+    flex: none;
+    align-self: flex-start;
+    min-width: 1.4em;
+    padding: 0 0.35em;
+    border-radius: 999px;
+    background: var(--line);
+    color: var(--muted);
+    font-size: 0.7rem;
+    text-align: center;
 }
 
 .console-nav {
@@ -16095,15 +16548,44 @@ textarea.notes {
         flex: 0 1 auto;
         padding-inline: 6px;
     }
-    /* While Pi works, Steer and Queue take the plan chip's place (`/plan` still turns plan mode on or off). */
+    /* The subagents knob keeps its word and gives up its padding: the row is full at 390 px, the model's pill is the
+     * only part that can shrink, and every pixel the knobs take comes off the model's name. */
+    .composer-row .subagents-chip {
+        padding-inline: 4px;
+    }
+    /* A phone's row is full of chips at rest too, not only while HADAL works: the mark, the level, and the chevron step
+     * out of the pill, and what they left in padding goes to the name. At 390 px that is the difference between the
+     * model's name and an ellipsis. The pill itself still opens the model sheet, where the level shows. */
+    @container composer (max-width: 400px) {
+        .composer-row .model-chip {
+            padding-inline: 4px;
+        }
+
+        .composer-row .model-chip :is(.knob-lab, .model-level, .model-caret) {
+            display: none;
+        }
+    }
+    /* While HADAL works, Steer and Queue take the plan chip's place (`/plan` still turns plan mode on or off). */
+    /* The chip keeps its word (auto, own, local); its colour says whether roles leave this session's model. */
+    .composer-row .subagents-chip .detail {
+        display: none;
+    }
+    /* The browser switch keeps its globe on a phone; its word gives the row back. */
+    .composer-row .browser-chip {
+        padding-inline: 8px;
+    }
+    .composer-row .browser-chip .word {
+        display: none;
+    }
     .composer.busy .plan-chip,
+    .composer.busy .subagents-chip,
     .composer.busy .model-caret {
         display: none;
     }
     .mode-switch button {
         padding-inline: 8px;
     }
-    /* While Pi works the row is full, and Stop holds the end of it: Send shows once there is something to send, in the
+    /* While HADAL works the row is full, and Stop holds the end of it: Send shows once there is something to send, in the
        mic's place (the mic stays while it listens, to stop it). */
     .composer.busy:not(.filled):has(.composer-mic) .send-button,
     .composer.busy.filled .composer-mic:not(.listening) {
@@ -16640,7 +17122,7 @@ textarea.notes {
 }
 
 /*
- * Pi's sessions from the terminal. The list: a card per folder, a row per session (its title over how long and how
+ * HADAL's sessions from the terminal. The list: a card per folder, a row per session (its title over how long and how
  * recent, a tag when it continues here). One of them: what it worked with, then its last messages as a conversation,
  * then Continue, kept in sight at the foot of the sheet.
  */
@@ -18032,10 +18514,10 @@ textarea.notes {
     width: 96px;
 }
 
-/* ─── PiP ──────────────────────────────────────────────────── */
+/* ─── Lantern ──────────────────────────────────────────────────── */
 
 /*
- * PiP's window: anchored to the bottom right corner, wherever the app is and however tall the message box grows, over
+ * Lantern's window: anchored to the bottom right corner, wherever the app is and however tall the message box grows, over
  * the conversation and its panels and under sheets, the launcher, and notices. It never reaches up over a session's top
  * bar (`--topbar-h`, which app.js publishes): on a short screen it is shorter instead. It grows from 92% at its
  * corner. On phones it is a sheet from the bottom edge, over a light scrim.
@@ -18245,7 +18727,7 @@ textarea.notes {
     text-overflow: ellipsis;
 }
 
-/* How full PiP's context is, as a session's status line shows it. */
+/* How full Lantern's context is, as a session's status line shows it. */
 .pip-context {
     display: inline-flex;
     align-items: center;
@@ -18310,7 +18792,7 @@ textarea.notes {
     animation: rise-in var(--t-fade) var(--ease-out);
 }
 
-/* A message of yours that waits while PiP works: dimmed, with what happens to it and a way to take it back. */
+/* A message of yours that waits while Lantern works: dimmed, with what happens to it and a way to take it back. */
 .pip-you.pending {
     opacity: 0.7;
     border: 1px dashed var(--accent-line);
@@ -18376,7 +18858,7 @@ textarea.notes {
     font-size: 0.85rem;
 }
 
-/* A report from a session PiP follows: three lines until opened. */
+/* A report from a session Lantern follows: three lines until opened. */
 .pip-report {
     padding: 12px 14px;
     background: var(--card);
@@ -18509,7 +18991,7 @@ textarea.notes {
     margin: auto;
 }
 
-/* A call of PiP's waits for approval, which the panel cannot give: a line that leads to where it can. */
+/* A call of Lantern's waits for approval, which the panel cannot give: a line that leads to where it can. */
 .pip-approval {
     display: flex;
     align-items: center;
@@ -18527,7 +19009,7 @@ textarea.notes {
     min-height: 40px;
 }
 
-/* Quick access to the owner's private all-project memory approval queue: the top of PiP's box, in both places. */
+/* Quick access to the owner's private all-project memory approval queue: the top of Lantern's box, in both places. */
 .pip-memory {
     flex: none;
     margin: 0 0 6px;
@@ -18572,12 +19054,12 @@ textarea.notes {
     padding: 4px 12px 12px;
 }
 
-/* PiP's box on its board, in the session composer's place: that place's room, and the status line under it. */
+/* Lantern's box on its board, in the session composer's place: that place's room, and the status line under it. */
 .pip-board-box > .pip-composer-wrap {
     padding: 0 0 4px;
 }
 
-/* Over it there, your messages that wait while PiP works, as in its panel. */
+/* Over it there, your messages that wait while Lantern works, as in its panel. */
 .pip-waiting {
     display: flex;
     flex-direction: column;
@@ -18658,7 +19140,7 @@ textarea.notes {
     min-height: 48px;
     gap: 4px;
     padding: 1px 5px;
-    border: 1px solid var(--hair-2);
+    border: 1px solid var(--field-edge);
     border-radius: calc(var(--r-float) + 4px);
     background: var(--card);
 }
@@ -18695,7 +19177,7 @@ textarea.notes {
     color: var(--faint);
 }
 
-/* iOS zooms into a text field smaller than 16px as it takes focus: PiP's box keeps the app's touch size. */
+/* iOS zooms into a text field smaller than 16px as it takes focus: Lantern's box keeps the app's touch size. */
 @media (pointer: coarse) {
     .pip-composer textarea {
         font-size: 16px;
@@ -18711,7 +19193,7 @@ textarea.notes {
     background-color: var(--accent-fill);
 }
 
-.pip-composer .pip-send[aria-label="Stop PiP"] {
+.pip-composer .pip-send[aria-label="Stop Lantern"] {
     color: var(--err);
     background-color: var(--err-soft);
 }
@@ -18720,7 +19202,7 @@ textarea.notes {
     display: none;
 }
 
-/* The mark in the corner, while PiP works or has something new: above the message box, out of its way. */
+/* The mark in the corner, while Lantern works or has something new: above the message box, out of its way. */
 .pip-bubble {
     position: fixed;
     right: calc(var(--gap-out) + 6px + env(safe-area-inset-right));
@@ -18833,7 +19315,7 @@ textarea.notes {
     }
 }
 
-/* A webhook in its sheet: name and where it sends, what Pi is told, its address when just made, and how it was used. */
+/* A webhook in its sheet: name and where it sends, what HADAL is told, its address when just made, and how it was used. */
 .hook {
     display: flex;
     flex-direction: column;
@@ -18893,6 +19375,275 @@ textarea.notes {
     overflow-wrap: anywhere;
     user-select: all;
     color: var(--accent);
+}
+
+/* The model picker's Routers group: a heading, its routers, then the models' heading. */
+.pop-menu-group-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.35rem 0.8rem;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--muted);
+    border-bottom: 1px solid var(--line);
+}
+
+/* The router editor, in the conversation's place: the routers down the left, the one chosen beside them. On a phone the
+   list and one router take the screen in turn. */
+.routers-body {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: minmax(200px, 280px) 1fr;
+}
+
+.routers-back {
+    display: none;
+}
+
+.routers-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 0.6rem;
+    overflow-y: auto;
+    border-right: 1px solid var(--line);
+}
+
+.routers-list .list-item {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+}
+
+.routers-list .list-item.on {
+    border-color: var(--accent);
+}
+
+.routers-list .button {
+    margin-top: 0.4rem;
+}
+
+.routers-found {
+    margin-top: 0.8rem;
+}
+
+.routers-found summary {
+    cursor: pointer;
+    padding: 0.3rem 0;
+}
+
+.routers-form {
+    display: flex;
+    flex-direction: column;
+    gap: 0.7rem;
+    padding: 0.8rem 1rem 2.5rem;
+    overflow-y: auto;
+    min-width: 0;
+}
+
+.routers-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.7rem;
+}
+
+.routers-row > label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    flex: 1 1 200px;
+    min-width: 0;
+}
+
+.router-card > label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.routers-flow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    font-size: 0.74rem;
+}
+
+.routers-flow > span {
+    padding: 2px 8px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+}
+
+.routers-flow > span + span::before {
+    content: "→ ";
+    color: var(--muted);
+}
+
+.router-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    padding: 0.7rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--card);
+}
+
+.router-card-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.router-card-head .router-stage-name {
+    flex: 1 1 140px;
+    width: auto;
+    min-width: 0;
+    padding: 0.35rem 0.5rem;
+    font-weight: 700;
+}
+
+.router-card-tools {
+    display: flex;
+    margin-left: auto;
+}
+
+.router-up {
+    transform: rotate(180deg);
+}
+
+.router-card textarea {
+    resize: vertical;
+    font-size: 0.8rem;
+}
+
+.router-skills {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.router-skill-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+
+.router-skill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 6px;
+    font-size: 0.74rem;
+    border: 1px solid var(--accent);
+    border-radius: 999px;
+}
+
+.router-skill button {
+    display: grid;
+    place-items: center;
+}
+
+.router-skill-menu {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    z-index: 5;
+    max-height: 16rem;
+    overflow-y: auto;
+    background: var(--bg);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+}
+
+.router-skill-menu button {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    width: 100%;
+    padding: 0.4rem 0.6rem;
+    text-align: left;
+    border-bottom: 1px solid var(--line);
+}
+
+.router-advanced summary {
+    cursor: pointer;
+}
+
+.router-advanced[open] {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.routers-add {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.routers-add select {
+    flex: 1;
+}
+
+.routers-add .button {
+    flex: none;
+}
+
+.routers-check {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+}
+
+.routers-check > span {
+    display: flex;
+    flex-direction: column;
+}
+
+/* Inputs fill their row everywhere else (the app's rule): a checkbox keeps its own size. */
+.routers-check input {
+    flex: none;
+    width: auto;
+    margin-top: 0.15rem;
+}
+
+.routers-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+@media (max-width: 699px) {
+    .routers-body {
+        grid-template-columns: 1fr;
+    }
+    .routers-list {
+        border-right: none;
+    }
+    .routers-body.picked .routers-list {
+        display: none;
+    }
+    .routers-body:not(.picked) .routers-form {
+        display: none;
+    }
+    .routers-back {
+        display: grid;
+    }
+    .routers .board-sub {
+        display: none;
+    }
+    .routers-form {
+        padding: 0.6rem 0.6rem 3rem;
+    }
 }
 
 /* ─── Extension gallery ────────────────────────────────────── */
@@ -20549,12 +21300,12 @@ pre.gallery-code {
     }
 }
 
-/* Pi's answer, what it did, and reports: quieter, a short rise. */
+/* HADAL's answer, what it did, and reports: quieter, a short rise. */
 :root[data-motion="fluid"] :is(.reply, .activity, .report, .presented-input).enter {
     animation: fluid-rise var(--t-glide) var(--ease-glide) backwards;
 }
 
-/* While Pi answers, each new paragraph, list, or code block fades in; what is already there never moves. */
+/* While HADAL answers, each new paragraph, list, or code block fades in; what is already there never moves. */
 :root[data-motion="fluid"] .md.streaming > .md-part {
     animation: fluid-fade 320ms var(--ease-glide);
 }
@@ -20780,7 +21531,7 @@ pre.gallery-code {
     animation: fluid-fade var(--t-glide) var(--ease-glide) 80ms both;
 }
 
-/* A page Pi showed in its reply: the card is a code block (`.code.rich`) between the words around it. */
+/* A page HADAL showed in its reply: the card is a code block (`.code.rich`) between the words around it. */
 .inline-row {
     min-width: 0;
 }
@@ -20818,7 +21569,7 @@ pre.gallery-code {
     }
 }
 
-/* Over a selection in Pi's answer: a small popover, like the reaction picker. */
+/* Over a selection in HADAL's answer: a small popover, like the reaction picker. */
 .quote-reply-button {
     position: fixed;
     z-index: 70;
@@ -20836,7 +21587,7 @@ pre.gallery-code {
     animation: pop 0.2s var(--ease-out);
 }
 
-/* Reply, and PiP's orb beside it while PiP is on. */
+/* Reply, and Lantern's orb beside it while Lantern is on. */
 .quote-reply-action {
     position: relative;
     display: inline-flex;

@@ -1,7 +1,7 @@
-// What the server tests share: an isolated Pi install and data folder, a scripted model, and small helpers. Import
-// this before anything from src/: it points Pi's config at a temporary folder first.
-import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+// What the server tests share: an isolated HADAL install and data folder, a scripted model, and small helpers. Import
+// this before anything from src/: it points HADAL's config at a temporary folder first.
+import { home, root, work } from "./isolate.ts";
+import { rmSync } from "node:fs";
 import { join } from "node:path";
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import type { FauxResponseStep } from "@earendil-works/pi-ai";
@@ -10,29 +10,17 @@ import { type ConversationId, UsageDoc } from "@earendil-works/pi-durable";
 import type { Attachment } from "../src/server/commands.ts";
 import type { User } from "../src/server/config.ts";
 import type { LimitTuning } from "../src/server/limit-gate.ts";
+import { SENT_STAMP } from "../src/server/sent-at.ts";
 import type { Client } from "../src/server/room.ts";
+import { PocketApp } from "../src/server/app.ts";
+
+export { home, root, work };
 
 export const context = BACKGROUND_CONTEXT;
 
-export const root = mkdtempSync(join(tmpdir(), "pi-pocket-test-"));
-// Isolate from the real Pi install: its auth, settings, skills, and Lancet Guard.
-process.env.PI_CODING_AGENT_DIR = join(root, "agent");
-process.env.PI_POCKET_GUARD = "off";
-// And from the real data folder, for code that reads its default rather than the app's own `dataDir`.
-process.env.PI_POCKET_DIR = join(root, "pocket");
-mkdirSync(process.env.PI_CODING_AGENT_DIR, { recursive: true });
-/** The folder test sessions work in. */
-export const work = join(root, "work");
-mkdirSync(work);
-/** The home folder the app finds `~/.agents/skills` in, for the same isolation. */
-export const home = join(root, "home");
-mkdirSync(home);
-
-const { PocketApp } = await import("../src/server/app.ts");
-
 export type App = Awaited<ReturnType<typeof PocketApp.open>>;
 
-/** The text of the newest message a model request carries, and who sent it. */
+/** The text of the newest message a model request carries, and who sent it, without the time it was sent. */
 export function lastText(context: { messages: readonly { role: string; content: unknown }[] }): {
     role: string;
     text: string;
@@ -45,11 +33,14 @@ export function lastText(context: { messages: readonly { role: string; content: 
 
     return {
         role: last.role,
-        text: content.flatMap((part) => (part.type === "text" ? [part.text ?? ""] : [])).join(""),
+        text: content
+            .flatMap((part) => (part.type === "text" ? [part.text ?? ""] : []))
+            .join("")
+            .replace(SENT_STAMP, ""),
     };
 }
 
-/** Echoes the last message: enough for tests that do not care what Pi says. */
+/** Echoes the last message: enough for tests that do not care what HADAL says. */
 export const echo: FauxResponseStep = (context) =>
     fauxAssistantMessage([fauxText(`echo: ${lastText(context as never).text}`)]);
 
@@ -95,17 +86,38 @@ export function openApp(
     });
 }
 
-/** Wait until `check` holds, polling. */
+/**
+ * Wait until `check` holds, polling. Thirty seconds, not ten: the whole browser suite runs on a loaded two-core
+ * runner, where a freshly launched browser answered its first page at 10.6 s and the same wait timed out at 13.9 s.
+ * The budget only decides how long a wait that is going to fail takes to fail.
+ *
+ * A `check` that cannot run is "not yet", not a failure. A page signs in at `/login`, which serves no import map, and
+ * then moves to the app; a first poll that imports a module in the moment before that move throws over the bare
+ * `preact` it cannot resolve, which is a page still loading, and the last such error is what a timeout reports.
+ */
 export async function until(
     check: () => Promise<boolean> | boolean,
     what: string,
-    timeoutMs = 10_000,
+    timeoutMs = 30_000,
 ): Promise<void> {
     const started = Date.now();
+    let last: unknown;
 
-    while (!(await check())) {
+    for (;;) {
+        try {
+            if (await check()) {
+                return;
+            }
+
+            last = undefined;
+        } catch (error) {
+            last = error;
+        }
+
         if (Date.now() - started > timeoutMs) {
-            throw new Error(`Timed out waiting for ${what}`);
+            throw new Error(
+                `Timed out waiting for ${what}${last === undefined ? "" : `: ${String(last)}`}`,
+            );
         }
 
         await new Promise((resolve) => setTimeout(resolve, 20));
@@ -156,8 +168,8 @@ export async function loadTools(app: App, id: ConversationId, ...names: string[]
 }
 
 /**
- * Offer `subagent` in each session that `app` starts from now on, as if Pi had loaded it: it waits for tool search
- * (`tool-search.ts`), and the scripted Pi of these tests calls it at once.
+ * Offer `subagent` in each session that `app` starts from now on, as if HADAL had loaded it: it waits for tool search
+ * (`tool-search.ts`), and the scripted HADAL of these tests calls it at once.
  */
 export function offerSubagents(app: App): void {
     const create = app.commands.createSession.bind(app.commands);
@@ -171,7 +183,7 @@ export function offerSubagents(app: App): void {
     };
 }
 
-/** Send a message as the owner and wait for Pi's answer. */
+/** Send a message as the owner and wait for HADAL's answer. */
 export async function say(
     app: App,
     id: ConversationId,
@@ -216,7 +228,12 @@ export function fakeTab(id: ConversationId | undefined, user: User, protocol = 2
     return { client, events, last, field };
 }
 
-/** Remove the temporary folder: call from `after`, once the app is closed. */
+/**
+ * Remove the temporary folder: call from `after`, once the app is closed. A browser that has just been closed can
+ * still be writing its profile, so a sweep can find the folder refilled. Node's own retry stays on the same `rmdir`
+ * and re-reads nothing, so one file written after its single sweep fails every attempt; every attempt here sweeps a
+ * freshly read tree, and the pause between attempts lets the browser finish.
+ */
 export function cleanUp(): void {
     // A browser's helper processes can still write to its profile here for a moment after it closes: retry, and a
     // folder that stays only warns, so a slow exit does not fail the file.

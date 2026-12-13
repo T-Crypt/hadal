@@ -1,4 +1,4 @@
-// It writes nothing. The walk is bounded and never follows a symlink, so a project cannot lead it out of the folder. Everything it reads is untrusted data and reaches Pi fenced.
+// It writes nothing. The walk is bounded and never follows a symlink, so a project cannot lead it out of the folder. Everything it reads is untrusted data and reaches HADAL fenced.
 import { lstatSync, realpathSync, statSync } from "node:fs";
 import { Worker } from "node:worker_threads";
 import { basename, extname, isAbsolute, join, relative, resolve, sep } from "node:path";

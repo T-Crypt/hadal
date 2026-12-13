@@ -1,6 +1,6 @@
 /**
  * The two tool schema kinds that pi-schema's builders write differently from TypeBox: a string literal and a record.
- * These give the JSON Schema that TypeBox gave, so Pi Pocket's tools kept their schemas when they moved to pi-schema.
+ * These give the JSON Schema that TypeBox gave, so HADAL's tools kept their schemas when they moved to pi-schema.
  */
 import type { Annotations, Schema } from "@earendil-works/pi-schema";
 

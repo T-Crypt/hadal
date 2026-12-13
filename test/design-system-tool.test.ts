@@ -10,7 +10,7 @@ const dirs: string[] = [];
 after(() => dirs.forEach((dir) => rmSync(dir, { recursive: true, force: true })));
 
 function project(files: Record<string, string> = {}): string {
-    const dir = mkdtempSync(join(tmpdir(), "pi-pocket-dstool-"));
+    const dir = mkdtempSync(join(tmpdir(), "hadal-dstool-"));
 
     dirs.push(dir);
 
@@ -333,7 +333,7 @@ test("validate lists the problems and writes nothing; compile rewrites dist", as
                         muted: {
                             $value: "#bbbbbb",
                             $extensions: {
-                                "com.pi-pocket": { contrast: { on: "{color.bg.page}" } },
+                                "com.hadal": { contrast: { on: "{color.bg.page}" } },
                             },
                         },
                     },
@@ -457,7 +457,7 @@ test("init fromScan on a dark-first project: a change without a mode lands in th
     const base = JSON.parse(readFileSync(join(dir, ".pi/design/tokens.json"), "utf8"));
     const light = JSON.parse(readFileSync(join(dir, ".pi/design/tokens.light.json"), "utf8"));
 
-    assert.equal(base.$extensions["com.pi-pocket"].mode, "dark");
+    assert.equal(base.$extensions["com.hadal"].mode, "dark");
     assert.equal(
         base.color.accent.default.$value,
         "#ff00ff",

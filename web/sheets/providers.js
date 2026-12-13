@@ -1,18 +1,22 @@
-// Model providers: signing in and out, the models subagents may use, and the dialog a
-// sign-in uses to ask for a code or a key.
+// Model providers: signing in and out, the models subagents may use besides their session's own, and the models
+// each one offers the pickers (the chat's model menu, the default model, and every other place a model is chosen).
+// The dialog a sign-in uses to ask for a code or a key is here too.
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { api, attempt, closeSheet, closeSignIn, signInAnswered, store } from "../store.js";
-import { html, Icon, Loader, MODEL_SEARCH_AT, Sheet } from "../ui.js";
+import { html, Icon, Loader, MODEL_SEARCH_AT, Sheet, Switch } from "../ui.js";
 import { RefreshModelsButton, RefreshModelsStatus } from "../model-refresh.js";
 import { favoriteModels, setModelFavorite } from "../model-favorites.js";
 import { EndpointForm, removeCustomProvider, useCustomProviders } from "./custom-providers.js";
+
+/** How many of a provider's models the list shows at once. The search field reaches the rest. */
+const MODELS_AT_ONCE = 50;
 
 /** This tab's changes to the models for subagents, one after another: their answers come back in the order sent. */
 let saving = Promise.resolve();
 
 /**
- * The owner's choice of the models Pi may start subagents and linked sessions on: every model, by provider, each
- * checked or not on its own. None, the default: they run on their session's model, and Pi is offered no model to pick.
+ * The owner's choice of the models HADAL may start subagents and linked sessions on: every model, by provider, each
+ * checked or not on its own. None, the default: they run on their session's model, and HADAL is offered no model to pick.
  * Some: only those, their session's model too only when it is checked. A tap sends that one model's change, not the
  * whole list, so quick taps and other tabs keep theirs.
  * `names`: providers' names by id, once the sheet has them.
@@ -44,7 +48,7 @@ function SubagentModels({ names }) {
     const chosen = rows.filter((row) => isOn(row.spec)).map((row) => row.model?.name ?? row.spec);
     const summary =
         chosen.length === 0
-            ? "None allowed: Pi never picks a model."
+            ? "None allowed: HADAL never picks a model."
             : `${chosen.length} allowed: ${chosen.join(", ")}`;
     const needle = query.trim().toLowerCase();
     const groups = new Map();
@@ -100,7 +104,8 @@ function SubagentModels({ names }) {
         <${RefreshModelsStatus} />
         <p class="muted small">
             <strong>Checkbox:</strong> models subagents and linked sessions may use. With none checked, they use the
-            session's model. <strong>Star:</strong> only a shortcut in your model picker; it changes no permission.
+            session's model. <strong>Star:</strong> only a shortcut in your model picker; it changes no permission. Each session also has its own
+            choice: the Subagents chip by the message box, or /subagents.
         </p>
         <div class="segmented model-filters" role="group" aria-label="Filter models">
             ${[
@@ -260,12 +265,17 @@ function aboutOf(provider, endpoint) {
     const account = provider.label || SOURCES[provider.source] || provider.source;
     const signIn = provider.needsSignIn
         ? "the sign-in expired and could not be renewed: sign in again. Until then, sessions " +
-          "on its models fail, and PiP and subagents on other models do not use them"
+          "on its models fail, and Lantern and subagents on other models do not use them"
         : provider.configured
           ? `signed in${account ? ` · ${account}` : ""}`
           : "not configured";
 
-    return `${signIn} · ${modelCount(provider.models)}`;
+    const counted =
+        provider.shown !== undefined && provider.shown !== provider.models
+            ? `${provider.shown} of ${provider.models} models shown`
+            : modelCount(provider.models);
+
+    return `${signIn} · ${counted}`;
 }
 
 /** How long a panel under a row takes to close: `.provider-panel.closing` in style.css. */
@@ -318,6 +328,9 @@ export function ProvidersSheet() {
     const { me, auth } = store.state;
     const [providers, setProviders] = useState(null);
     const [query, setQuery] = useState("");
+    // The provider whose models are open, with every model it has and whether the pickers offer it.
+    const [open, setOpen] = useState(null);
+    const [search, setSearch] = useState("");
     const loginButton = useRef(null);
     const load = () => attempt(async () => setProviders(await api("providers")));
 
@@ -331,6 +344,7 @@ export function ProvidersSheet() {
         }
     }, [auth]);
     const owner = me?.role === "owner";
+    const path = (provider, after = "") => `providers/${encodeURIComponent(provider.id)}${after}`;
     const custom = useCustomProviders(owner);
     // The endpoint form: ADDING, an endpoint's id, or null when closed.
     const [endpointForm, setEndpointForm] = useState(null);
@@ -347,19 +361,55 @@ export function ProvidersSheet() {
     const login = (provider, type, button) => {
         loginButton.current = button;
 
-        return attempt(() => api(`providers/${encodeURIComponent(provider.id)}/login`, { type }));
+        return attempt(() => api(path(provider, "/login"), { type }));
     };
 
     const logout = (provider) =>
         confirm(
-            `Log out of ${provider.name}? Pi uses the same sign-in, so it is signed out too.`,
+            `Log out of ${provider.name}? HADAL uses the same sign-in, so it is signed out too.`,
         ) &&
         attempt(async () => {
-            await api(`providers/${encodeURIComponent(provider.id)}/logout`, {});
+            await api(path(provider, "/logout"), {});
             load();
         });
+
+    const showModels = (provider) => {
+        if (open?.id === provider.id) {
+            setOpen(null);
+
+            return;
+        }
+
+        return attempt(async () => {
+            const { models } = await api(path(provider, "/models"));
+
+            setSearch("");
+            setOpen({ id: provider.id, models });
+        });
+    };
+
+    // What the pickers offer from now on: model ids, or null for every model the provider has (the same as never
+    // choosing).
+    const offer = (provider, models) =>
+        attempt(async () => {
+            const answer = await api(path(provider, "/models"), { models });
+
+            setProviders(answer.providers);
+            setOpen({ id: provider.id, models: answer.models });
+        });
+    const chosen = () => open.models.filter((model) => model.shown).map((model) => model.id);
+
+    const toggle = (provider, model) => {
+        const ids = chosen();
+
+        return offer(
+            provider,
+            model.shown ? ids.filter((id) => id !== model.id) : [...ids, model.id],
+        );
+    };
+
     const needle = query.trim().toLowerCase();
-    // Not a provider of Pi's: the row that adds an OpenAI-compatible endpoint, which becomes one.
+    // Not a provider of HADAL's: the row that adds an OpenAI-compatible endpoint, which becomes one.
     const addRow = owner
         ? [
               {
@@ -389,6 +439,13 @@ export function ProvidersSheet() {
                 Number(b.configured) - Number(a.configured) ||
                 a.name.localeCompare(b.name),
         );
+    const models = open?.models ?? [];
+    const wanted = search.trim().toLowerCase();
+    const found = models.filter(
+        (model) => wanted === "" || `${model.id} ${model.name}`.toLowerCase().includes(wanted),
+    );
+    const listed = found.slice(0, MODELS_AT_ONCE);
+    const shown = models.filter((model) => model.shown).length;
 
     // Signed-out providers wait at the end, and an expired sign-in comes first: that is the one to act on.
     const groups = [
@@ -406,7 +463,7 @@ export function ProvidersSheet() {
         groups[0])?.[0];
     const noteMore = owner ? "" : " · only the owner can change them";
     const note = html`<p class="providers-note">
-        Shared with Pi · <span class="mono">~/.pi/agent/auth.json</span>${noteMore}
+        Shared with HADAL · <span class="mono">~/.pi/agent/auth.json</span>${noteMore}
     </p>`;
 
     // A sign-in opens under its provider's row; one whose row is not shown (a search hides it) opens above the list.
@@ -415,7 +472,9 @@ export function ProvidersSheet() {
         endpointForm !== null &&
         (endpointForm === provider.id ||
             (endpointForm === ADDING && provider.id === "openai-compatible"));
-    const isOpen = (provider) => auth?.providerId === provider.id || formFor(provider);
+    const modelsOpen = (provider) => open?.id === provider.id;
+    const isOpen = (provider) =>
+        auth?.providerId === provider.id || formFor(provider) || modelsOpen(provider);
 
     // A row, and under it, inside the list, what its buttons opened: its sign-in, or the endpoint form.
     const row = (provider) => html`<div class="provider-item" key=${provider.id}>
@@ -424,13 +483,58 @@ export function ProvidersSheet() {
             ${
                 auth?.providerId === provider.id
                     ? html`<${AuthDialog} inline=${true} />`
-                    : formFor(provider) &&
-                      html`<${EndpointForm}
+                    : formFor(provider)
+                      ? html`<${EndpointForm}
                           key=${endpointForm}
                           editing=${custom.list?.find((endpoint) => endpoint.id === endpointForm)}
                           onDone=${endpointSaved}
                           onCancel=${() => setEndpointForm(null)}
                       />`
+                      : modelsOpen(provider) &&
+                        html`<div class="provider-models">
+                        <label class="search">
+                            <${Icon} name="search" size=${16} />
+                            <input
+                                placeholder="Search models"
+                                value=${search}
+                                onInput=${(event) => setSearch(event.currentTarget.value)}
+                            />
+                        </label>
+                        <div class="row">
+                            <span class="muted small">${shown} of ${models.length} shown</span>
+                            <span class="grow"></span>
+                            <button
+                                class="button small ghost"
+                                onClick=${() => offer(provider, null)}
+                            >
+                                All
+                            </button>
+                            <button class="button small ghost" onClick=${() => offer(provider, [])}>
+                                None
+                            </button>
+                        </div>
+                        ${listed.map(
+                            (model) => html`<div class="setting">
+                                <div class="grow">
+                                    <div class="small">${model.name}</div>
+                                    <div class="muted small mono">${model.id}</div>
+                                </div>
+                                <${Switch}
+                                    on=${model.shown}
+                                    label=${`Offer ${model.name} in the model pickers`}
+                                    onChange=${() => toggle(provider, model)}
+                                />
+                            </div>`,
+                        )}
+                        ${
+                            listed.length === 0 &&
+                            html`<p class="muted small">No model matches “${search.trim()}”.</p>`
+                        }
+                        ${
+                            found.length > listed.length &&
+                            html`<p class="muted small">Showing the first ${MODELS_AT_ONCE} of ${found.length}. Search to narrow them.</p>`
+                        }
+                    </div>`
             }
         <//>
     </div>`;
@@ -507,6 +611,16 @@ export function ProvidersSheet() {
                         onClick=${(event) => login(provider, "api_key", event.currentTarget)}
                     >
                         API key
+                    </button>`
+                }
+                ${
+                    provider.configured &&
+                    html`<button
+                        class="button small ghost"
+                        title="Choose which of this provider's models the pickers offer"
+                        onClick=${() => showModels(provider)}
+                    >
+                        Models
                     </button>`
                 }
                 ${

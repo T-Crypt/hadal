@@ -22,7 +22,7 @@ import { fauxAssistantMessage, fauxText, fauxToolCall } from "@earendil-works/pi
 import type { ConversationId } from "@earendil-works/pi-durable";
 import { ChatDoc, ScheduleDoc } from "../src/server/docs.ts";
 
-/** "hold" keeps Pi at work in a tool call until the test removes its flag; anything else is answered at once. */
+/** "hold" keeps HADAL at work in a tool call until the test removes its flag; anything else is answered at once. */
 const route: FauxResponseStep = (request) => {
     const { role, text } = lastText(request as never);
 
@@ -74,13 +74,13 @@ test("a repeat skips its time while its last message waits in the queue, and say
     writeFileSync(flag, "");
 
     try {
-        // Pi is at work: what the schedule sends waits in the queue.
+        // HADAL is at work: what the schedule sends waits in the queue.
         const { submissionId } = await app.commands.submit(id, owner(app), {
             text: "hold",
             requestId: crypto.randomUUID(),
         });
 
-        await until(() => app!.isBusy(id), "Pi to be at work");
+        await until(() => app!.isBusy(id), "HADAL to be at work");
         const repeat = await app.commands.schedule(id, owner(app), {
             when: "every 10m ping",
             zone: "UTC",
@@ -112,11 +112,11 @@ test("a repeat skips its time while its last message waits in the queue, and say
         assert.equal(lines[0]!.name, "Schedules");
         assert.equal((await item())!.skippedAt! > (await item())!.next - 11 * 60_000, true);
 
-        // Pi is free: the waiting message is taken, and the next time sends again.
+        // HADAL is free: the waiting message is taken, and the next time sends again.
         rmSync(flag);
         await (await app.harness.submission(submissionId, context))!.wait(context);
         await until(async () => (await scheduledTexts(id)).length === 1, "the waiting message");
-        await until(() => !app!.isBusy(id), "Pi to answer it");
+        await until(() => !app!.isBusy(id), "HADAL to answer it");
         later(11);
         await until(async () => (await item())?.runs === 2, "the next time to go out");
         await until(async () => (await scheduledTexts(id)).length === 2, "its message");

@@ -648,7 +648,7 @@ const LEGACY_INLINE = "artifact_inline";
 const VIEWER_ONLY =
     "Publish an HTML page, Markdown, or SVG to the artifact viewer. The same id makes a new version. Give exactly one of content, edits, or path (up to 2 MB).";
 
-/** The artifact tool without `inline`, for a session whose panel draws no cards (PiP's). */
+/** The artifact tool without `inline`, for a session whose panel draws no cards (Lantern's). */
 export function withoutInline(tool: ToolRegistration): ToolRegistration {
     const schema = tool.parameters as unknown as {
         properties: Record<string, unknown>;

@@ -1,11 +1,22 @@
-// Slash commands in the message box ("/compact", "/model sonnet", …). They run here in the app and are never sent to Pi.
+// Slash commands in the message box ("/compact", "/model sonnet", …). They run here in the app and are never sent to HADAL.
 import { browserAvailable, openInBrowser, toggleBrowser } from "./browser.js";
 import { filesAvailable, toggleFiles } from "./files-panel.js";
 import { branchAvailable } from "./sheets/branch.js";
 import { memoryAvailable, remember } from "./sheets/memory.js";
+import { subagentsRequest } from "./sheets/subagents.js";
 import { togglePeeks } from "./peeks.js";
 import { askPip, openPip, pipAvailable } from "./pip.js";
-import { actions, collab, navigate, notify, openSheet, scoped, store } from "./store.js";
+import {
+    actions,
+    api,
+    attempt,
+    collab,
+    navigate,
+    notify,
+    openSheet,
+    scoped,
+    store,
+} from "./store.js";
 import {
     BASE_LOOK,
     chooseLook,
@@ -29,7 +40,7 @@ export const schedulesAvailable = () =>
 const goalsAvailable = () =>
     isSession() && store.state.server?.extensions?.includes("pocket-goals") === true;
 
-/** Webhooks need the triggers extension; so does watching a PR, which is for sessions other than PiP. */
+/** Webhooks need the triggers extension; so does watching a PR, which is for sessions other than Lantern. */
 export const triggersOn = () =>
     store.state.server?.extensions?.includes("pocket-triggers") === true;
 export const watchAvailable = () =>
@@ -41,7 +52,7 @@ export async function watchPr(pr) {
 
     notify(
         "info",
-        `Watching PR #${number}: Pi hears when its checks fail, it has conflicts, or reviewers comment, until it is merged.`,
+        `Watching PR #${number}: HADAL hears when its checks fail, it has conflicts, or reviewers comment, until it is merged.`,
     );
 }
 
@@ -49,7 +60,7 @@ export async function watchPr(pr) {
 const TEMPLATES_FOR_MS = 30_000;
 
 /**
- * Fetch Pi's prompt templates for this conversation, unless a fresh list is here. Call when someone types a command. A
+ * Fetch HADAL's prompt templates for this conversation, unless a fresh list is here. Call when someone types a command. A
  * list is for a folder too: the session moved (`/cwd`, a worktree) has another project's templates and skills.
  */
 export function loadTemplates() {
@@ -199,10 +210,10 @@ async function copyLast() {
 
         await copyText(text);
 
-        return notify("info", "Copied Pi’s last reply.");
+        return notify("info", "Copied HADAL’s last reply.");
     }
 
-    notify("info", "Pi has not replied yet.");
+    notify("info", "HADAL has not replied yet.");
 }
 
 function showSession() {
@@ -225,6 +236,88 @@ function showSession() {
     notify("info", parts.join(" · "));
 }
 
+/** Where the context goes: each group's total and its largest rows, measured against the newest answer's prompt. With a baseline taken, the rows a change moved, before and after. */
+export async function showContext(arg) {
+    const id = store.state.view.conversation?.id;
+
+    if (id === undefined) {
+        return;
+    }
+
+    if (arg === "baseline") {
+        const taken = await attempt(() =>
+            api(`c/${id}/context-meter/baseline`, undefined, { method: "POST" }),
+        );
+
+        if (taken !== undefined) {
+            notify(
+                "info",
+                `Context baseline taken: ${formatTokens(taken.tokens)} across ${taken.rows.length} rows`,
+            );
+        }
+
+        return;
+    }
+
+    if (arg === "clear") {
+        const cleared = await attempt(() =>
+            api(`c/${id}/context-meter/baseline`, undefined, { method: "DELETE" }),
+        );
+
+        if (cleared !== undefined) {
+            notify("info", "Context baseline cleared");
+        }
+
+        return;
+    }
+
+    const meter = await attempt(() => api(`c/${id}/context-meter`));
+
+    if (meter === undefined) {
+        return;
+    }
+
+    const lines = ["system", "tools", "history"].flatMap((group) => {
+        const rows = meter.rows
+            .filter((row) => row.group === group)
+            .sort((a, b) => b.tokens - a.tokens);
+        const total = rows.reduce((sum, row) => sum + row.tokens, 0);
+
+        return total === 0
+            ? []
+            : [
+                  `${group} ${formatTokens(total)}: ${rows
+                      .slice(0, 3)
+                      .map((row) => `${row.name} ${formatTokens(row.tokens)}`)
+                      .join(", ")}${rows.length > 3 ? `, +${rows.length - 3} more` : ""}`,
+              ];
+    });
+
+    // The rows that moved since the baseline, biggest moves first: where the change landed.
+    if (meter.baseline !== undefined && Array.isArray(meter.diff)) {
+        const moved = meter.diff.filter((row) => row.delta !== 0).slice(0, 8);
+
+        if (moved.length > 0) {
+            const total = moved.reduce((sum, row) => sum + row.delta, 0);
+
+            lines.push(
+                `vs baseline, ${new Date(meter.baseline.takenAt).toLocaleDateString()}: ${total >= 0 ? "+" : "\u2212"}${formatTokens(Math.abs(total))} across ${moved.length} rows`,
+            );
+
+            for (const row of moved) {
+                lines.push(
+                    `  ${row.name} ${formatTokens(row.baseline)} \u2192 ${formatTokens(row.tokens)} (${row.delta >= 0 ? "+" : "\u2212"}${formatTokens(Math.abs(row.delta))})`,
+                );
+            }
+        }
+    }
+
+    notify(
+        "info",
+        `${meter.measured ? "" : "~"}${formatTokens(meter.tokens)} in context\n${lines.join("\n")}`,
+    );
+}
+
 /**
  * `args` in brackets is optional. `available` hides a command where it does not apply. Keep the names the same as
  * `BUILT_IN_COMMANDS` in `src/server/extension-web.ts`, which keeps them from extensions' commands.
@@ -239,18 +332,34 @@ const COMMANDS = [
     {
         name: "reset",
         args: "[handoff note]",
-        description: "Start a new context: Pi starts fresh, history stays",
+        description: "Start a new context: HADAL starts fresh, history stays",
         run: (arg) => actions.reset(arg || undefined),
     },
     {
         name: "instructions",
         args: "[text]",
-        description: "Set what Pi is told with every message here",
+        description: "Set what HADAL is told with every message here",
         available: isSession,
         run: (arg) =>
             arg === "" ? openSheet({ type: "instructions" }) : actions.setInstructions(arg),
     },
     { name: "model", args: "[name]", description: "Switch the model", run: switchModel },
+    {
+        name: "subagents",
+        args: "[auto|own|local|provider/model…]",
+        description: "Which models this session's subagents may run on",
+        available: isSession,
+        run: async (arg) => {
+            if (arg === "") {
+                openSheet({ type: "subagents" });
+
+                return;
+            }
+
+            await actions.setSubagents(subagentsRequest(arg));
+            notify("info", `Subagents: ${arg.trim()}.`);
+        },
+    },
     { name: "thinking", args: "[level]", description: "Set the thinking level", run: setThinking },
     {
         name: "new",
@@ -280,7 +389,7 @@ const COMMANDS = [
     },
     {
         name: "plan",
-        description: "Plan mode on or off: Pi reads and proposes, and changes nothing",
+        description: "Plan mode on or off: HADAL reads and proposes, and changes nothing",
         available: () => planAvailable() && isSession(),
         run: async () => {
             const on = !store.state.view.plan?.on;
@@ -289,7 +398,7 @@ const COMMANDS = [
             notify(
                 "info",
                 on
-                    ? "Plan mode is on: Pi proposes a plan and changes nothing until you approve it."
+                    ? "Plan mode is on: HADAL proposes a plan and changes nothing until you approve it."
                     : "Plan mode is off.",
             );
         },
@@ -298,7 +407,7 @@ const COMMANDS = [
         name: "schedule",
         args: "<when> <message>",
         description:
-            "Send Pi a message later or on repeat: in 2h …, tomorrow 9:00 …, every weekday 8:00 …",
+            "Send HADAL a message later or on repeat: in 2h …, tomorrow 9:00 …, every weekday 8:00 …",
         available: schedulesAvailable,
         run: async (arg) => {
             if (arg === "") {
@@ -313,7 +422,7 @@ const COMMANDS = [
     {
         name: "remember",
         args: "<lesson>",
-        description: "Keep a lesson for Pi in every session of this project",
+        description: "Keep a lesson for HADAL in every session of this project",
         available: () => memoryAvailable() && store.state.me?.role !== "viewer",
         run: async (arg) => {
             if (arg === "") {
@@ -325,15 +434,15 @@ const COMMANDS = [
             notify(
                 "info",
                 lesson.pending
-                    ? "Remembered. Pi uses it once the owner approves it."
-                    : "Remembered. Pi gets it from its next message.",
+                    ? "Remembered. HADAL uses it once the owner approves it."
+                    : "Remembered. HADAL gets it from its next message.",
             );
         },
     },
     {
         name: "until",
         args: "<command>",
-        description: "Pi keeps going until a check passes, such as npm test (5 checks at most)",
+        description: "HADAL keeps going until a check passes, such as npm test (5 checks at most)",
         available: goalsAvailable,
         run: async (arg) => {
             if (arg === "") {
@@ -341,19 +450,19 @@ const COMMANDS = [
             }
 
             await actions.setGoal(arg);
-            notify("info", `Pi keeps going until ${arg} passes, checked after each answer.`);
+            notify("info", `HADAL keeps going until ${arg} passes, checked after each answer.`);
         },
     },
     {
         name: "watch",
         args: "[PR number or URL]",
         description:
-            "Watch this session's pull request: Pi fixes failed checks and answers reviews until it is merged",
+            "Watch this session's pull request: HADAL fixes failed checks and answers reviews until it is merged",
         available: watchAvailable,
         run: (arg) => watchPr(arg),
     },
     { name: "stop", description: "Stop the current run", run: () => actions.abort() },
-    { name: "copy", description: "Copy Pi’s last reply", run: copyLast },
+    { name: "copy", description: "Copy HADAL’s last reply", run: copyLast },
     {
         name: "find",
         args: "[text]",
@@ -361,6 +470,14 @@ const COMMANDS = [
         run: (arg) => openSheet({ type: "find", query: arg }),
     },
     { name: "session", description: "Show the model, context use, and cost", run: showSession },
+    {
+        name: "context",
+        args: "[baseline | clear]",
+        description:
+            "Show where the context goes: prompt sections, tools, and history; baseline takes a reference point to diff the next view against",
+        run: (arg) => showContext(arg || undefined),
+        available: isSession,
+    },
     {
         name: "export",
         description: "Download this conversation as Markdown",
@@ -380,7 +497,7 @@ const COMMANDS = [
     {
         name: "browser",
         args: "[address]",
-        description: "Open the browser Pi uses, or an address in it, such as localhost:5173",
+        description: "Open the browser HADAL uses, or an address in it, such as localhost:5173",
         available: browserAvailable,
         run: (arg) => (arg === "" ? toggleBrowser() : openInBrowser(arg)),
     },
@@ -406,7 +523,7 @@ const COMMANDS = [
     {
         name: "pip",
         args: "[message]",
-        description: "Open PiP, your assistant over every session, or ask it something",
+        description: "Open Lantern, your assistant over every session, or ask it something",
         available: pipAvailable,
         run: (arg) => (arg === "" ? openPip() : askPip(arg)),
     },
@@ -429,7 +546,7 @@ const COMMANDS = [
     { name: "settings", description: "Open the menu", run: () => openSheet({ type: "menu" }) },
     {
         name: "trust",
-        description: "Whether Pi trusts this project, for its own skills",
+        description: "Whether HADAL trusts this project, for its own skills",
         available: trustAvailable,
         run: () => openSheet({ type: "trust" }),
     },
@@ -527,7 +644,7 @@ const available = () => [
     ...extensionCommands(),
 ];
 
-/** The command a message runs, or null for a message to Pi (such as one starting with a path like /etc/hosts). */
+/** The command a message runs, or null for a message to HADAL (such as one starting with a path like /etc/hosts). */
 export function parseCommand(text) {
     const match = /^\/([a-z][\w-]*)(?:\s+([\s\S]*))?$/i.exec(text.trim());
 
@@ -540,7 +657,7 @@ export function parseCommand(text) {
     return command ? { command, arg: (match[2] ?? "").trim() } : null;
 }
 
-/** The prompt template a message to Pi starts with, or null. The app's own commands come first. */
+/** The prompt template a message to HADAL starts with, or null. The app's own commands come first. */
 export function parseTemplate(text) {
     const match = /^\/(\S+)(?:\s|$)/.exec(text.trim());
 
@@ -551,15 +668,31 @@ export function parseTemplate(text) {
     return templates().find((template) => template.name === match[1]) ?? null;
 }
 
-/** Commands to offer while someone types a command name: "/" lists them all, then Pi's prompt templates and skills. */
-export function suggestCommands(text) {
-    const match = /^\/([\w:-]*)$/.exec(text);
+/**
+ * The slash command being typed at the caret, if any: a "/" at the start or after whitespace, with the word
+ * characters, colons, and hyphens after it. Paths like a/b and words like and/or stay out. Like an @mention
+ * (`mentionAt` in files.js),
+ * it works mid-text: "/review" at the start, or "ask pi to /skill" later in the message.
+ */
+export function slashAt(text, caret = text.length) {
+    const match = /(?:^|[\s([{])\/([\w:-]*)$/.exec(text.slice(0, caret));
 
     if (!match) {
+        return null;
+    }
+
+    return { start: caret - match[1].length - 1, prefix: match[1].toLowerCase() };
+}
+
+/** Commands to offer for the slash fragment at the caret: "/" lists them all, then HADAL's prompt templates and skills. */
+export function suggestCommands(text, caret = text.length) {
+    const slash = slashAt(text, caret);
+
+    if (slash === null) {
         return [];
     }
 
-    const prefix = match[1].toLowerCase();
+    const { prefix } = slash;
     const own = available();
     const commands = [
         ...own,

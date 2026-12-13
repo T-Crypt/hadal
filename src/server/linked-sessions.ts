@@ -110,7 +110,10 @@ export class LinkedSessions implements LinkedSessionsApi {
         const user = requester === undefined ? undefined : app.config.userById(requester);
 
         if (meta === undefined || meta.pip !== undefined || user === undefined) {
-            throw new HttpError(403, "Linked sessions need a session where Pi works for someone.");
+            throw new HttpError(
+                403,
+                "Linked sessions need a session where HADAL works for someone.",
+            );
         }
 
         app.requireSee(user, source);
@@ -899,7 +902,7 @@ export class LinkedSessions implements LinkedSessionsApi {
         if (!this.#family(source, user).some((each) => each.id === target)) {
             throw new HttpError(
                 404,
-                "That session is not linked here, or not shared with the person Pi works for.",
+                "That session is not linked here, or not shared with the person HADAL works for.",
             );
         }
 
@@ -959,7 +962,7 @@ export class LinkedSessions implements LinkedSessionsApi {
     }
 
     /**
-     * Stop the run of the linked session at address `to`. The same checks as `send`: the person Pi works for, and a
+     * Stop the run of the linked session at address `to`. The same checks as `send`: the person HADAL works for, and a
      * session of this team, including the turn and the spend limit there. A repeat with the same `key` stops nothing
      * again, and returns whether it was working then.
      */
@@ -1089,7 +1092,7 @@ export class LinkedSessions implements LinkedSessionsApi {
     }
 
     /**
-     * The linked session at address `to`, as `send` finds it: the person Pi works for, a session of this team, and
+     * The linked session at address `to`, as `send` finds it: the person HADAL works for, a session of this team, and
      * whether this `key` already acted on it.
      */
     async #addressed(source: ConversationId, to: string, key: string) {
@@ -1112,7 +1115,7 @@ export class LinkedSessions implements LinkedSessionsApi {
         if (!this.#family(source, user).some((each) => each.id === target)) {
             throw new HttpError(
                 404,
-                "That session is not linked here, or not shared with the person Pi works for.",
+                "That session is not linked here, or not shared with the person HADAL works for.",
             );
         }
 
@@ -1181,6 +1184,11 @@ export class LinkedSessions implements LinkedSessionsApi {
     ): Promise<void> {
         const app = this.#app;
 
+        // A sealed session's words go only to a session on a local model, and seal it (`folder-lock.ts`).
+        if (!app.mayRead(target, source)) {
+            message = `Session ${String(source)} works in a locked folder, so what it says stays there: only a session on a local model can read it.`;
+        }
+
         user = actor?.current() ?? user;
 
         if (actor !== undefined) {
@@ -1214,7 +1222,7 @@ export class LinkedSessions implements LinkedSessionsApi {
         // The target's own address for the source: it learns no session id.
         const replyTo = await this.#address(target, Number(source), actor);
         // Words before the fence, so a message that starts with / is text, never a command or a prompt template.
-        // The fence is what the transcript shows; the words before it tell Pi how to read it.
+        // The fence is what the transcript shows; the words before it tell HADAL how to read it.
         // Only the session that started the target hears its end of run (`watch`): a message from it needs no reply.
         // One from anyone else (a linked session asking its lead or a sibling) gets an answer only when the target sends
         // one, so it is asked to.

@@ -605,7 +605,7 @@ export function CwdSheet({ mode, fromList = false }) {
                         class="link small fp-pi"
                         onClick=${() => openSheet({ type: "pi-sessions" })}
                     >
-                        Continue a Pi session…
+                        Continue a HADAL session…
                     </button>`
                 }
             </nav>

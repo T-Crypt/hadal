@@ -10,8 +10,9 @@ import {
 } from "@earendil-works/pi-ai";
 import type { ModelRuntime, ScopedModel } from "@earendil-works/pi-coding-agent";
 import type { AgentState, ModelRef } from "@earendil-works/pi-durable";
+import type { ConfigStore } from "./config.ts";
 
-// A record, so a level Pi adds fails the type check until it is here too.
+// A record, so a level HADAL adds fails the type check until it is here too.
 const LEVELS: Record<ModelThinkingLevel, true> = {
     off: true,
     minimal: true,
@@ -76,23 +77,30 @@ function capabilities(model: Model<Api>) {
     };
 }
 
-/** The models people can pick: the ones with a configured sign-in, marked when that sign-in needs renewing. */
+/**
+ * The models people can pick: the ones with a configured sign-in, marked when that sign-in needs renewing; when
+ * `config` is given, only the models the owner offers the pickers in the Providers sheet.
+ */
 export function modelList(
     models: ModelRuntime,
+    config?: Pick<ConfigStore, "showsModel">,
     signInNeeded: SignInNeeded = () => false,
     scopedModels: readonly ScopedModel[] = [],
 ): ModelSummary[] {
     const scoped = new Set(scopedModels.map(({ model }) => `${model.provider}/${model.id}`));
 
-    return models.getAvailableSnapshot().map((model) => ({
-        provider: model.provider,
-        id: model.id,
-        name: model.name,
-        contextWindow: model.contextWindow,
-        ...capabilities(model),
-        ...(scoped.has(`${model.provider}/${model.id}`) ? { scoped: true as const } : {}),
-        ...(signInNeeded(model.provider) ? { signIn: true as const } : {}),
-    }));
+    return models
+        .getAvailableSnapshot()
+        .filter((model) => config === undefined || config.showsModel(model.provider, model.id))
+        .map((model) => ({
+            provider: model.provider,
+            id: model.id,
+            name: model.name,
+            contextWindow: model.contextWindow,
+            ...capabilities(model),
+            ...(scoped.has(`${model.provider}/${model.id}`) ? { scoped: true as const } : {}),
+            ...(signInNeeded(model.provider) ? { signIn: true as const } : {}),
+        }));
 }
 
 /** A signed-in model by `provider/id`, or by id alone; undefined when there is none. */
@@ -142,7 +150,7 @@ export function sameModel(spec: string, ref: ModelRef | undefined): boolean {
 
 /**
  * A signed-in model by `provider/id`, or by id alone, whose sign-in works as far as anyone knows. The error names no
- * other models: offered a list, Pi would pick from it, and models are a person's to choose.
+ * other models: offered a list, HADAL would pick from it, and models are a person's to choose.
  */
 export function resolveModel(
     models: ModelRuntime,

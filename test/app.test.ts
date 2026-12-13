@@ -1,4 +1,4 @@
-// End-to-end tests of the server core with a scripted model: no network, no API keys, no Pi config.
+// End-to-end tests of the server core with a scripted model: no network, no API keys, no HADAL config.
 import {
     type App,
     cleanUp,
@@ -321,7 +321,7 @@ test("each conversation sends its own provider session id, the same on every req
     assert.equal(sent("session id four"), sent("session id one"));
 });
 
-test("a sign-in that needs this installation's id gets Pi's, the same every time", async () => {
+test("a sign-in that needs this installation's id gets HADAL's, the same every time", async () => {
     const calls: unknown[][] = [];
     const login = app.models.login;
 
@@ -351,7 +351,7 @@ test("a sign-in that needs this installation's id gets Pi's, the same every time
                 readFileSync(join(process.env.PI_CODING_AGENT_DIR!, "settings.json"), "utf8"),
             ).deviceId,
             ids[0],
-            "kept in Pi's settings",
+            "kept in HADAL's settings",
         );
     } finally {
         app.models.login = login;
@@ -447,7 +447,7 @@ test("a big pasted image goes to the model at most 2000 pixels a side", async ()
     const user = entries.items.find((entry) => entry.kind === "pi.user")!;
     const image = (await app.transcripts.entryImage(id, user.id as unknown as number, 0))!;
 
-    // Pi 1.5 sends the smaller of PNG and JPEG.
+    // HADAL 1.5 sends the smaller of PNG and JPEG.
     assert.ok(["image/png", "image/jpeg"].includes(image.mimeType));
     assert.equal(heightOf(image.data), 2000, "its height, from the image's header");
 });
@@ -566,6 +566,58 @@ test("long polling delivers the stream's events, resends until acknowledged, and
 
 test("the owner turns extensions off and on, the guard follows its switch, and the choice survives a restart", async () => {
     const module = (file: string) => app.loader.list().find((each) => each.file === file)!;
+
+    assert.deepEqual(
+        app.loader.list().map((each) => each.file),
+        [
+            "prompt.ts",
+            "artifacts.ts",
+            "browser.ts",
+            "diagrams.ts",
+            "subagents.ts",
+            "routers.ts",
+            "agent-teams.ts",
+            "schedules.ts",
+            "background.ts",
+            "goals.ts",
+            "plan.ts",
+            "anthropic-subscription.ts",
+            "guard.ts",
+            "codemode.ts",
+            "memory.ts",
+            "pip.ts",
+            "triggers.ts",
+            "read-economy.ts",
+            "loop-guard.ts",
+            "pruner.ts",
+            "tool-repair.ts",
+            "bash-timeout.ts",
+            "quiet-shell.ts",
+            "read-first.ts",
+            "hosts.ts",
+            "todo.ts",
+            "today.ts",
+            "gallery.ts",
+            "session-tags.ts",
+            "ask.ts",
+            "ask-someone.ts",
+            "updates.ts",
+            "design.ts",
+            "tool-search.ts",
+        ],
+    );
+    assert.equal(module("browser.ts").title, "Browser");
+    assert.equal(module("pip.ts").title, "Lantern");
+    assert.deepEqual(module("browser.ts").extensions[0]?.tools, ["browser"]);
+    assert.equal(module("prompt.ts").required, true);
+    assert.equal(module("codemode.ts").title, "Codemode");
+    assert.match(
+        module("codemode.ts").summary,
+        /^Codemode lets the agent write JavaScript that calls its other tools/,
+    );
+    assert.deepEqual(module("codemode.ts").extensions[0]?.tools, ["codemode"]);
+    assert.match(module("guard.ts").summary, /^Lancet Guard for HADAL's tools\.$/);
+    assert.deepEqual(module("subagents.ts").extensions[0]?.tools, ["subagent"]);
 
     // Lancet Guard is off until the owner turns it on.
     assert.equal(module("guard.ts").enabled, false);
@@ -728,7 +780,7 @@ test("anyone signed in can list extensions; only the owner can change them", asy
     }
 });
 
-test("people chat beside Pi: presence, one post per request, and the chat survives a reopen", async () => {
+test("people chat beside HADAL: presence, one post per request, and the chat survives a reopen", async () => {
     const id = await newSession();
     const guest = app.config.addUser("Alex", "guest");
 
@@ -1372,7 +1424,7 @@ test("a tab switches session on the connection it has: the new one comes, and no
     const before = tab.events.length;
 
     // To the second: `switched` first, then its view, chat, notes, and browser, as a new connection gets them; no hello,
-    // list, or PiP state again.
+    // list, or Lantern state again.
     assert.equal(app.switchTo(owner(), tab.client.connection, second, undefined, 1), true);
     await until(() => views(tab, second).length > 0, "the second session");
     await new Promise((resolve) => setTimeout(resolve, 600));
@@ -1611,7 +1663,7 @@ test("a tab does not get the session list again when it did not change", async (
     }
 });
 
-test("interrupt stops a streaming run and keeps the queue, then Pi answers the new message first", async () => {
+test("interrupt stops a streaming run and keeps the queue, then HADAL answers the new message first", async () => {
     const id = await newSession();
     const started = Date.now();
 
@@ -2160,7 +2212,7 @@ test("a queued message taken back to edit gives its sender its words and files, 
     }
 });
 
-test("a queued message moved to Interrupt goes now, as Pi answers it, and the other queued messages stay", async () => {
+test("a queued message moved to Interrupt goes now, as HADAL answers it, and the other queued messages stay", async () => {
     const id = await newSession();
     const started = Date.now();
 
@@ -2179,7 +2231,7 @@ test("a queued message moved to Interrupt goes now, as Pi answers it, and the ot
         "the answer to the moved message",
     );
     assert.ok(Date.now() - started < 4000, "it did not wait for the long answer");
-    // The steer stayed queued: Pi answers it as well.
+    // The steer stayed queued: HADAL answers it as well.
     await until(
         async () => (await modelTexts(app, id)).some((text) => text.includes("echo: a steer")),
         "the answer to the message that stayed",

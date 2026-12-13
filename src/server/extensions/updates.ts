@@ -1,5 +1,5 @@
 /**
- * Updates of Pi Pocket itself: it looks for a new release every 6 hours, tells the owner, shows its notes, and updates
+ * Updates of HADAL itself: it looks for a new release every 6 hours, tells the owner, shows its notes, and updates
  * the git checkout or the global npm install to it with one tap, then restarts; it can also install new releases by itself while no session is
  * working. Its routes and screens are the owner's alone (`updates.ts` does the work).
  */

@@ -1,5 +1,5 @@
 /**
- * Ask: Pi asks you up to 4 questions on a card in the session, each with 2 to 4 answers to tap or one of your own.
+ * Ask: HADAL asks you up to 4 questions on a card in the session, each with 2 to 4 answers to tap or one of your own.
  */
 import { arr, bool, obj, opt, str } from "@earendil-works/pi-schema";
 import { defineExtension, defineTool, section } from "@earendil-works/pi-durable";
@@ -95,7 +95,7 @@ export default function createAsk(host: PocketHost) {
                         id: `${api.taskId}:${api.callId}`,
                         taskId: api.taskId,
                         callId: api.callId,
-                        title: "Pi asks",
+                        title: "HADAL asks",
                         fields,
                     },
                     context,

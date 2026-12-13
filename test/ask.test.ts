@@ -39,14 +39,14 @@ test("a choice field takes one of its labels, several with multiple, or any text
     assert.ok(check({ multiple: true }, "SQLite\nPostgres") && check({ other: true }, "MySQL"));
 });
 
-test("Pi's questions show on a card, and the answer comes back as one line for each", async () => {
+test("HADAL's questions show on a card, and the answer comes back as one line for each", async () => {
     const id = await newSession(app);
 
     await app.commands.submit(id, owner(app), { text: "please ask me", requestId: "ask-1" });
     await until(() => app.approvals.forConversation(id).length === 1, "the card");
     const [card] = app.approvals.forConversation(id);
 
-    assert.equal(card!.form?.title, "Pi asks");
+    assert.equal(card!.form?.title, "HADAL asks");
     assert.equal(card!.reason, "Which database? · Which parts?");
     await app.answerApproval(card!.id, true, owner(app), { q1: "SQLite", q2: "SQLite\nnew" });
     await until(async () => (await stored(id)).includes("ok: Database"), "the answer");

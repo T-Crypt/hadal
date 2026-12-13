@@ -1,5 +1,5 @@
 /**
- * Updates of Pi Pocket itself (`app.updates`, `host.updates`). It reads the newest release (GitHub's releases of the
+ * Updates of HADAL itself (`app.updates`, `host.updates`). It reads the newest release (GitHub's releases of the
  * repository in `package.json`, or the repository's version tags), downloads its commit into the checkout as a ref of
  * its own, and says what stands in the way of an update: a server without its launcher, a copy that is not a git
  * checkout or that it cannot write, changes that are not committed, commits the release does not have, or a Node.js
@@ -51,7 +51,7 @@ export type Release = {
     /** The notes have a `[!WARNING]` alert: a step that cannot be undone, or one that needs care. */
     warning: boolean;
     /**
-     * GitHub did not answer, so the release came from its tag: it may have notes, and a warning in them, that Pi Pocket
+     * GitHub did not answer, so the release came from its tag: it may have notes, and a warning in them, that HADAL
      * could not read. An update to it is treated as one with a warning: the owner's word first, and no going back.
      */
     unread?: boolean;
@@ -59,7 +59,7 @@ export type Release = {
     node?: string;
 };
 
-/** The release may need care: its notes warn, or Pi Pocket could not read them to know. */
+/** The release may need care: its notes warn, or HADAL could not read them to know. */
 export function needsCare(release: Release): boolean {
     return release.warning || release.unread === true;
 }
@@ -85,7 +85,7 @@ export type UpdateStatus = {
     cautions: string[];
     /** The update installs new packages. */
     packages: boolean;
-    /** Sessions Pi works in now. */
+    /** Sessions HADAL works in now. */
     busy: number;
     /** The step of an update under way. */
     step?: string;
@@ -110,7 +110,7 @@ export interface UpdatesOptions {
      * running server does not load the new version's files; false starts again after an update that failed.
      */
     quiesce?: (paused: boolean) => void;
-    /** How many sessions Pi works in now. */
+    /** How many sessions HADAL works in now. */
     busy: () => number;
     log: (line: string) => void;
     /** The git address releases come from; `package.json`'s repository when not given. */
@@ -130,7 +130,7 @@ const TARGET_REF = "refs/pocket-update/target";
 const MAX_NOTES = 60_000;
 const NPM_TIMEOUT_MS = 20 * 60_000;
 const FETCH_TIMEOUT_MS = 2 * 60_000;
-const DEFAULT_REPOSITORY = "https://github.com/TannerMidd/pi-pocket.git";
+const DEFAULT_REPOSITORY = "https://github.com/T-Crypt/hadal.git";
 
 /** `package.json`'s repository, as a git address. */
 export function repositoryOf(appRoot: string): string {
@@ -218,7 +218,7 @@ async function githubGet(
         {
             headers: {
                 accept: "application/vnd.github+json",
-                "user-agent": "pi-pocket-updates",
+                "user-agent": "hadal-updates",
                 "x-github-api-version": "2022-11-28",
             },
             signal: signal === undefined ? timeout : AbortSignal.any([signal, timeout]),
@@ -355,10 +355,10 @@ export async function npmRelease(
     beta = false,
 ): Promise<Release> {
     const timeout = AbortSignal.timeout(20_000);
-    const response = await fetch("https://registry.npmjs.org/pi-pocket", {
+    const response = await fetch("https://registry.npmjs.org/hadal", {
         headers: {
             accept: "application/vnd.npm.install-v1+json",
-            "user-agent": "pi-pocket-updates",
+            "user-agent": "hadal-updates",
         },
         signal: signal === undefined ? timeout : AbortSignal.any([signal, timeout]),
     });
@@ -674,7 +674,7 @@ export class Updates {
     }
 
     /**
-     * The lock files of two commits name other packages. Pi Pocket's own version is in its lock file too, and changes
+     * The lock files of two commits name other packages. HADAL's own version is in its lock file too, and changes
      * with each release: that alone installs nothing. A lock file that cannot be read counts as different.
      */
     async #packagesDiffer(from: string, to: string): Promise<boolean> {
@@ -791,7 +791,7 @@ export class Updates {
 
             if (!this.#options.supervised) {
                 blockers.push(
-                    "Pi Pocket runs without its launcher, so it cannot restart itself. Start it with `npm start` (or `bin/pi-pocket.js`) to update from the app.",
+                    "HADAL runs without its launcher, so it cannot restart itself. Start it with `npm start` (or `bin/hadal.js`) to update from the app.",
                 );
             }
 
@@ -802,13 +802,13 @@ export class Updates {
 
                 if (!this.#canRollBack(installKind)) {
                     blockers.push(
-                        "This launcher cannot recover npm updates. Quit Pi Pocket and start it again before updating from the app.",
+                        "This launcher cannot recover npm updates. Quit HADAL and start it again before updating from the app.",
                     );
                 }
 
                 if (!(await npmWritable(this.#root))) {
                     blockers.push(
-                        `The server's user cannot write to ${this.#root} and its global node_modules folder. Update it as the user who owns it with \`npm install -g pi-pocket@${dist}\` (a system install may need sudo).`,
+                        `The server's user cannot write to ${this.#root} and its global node_modules folder. Update it as the user who owns it with \`npm install -g hadal@${dist}\` (a system install may need sudo).`,
                     );
                 }
 
@@ -820,10 +820,10 @@ export class Updates {
             } else if (!local.git) {
                 blockers.push(
                     installKind === "npm-local"
-                        ? `This is a local npm install. Update it with \`npm install pi-pocket@${dist}\` in that project, then start it again.`
+                        ? `This is a local npm install. Update it with \`npm install hadal@${dist}\` in that project, then start it again.`
                         : installKind === "npx"
-                          ? `This copy runs with npx. Stop it, then run \`npx pi-pocket@${dist}\`.`
-                          : "This copy of Pi Pocket is not a git checkout. Update it the way you installed it.",
+                          ? `This copy runs with npx. Stop it, then run \`npx hadal@${dist}\`.`
+                          : "This copy of HADAL is not a git checkout. Update it the way you installed it.",
                 );
             } else if (gitVersion !== undefined && !atLeast(gitVersion, MIN_GIT)) {
                 blockers.push(
@@ -889,22 +889,22 @@ export class Updates {
         if (available) {
             if (latest?.beta === true) {
                 cautions.push(
-                    "This is a beta version: it may have bugs that the stable release does not. Turn off Beta updates (Menu → Extensions → Installed → Pi Pocket updates) to get stable releases only; the next stable release still updates a beta.",
+                    "This is a beta version: it may have bugs that the stable release does not. Turn off Beta updates (Menu → Extensions → Installed → HADAL updates) to get stable releases only; the next stable release still updates a beta.",
                 );
             }
 
             if (latest?.warning === true) {
                 cautions.push(
-                    "The release notes have a warning. Read it, and back up the data folder, before you update. If this version does not start, Pi Pocket does not go back by itself.",
+                    "The release notes have a warning. Read it, and back up the data folder, before you update. If this version does not start, HADAL does not go back by itself.",
                 );
             }
 
             if (latest?.unread === true) {
                 cautions.push(
-                    "Pi Pocket could not read this version's release notes, so it cannot tell whether they warn of a step that cannot be undone. Read them on GitHub, and back up the data folder, before you update. If this version does not start, Pi Pocket does not go back by itself.",
+                    "HADAL could not read this version's release notes, so it cannot tell whether they warn of a step that cannot be undone. Read them on GitHub, and back up the data folder, before you update. If this version does not start, HADAL does not go back by itself.",
                 );
             } else if (latest?.notes === undefined) {
-                cautions.push("Pi Pocket found this version's tag, but not its release notes.");
+                cautions.push("HADAL found this version's tag, but not its release notes.");
             }
 
             if (packages) {
@@ -917,13 +917,13 @@ export class Updates {
 
             if (busy > 0) {
                 cautions.push(
-                    `Pi works in ${busy === 1 ? "1 session" : `${busy} sessions`} now. Work continues after the restart, but a tool call that it cuts off comes back as interrupted.`,
+                    `HADAL works in ${busy === 1 ? "1 session" : `${busy} sessions`} now. Work continues after the restart, but a tool call that it cuts off comes back as interrupted.`,
                 );
             }
 
             if (this.#options.supervised && !this.#options.rollback) {
                 cautions.push(
-                    "The launcher started before this updater: if the new version does not start, it does not go back by itself. Quit Pi Pocket and start it again to get that.",
+                    "The launcher started before this updater: if the new version does not start, it does not go back by itself. Quit HADAL and start it again to get that.",
                 );
             }
         } else {
@@ -1033,7 +1033,7 @@ export class Updates {
         try {
             const tagged = await tagRelease(this.repository, this.#root, beta);
 
-            // GitHub failed, rather than said there is no release: notes may exist, with a warning Pi Pocket cannot see.
+            // GitHub failed, rather than said there is no release: notes may exist, with a warning HADAL cannot see.
             if (failed !== undefined && github !== undefined && tagged !== undefined) {
                 return {
                     ...tagged,
@@ -1082,7 +1082,7 @@ export class Updates {
             let problem: string | undefined;
 
             if (pkg.version !== release.version) {
-                problem = `${release.tag} holds version ${String(pkg.version)}, not ${release.version}: Pi Pocket does not install it.`;
+                problem = `${release.tag} holds version ${String(pkg.version)}, not ${release.version}: HADAL does not install it.`;
             } else if (!nodeMeets(pkg.engines?.node, process.versions.node)) {
                 problem = `${release.tag} needs Node.js ${String(pkg.engines?.node)}, and this server runs ${process.versions.node}. Update Node.js first.`;
             } else if (
@@ -1091,7 +1091,7 @@ export class Updates {
                     () => false,
                 ))
             ) {
-                problem = `${release.tag} has no package-lock.json: Pi Pocket does not install it.`;
+                problem = `${release.tag} has no package-lock.json: HADAL does not install it.`;
             }
 
             this.#target = {
@@ -1134,7 +1134,7 @@ export class Updates {
             const target = this.#target;
 
             if (!status.available || latest === undefined) {
-                throw new HttpError(409, "Pi Pocket is up to date.");
+                throw new HttpError(409, "HADAL is up to date.");
             }
 
             if (status.blockers.length > 0) {
@@ -1146,18 +1146,18 @@ export class Updates {
                     409,
                     latest.warning
                         ? "The release notes have a warning: read it, then confirm that you did."
-                        : "Pi Pocket could not read the release notes: read them on GitHub, then confirm that you did.",
+                        : "HADAL could not read the release notes: read them on GitHub, then confirm that you did.",
                 );
             }
 
             if (status.busy > 0 && options.allowBusy !== true) {
-                throw new HttpError(409, "Pi works in a session now: update when it is done.");
+                throw new HttpError(409, "HADAL works in a session now: update when it is done.");
             }
 
             const stillWanted = () =>
                 options.stillWanted?.() ??
                 (this.#options.busy() > 0 && options.allowBusy !== true
-                    ? "Pi started to work in a session: update when it is done."
+                    ? "HADAL started to work in a session: update when it is done."
                     : undefined);
 
             if (status.installKind === "npm-global") {
@@ -1173,7 +1173,7 @@ export class Updates {
             }
 
             this.#options.log(
-                `Updating Pi Pocket from ${this.#options.version} to ${latest.version}${options.by === undefined ? "" : ` (${options.by})`}.`,
+                `Updating HADAL from ${this.#options.version} to ${latest.version}${options.by === undefined ? "" : ` (${options.by})`}.`,
             );
 
             if (status.packages) {
@@ -1190,7 +1190,7 @@ export class Updates {
                             fromVersion: this.#options.version,
                             toVersion: latest.version,
                         },
-                        `The update to ${latest.version} did not install its packages, so Pi Pocket stays at ${this.#options.version}: ${describe(error)}`,
+                        `The update to ${latest.version} did not install its packages, so HADAL stays at ${this.#options.version}: ${describe(error)}`,
                         this.#now,
                     );
 
@@ -1289,7 +1289,7 @@ export class Updates {
 
                     throw new HttpError(
                         500,
-                        `The update to ${latest.version} stopped part way (${describe(error)}). Restart the server (menu → Restart server): Pi Pocket then puts the version before back.`,
+                        `The update to ${latest.version} stopped part way (${describe(error)}). Restart the server (menu → Restart server): HADAL then puts the version before back.`,
                     );
                 }
 
@@ -1349,7 +1349,7 @@ export class Updates {
         };
 
         this.#options.log(
-            `Updating Pi Pocket from ${pending.fromVersion} to ${pending.toVersion}${by === undefined ? "" : ` (${by})`}.`,
+            `Updating HADAL from ${pending.fromVersion} to ${pending.toVersion}${by === undefined ? "" : ` (${by})`}.`,
         );
         // Someone started to work while npm staged the package: nothing failed, so no outcome is noted (as for git),
         // and an install by itself tries this release again once the sessions are quiet.
@@ -1386,7 +1386,7 @@ export class Updates {
                         this.#root,
                         pending,
                         false,
-                        `The update to ${latest.version} failed, so Pi Pocket stays at ${pending.fromVersion}: ${describe(error)}`,
+                        `The update to ${latest.version} failed, so HADAL stays at ${pending.fromVersion}: ${describe(error)}`,
                         this.#now,
                     );
                 }
@@ -1483,7 +1483,7 @@ export class Updates {
                 this.#root,
                 pending,
                 true,
-                `Pi Pocket updated from ${pending.fromVersion} to ${pending.toVersion}.`,
+                `HADAL updated from ${pending.fromVersion} to ${pending.toVersion}.`,
                 this.#now,
             );
             void rm(paths.previous, { recursive: true, force: true }).catch(() => {});
@@ -1497,7 +1497,7 @@ export class Updates {
                 this.#root,
                 pending,
                 false,
-                `The checkout changed during the update to ${pending.toVersion}, so Pi Pocket did not finish it.`,
+                `The checkout changed during the update to ${pending.toVersion}, so HADAL did not finish it.`,
                 this.#now,
             );
         }

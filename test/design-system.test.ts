@@ -32,7 +32,7 @@ after(async () => {
 
 /** A fresh session folder for the test, with the design system's folder, gone when the file ends. */
 function folder(): string {
-    const dir = mkdtempSync(join(tmpdir(), "pi-pocket-design-system-"));
+    const dir = mkdtempSync(join(tmpdir(), "hadal-design-system-"));
 
     folders.add(dir);
     mkdirSync(join(dir, SYSTEM_FILE, ".."), { recursive: true });

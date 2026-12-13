@@ -4,6 +4,7 @@
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import { useBack } from "./back.js";
+import { MARK } from "./brand.js";
 import { jumpToEntry } from "./chat.js";
 import { fingerprint, firstLine, hunkRows, markRanges, parseDiff } from "./diff-parse.js";
 import { highlight, highlightLines, langOf } from "./highlight.js";
@@ -785,10 +786,10 @@ function writeViewed(id, viewed) {
     personStorage.set(`${VIEWED_KEY}.${id}`, JSON.stringify(viewed));
 }
 
-/** How long after the conversation moves on the changes are read again: soon when quiet, less often while Pi works. */
+/** How long after the conversation moves on the changes are read again: soon when quiet, less often while HADAL works. */
 const QUIET_WAIT = 1200;
 const BUSY_WAIT = 4000;
-/** While Pi works, the longest the changes go without being read again. */
+/** While HADAL works, the longest the changes go without being read again. */
 const BUSY_MAX = 8000;
 
 /** What changed, per conversation: the last answer, and the request on its way, shared by everything that shows it. */
@@ -802,7 +803,7 @@ export function reloadChanges(id = store.state.conversationId) {
         return known.pending;
     }
 
-    // The conversation's newest entry when it asked: nothing newer, and Pi quiet, what it said still holds.
+    // The conversation's newest entry when it asked: nothing newer, and HADAL quiet, what it said still holds.
     const entry = id === store.state.conversationId ? store.state.view.order?.at(-1) : undefined;
     // What shows now: an answer the same as it draws nothing again (each draw is the whole app's).
     const shown = JSON.stringify([known.data, known.error]);
@@ -834,8 +835,8 @@ export function reloadChanges(id = store.state.conversationId) {
 
 /**
  * What changed in this conversation's folder, `{ changes, error }`, fetched when first wanted and again a moment after
- * the conversation moves on (Pi's edits show up on their own) while `live`. A tab out of sight waits until it shows
- * again; with nothing new since the last answer and Pi quiet, the answer holds (Refresh asks again).
+ * the conversation moves on (HADAL's edits show up on their own) while `live`. A tab out of sight waits until it shows
+ * again; with nothing new since the last answer and HADAL quiet, the answer holds (Refresh asks again).
  */
 export function useChanges(live = true) {
     const id = store.state.conversationId;
@@ -870,7 +871,7 @@ export function useChanges(live = true) {
         };
 
         const shown = () => !document.hidden && look(true);
-        // While Pi works, entries come quickly: look less often then, but at least every few seconds.
+        // While HADAL works, entries come quickly: look less often then, but at least every few seconds.
         const since = Date.now() - (changesCache.get(id)?.at ?? 0);
         const wait = busy ? Math.max(0, Math.min(BUSY_WAIT, BUSY_MAX - since)) : QUIET_WAIT;
         const timer = setTimeout(() => {
@@ -1090,7 +1091,7 @@ function TreeNode({ node, depth, current, viewed, onPick }) {
         >
             <span class=${`change-kind ${file.kind}`}>${KIND_LETTERS[file.kind]}</span>
             <span class="dr-name">${file.path.split("/").pop()}</span>
-            ${file.byPi && html`<span class="dr-pi" title="Pi edited it">π</span>`}
+            ${file.byPi && html`<span class="dr-pi" title="The agent edited it" dangerouslySetInnerHTML=${{ __html: MARK }} />`}
             <span class="dr-tail">${viewed(file) ? html`<${Icon} name="check" size=${13} />` : html`<${ChangeCounts} added=${file.added ?? 0} removed=${file.removed ?? 0} />`}</span>
         </button>`,
     )}`;
@@ -1248,7 +1249,7 @@ function ReviewFile({
             onViewed=${(on) => onViewed(file.path, on ? (entry?.print ?? "?") : undefined)}
             open=${open && !viewed}
             onToggle=${onToggle}
-            note=${html`${file.byPi && html`<span class="chip dv-chip">Pi</span>`}${stale && html`<span class="chip dv-chip warn" title="It changed after you marked it viewed">changed</span>`}`}
+            note=${html`${file.byPi && html`<span class="chip dv-chip">HADAL</span>`}${stale && html`<span class="chip dv-chip warn" title="It changed after you marked it viewed">changed</span>`}`}
         />
     </div>`;
 }
@@ -1495,7 +1496,7 @@ export function DiffReview({ active = true, autoFocus = false, covering = false 
                                     </span>`)
                           }
                       </span>`
-                    : html`<span class="muted small">Not a git repository: only Pi's edits are listed.</span>`
+                    : html`<span class="muted small">Not a git repository: only HADAL's edits are listed.</span>`
             }
             ${
                 all.length > 0 &&
@@ -1537,10 +1538,10 @@ export function DiffReview({ active = true, autoFocus = false, covering = false 
                         type="button"
                         class=${`chip toggle ${onlyPi ? "on" : ""}`}
                         aria-pressed=${onlyPi ? "true" : "false"}
-                        title="Only the files Pi edited"
+                        title="Only the files the agent edited"
                         onClick=${() => setOnlyPi(!onlyPi)}
                     >
-                        π only
+                        Agent only
                     </button>`
                 }
                 <${WrapToggle} />
@@ -1632,7 +1633,7 @@ export function DiffReview({ active = true, autoFocus = false, covering = false 
         ${
             changes.piOnly.length > 0 &&
             html`<div class="dr-pionly">
-                <div class="group-title">${changes.repo ? "Pi also edited (no uncommitted change)" : "Pi wrote or edited"}</div>
+                <div class="group-title">${changes.repo ? "HADAL also edited (no uncommitted change)" : "HADAL wrote or edited"}</div>
                 ${changes.piOnly.map(
                     (
                         each,

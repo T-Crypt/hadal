@@ -1,3 +1,6 @@
+// Isolate first: this file imports the app's modules directly, and a run from inside HADAL carries its server's
+// environment, where HADAL_BROWSER_ARGS would outrank the PI_POCKET_BROWSER_ARGS a test below sets.
+import "./isolate.ts";
 import assert from "node:assert/strict";
 import { mkdtemp, readFile, rm, symlink } from "node:fs/promises";
 import { createServer, request as httpRequest } from "node:http";

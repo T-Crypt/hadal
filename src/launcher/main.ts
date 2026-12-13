@@ -1,16 +1,17 @@
 /**
- * The Pi Pocket launcher. Pick how your devices reach this server (this device only, the local network, a Cloudflare
+ * The HADAL launcher. Pick how your devices reach this server (this device only, the local network, a Cloudflare
  * quick tunnel, Tailscale, or Tailscale Serve), then it runs the server and the tunnel. The server restarts when the app
  * asks (exit code 75) or after a crash; the tunnel stays up across those restarts, so its address does not change.
  *
- *   pi-pocket [--access local|lan|cloudflare|tailscale|tailscale-serve] [-y] [--port 8787] [--cwd DIR] [--data DIR]
+ *   hadal [--access local|lan|cloudflare|tailscale|tailscale-serve] [-y] [--port 8787] [--cwd DIR] [--data DIR]
  *   [--rotate-token]
  */
 import { type ChildProcess, spawn } from "node:child_process";
 import { once } from "node:events";
 import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { join, sep } from "node:path";
+import { join, resolve, sep } from "node:path";
+import { migrateDataDir, resolveDataDir } from "../server/env.ts";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 import {
@@ -60,7 +61,7 @@ import {
 } from "./term.ts";
 
 const SERVER = fileURLToPath(new URL("../server/main.ts", import.meta.url));
-/** Pi Pocket's checkout, which an update from the app changes (`src/server/updates.ts`). */
+/** HADAL's checkout, which an update from the app changes (`src/server/updates.ts`). */
 const APP_ROOT = fileURLToPath(new URL("../..", import.meta.url));
 /**
  * From an npm install (a node_modules folder), Node strips no types: the server then starts with the hook that does
@@ -69,6 +70,16 @@ const APP_ROOT = fileURLToPath(new URL("../..", import.meta.url));
 const SERVER_FLAGS = APP_ROOT.split(sep).includes("node_modules")
     ? ["--import", new URL("../../bin/strip-types.js", import.meta.url).href]
     : [];
+/**
+ * The server's memory, measured on a copy of a real data folder (608 sessions; `bench/real.ts`, 60 sessions opened):
+ * V8 keeps what it once grew to, so the process sat at about 400 MB after a GC with a live heap of 68 MB. A smaller
+ * young generation and an old space that stops growing early bring it to about 300 MB with sessions opening as fast.
+ * The old space's limit is four times the largest heap measured. One that NODE_OPTIONS sets is left to it: Node lets
+ * the command line win over NODE_OPTIONS, so these would override it.
+ */
+const MEMORY_FLAGS = ["--max-semi-space-size=4", "--max-old-space-size=768"].filter(
+    (flag) => !(process.env.NODE_OPTIONS ?? "").includes(flag.slice(0, flag.indexOf("="))),
+);
 const RESTART_CODE = 75;
 /** How long a server started with an update under way may take to be ready before it counts as not starting. */
 const UPDATE_START_LIMIT_MS = 5 * 60_000;
@@ -76,6 +87,15 @@ const UPDATE_START_LIMIT_MS = 5 * 60_000;
 // ─── Options ────────────────────────────────────────────────────────────
 
 const options = parseArgs(process.argv.slice(2));
+
+// After the options, so --help and a bad argument touch nothing. A folder named with --data is the one asked for.
+// Before anything is made in the data folder, so ~/.hadal does not exist yet when ~/.pi-pocket is moved there.
+const moved = process.argv.includes("--data") ? undefined : migrateDataDir();
+
+if (moved) {
+    options.data = resolve(resolveDataDir());
+    console.log(moved);
+}
 
 mkdirSync(options.data, { recursive: true, mode: 0o700 });
 const settingsFile = join(options.data, "launcher.json");
@@ -155,7 +175,7 @@ try {
     releaseLauncherLock = takeLock(join(options.data, "launcher.lock"));
 } catch (error) {
     fail(
-        `Another Pi Pocket launcher is using ${tilde(options.data)}. ${error instanceof Error ? error.message : String(error)}`,
+        `Another HADAL launcher is using ${tilde(options.data)}. ${error instanceof Error ? error.message : String(error)}`,
     );
 }
 
@@ -298,7 +318,7 @@ async function pickAccess(current: AccessMode | undefined): Promise<AccessMode |
         options.findIndex((each) => each.mode === current),
     );
     const picked = await choose(
-        "How should your devices reach Pi Pocket?",
+        "How should your devices reach HADAL?",
         options.map((each) => each.choice),
         initial,
     );
@@ -325,7 +345,7 @@ async function ensureCloudflared(): Promise<string | undefined> {
     if (!interactive) {
         log(
             yellow(
-                "  cloudflared is not installed. Install it, or run pi-pocket once in a terminal to download it.",
+                "  cloudflared is not installed. Install it, or run hadal once in a terminal to download it.",
             ),
         );
 
@@ -497,7 +517,7 @@ const KEYS_HINT = "q quit · r restart server · a access · o open here · s si
 async function showPanel(withQr: boolean): Promise<void> {
     const width = columns();
     const row = (label: string, value: string) => `  ${dim(label.padEnd(9))}${value}`;
-    const lines = ["", `  ${accent("π")} ${bold("Pi Pocket")}  ${green("● running")}`, ""];
+    const lines = ["", `  ${accent("H")} ${bold("HADAL")}  ${green("● running")}`, ""];
 
     lines.push(row("Access", `${modeLabel()}${modeNote() ? dim(` · ${modeNote()}`) : ""}`));
     lines.push(row("Open", cyan(appUrl())));
@@ -590,12 +610,20 @@ function startServer(first: boolean): void {
     }
 
     // Node 22 calls node:sqlite experimental and says so at every start, right above the panel.
-    const flags = ["--disable-warning=ExperimentalWarning", ...SERVER_FLAGS];
+    const flags = ["--disable-warning=ExperimentalWarning", ...MEMORY_FLAGS, ...SERVER_FLAGS];
     const proc = spawn(process.execPath, [...flags, ...args], {
         stdio: ["ignore", "pipe", "pipe", "ipc"],
-        // PI_POCKET_ROLLBACK: this launcher goes back to the version before an update that does not start.
+        // HADAL_ROLLBACK: this launcher goes back to the version before an update that does not start.
         env: {
+            // glibc gives each thread that allocates an arena of its own and keeps them: two are enough here (about
+            // 30 MB less), unless the environment says otherwise.
+            MALLOC_ARENA_MAX: "2",
             ...process.env,
+            HADAL_SUPERVISED: "1",
+            HADAL_LAUNCHER: "1",
+            HADAL_ROLLBACK: "1",
+            HADAL_NPM_ROLLBACK: "1",
+            // The old names too: a rollback can start a version from before the rename.
             PI_POCKET_SUPERVISED: "1",
             PI_POCKET_LAUNCHER: "1",
             PI_POCKET_ROLLBACK: "1",
@@ -695,7 +723,7 @@ function startServer(first: boolean): void {
         }
 
         if (!state.everReady) {
-            log(red("  Pi Pocket could not start (see above)."));
+            log(red("  HADAL could not start (see above)."));
             void quit(code ?? 1);
 
             return;
@@ -839,9 +867,9 @@ async function stopTunnel(): Promise<void> {
  * Publish the server on the tailnet: true, with the mount up and its address in `state`, or false having said why not.
  * `start()` is both the check (version, a running daemon, certificates) and the mount. Tailscaled fronts this server on
  * 443 with the tailnet's https name and proxies to loopback, so, unlike `tailscale`, nothing here binds the tailnet
- * address, and the mount outlives a server restart because tailscaled owns it. Pi Pocket speaks SSE and long polling and
+ * address, and the mount outlives a server restart because tailscaled owns it. HADAL speaks SSE and long polling and
  * no WebSockets, so serve's HTTP/2 WebSocket gap does not apply. Nothing watches the mount after this: a `tailscale
- * serve off` behind Pi Pocket's back shows up on the next start, not here.
+ * serve off` behind HADAL's back shows up on the next start, not here.
  */
 function prepareServe(): boolean {
     const binary = findTailscale();
@@ -1072,7 +1100,7 @@ async function quit(code: number): Promise<void> {
 
     quitting = true;
     release();
-    log(dim("  Stopping Pi Pocket…"));
+    log(dim("  Stopping HADAL…"));
     await stopTunnel();
     // Before the server goes: the tailnet should never point at a port with nothing behind it.
     stopServe();
@@ -1143,7 +1171,7 @@ async function main(): Promise<void> {
 
     if (interactive && mode === undefined && !options.yes) {
         log("");
-        log(`  ${accent("π")} ${bold("Pi Pocket")}  ${dim(tilde(options.cwd))}`);
+        log(`  ${accent("H")} ${bold("HADAL")}  ${dim(tilde(options.cwd))}`);
         log("");
     }
 
@@ -1219,7 +1247,7 @@ async function main(): Promise<void> {
             }
         }
 
-        log(dim(`  Starting Pi Pocket (${modeLabel()})…`));
+        log(dim(`  Starting HADAL (${modeLabel()})…`));
         startServer(true);
 
         if (mode === "cloudflare" && binary !== undefined) {

@@ -1,5 +1,5 @@
 /**
- * Update state in `.pocket-update/` in a checkout, or `.pi-pocket-update/` beside an npm package: the update under way
+ * Update state in `.pocket-update/` in a checkout, or `.hadal-update/` beside an npm package: the update under way
  * (`pending.json`), how the last one ended (`last.json`), the packages it installs (`staging/`), and the ones it
  * replaced (`previous/`). The server writes them (`updates.ts`); the launcher reads them when a server it started after
  * an update stops before it is ready, and goes back to the version before (`rollBackUpdate`). It imports only Node's
@@ -63,7 +63,7 @@ export function updatePaths(appRoot: string) {
     const npmPackage =
         basename(parent) === "node_modules" ||
         (basename(parent).startsWith("@") && basename(dirname(parent)) === "node_modules");
-    const sibling = join(parent, ".pi-pocket-update");
+    const sibling = join(parent, ".hadal-update");
     // A global root can resolve through a symlink to a folder not named node_modules. The writer
     // marks that exact package root; the launcher needs neither npm nor the live package to find it.
     const markedGlobal = readJson(join(sibling, "npm-global.json"))?.appRoot === appRoot;
@@ -143,7 +143,7 @@ export function readPending(appRoot: string): PendingUpdate | undefined {
 export function writePending(appRoot: string, pending: PendingUpdate): void {
     if (pending.kind === "npm-global") {
         const root = resolve(appRoot);
-        const marker = join(dirname(root), ".pi-pocket-update", "npm-global.json");
+        const marker = join(dirname(root), ".hadal-update", "npm-global.json");
 
         writeJson(marker, { v: 1, appRoot: root });
     }
@@ -282,15 +282,15 @@ export function stagedPackagePath(appRoot: string): string {
     const { staging } = updatePaths(appRoot);
 
     return process.platform === "win32"
-        ? join(staging, "node_modules", "pi-pocket")
-        : join(staging, "lib", "node_modules", "pi-pocket");
+        ? join(staging, "node_modules", "hadal")
+        : join(staging, "lib", "node_modules", "hadal");
 }
 
 /** Read without importing package code: the launcher can use this after a package rename. */
 function packageVersion(root: string): string | undefined {
     const manifest = readJson(join(root, "package.json"));
 
-    return manifest?.name === "pi-pocket" ? text(manifest.version) : undefined;
+    return manifest?.name === "hadal" ? text(manifest.version) : undefined;
 }
 
 function npmPending(appRoot: string): PendingUpdate {
@@ -448,7 +448,7 @@ export function finishNpmPending(
             appRoot,
             pending,
             false,
-            `The npm package changed during the update to ${pending.toVersion}. Pi Pocket started at ${current}, so no package was replaced during recovery.`,
+            `The npm package changed during the update to ${pending.toVersion}. HADAL started at ${current}, so no package was replaced during recovery.`,
             now,
         );
     }
@@ -458,7 +458,7 @@ export function finishNpmPending(
             appRoot,
             pending,
             true,
-            `Pi Pocket updated from ${pending.fromVersion} to ${pending.toVersion}.`,
+            `HADAL updated from ${pending.fromVersion} to ${pending.toVersion}.`,
             now,
         );
     }
@@ -479,7 +479,7 @@ function rollBackNpm(appRoot: string, pending: PendingUpdate, now: number): Upda
             appRoot,
             pending,
             false,
-            `${to} did not start. Its release notes warn of a step that cannot be undone, so Pi Pocket did not go back to ${from} by itself: read the release notes, and the server's log.`,
+            `${to} did not start. Its release notes warn of a step that cannot be undone, so HADAL did not go back to ${from} by itself: read the release notes, and the server's log.`,
             now,
         );
     }
@@ -492,7 +492,7 @@ function rollBackNpm(appRoot: string, pending: PendingUpdate, now: number): Upda
         appRoot,
         pending,
         false,
-        `The update to ${to} did not finish, so Pi Pocket went back to ${from}. The server's log says why.`,
+        `The update to ${to} did not finish, so HADAL went back to ${from}. The server's log says why.`,
         now,
     );
 }
@@ -834,7 +834,7 @@ export function rollBackUpdate(appRoot: string, now = Date.now()): string | unde
             appRoot,
             pending,
             false,
-            `Going back from the update to ${pending.toVersion || pending.tag} failed: ${(error as Error).message}. Fix the checkout by hand (\`git status\` in it), then restart Pi Pocket.`,
+            `Going back from the update to ${pending.toVersion || pending.tag} failed: ${(error as Error).message}. Fix the checkout by hand (\`git status\` in it), then restart HADAL.`,
             now,
         ).message;
     }
@@ -865,7 +865,7 @@ export function finishPartial(
             appRoot,
             pending,
             false,
-            `The update to ${to} did not finish, so Pi Pocket stays at ${from}.${keptNote(appRoot, kept)}`,
+            `The update to ${to} did not finish, so HADAL stays at ${from}.${keptNote(appRoot, kept)}`,
             now,
         );
     } catch (error) {
@@ -873,7 +873,7 @@ export function finishPartial(
             appRoot,
             pending,
             false,
-            `The update to ${to} did not finish, and putting the files of ${from} back failed: ${(error as Error).message}. Fix the checkout by hand (\`git status\` in it, and \`npm ci\`), then restart Pi Pocket. Anything set aside is in ${UPDATE_DIR}/kept/.`,
+            `The update to ${to} did not finish, and putting the files of ${from} back failed: ${(error as Error).message}. Fix the checkout by hand (\`git status\` in it, and \`npm ci\`), then restart HADAL. Anything set aside is in ${UPDATE_DIR}/kept/.`,
             now,
         );
     }
@@ -900,7 +900,7 @@ function rollBack(appRoot: string, pending: PendingUpdate, now: number): string 
             appRoot,
             pending,
             false,
-            `${to} did not start, and the checkout is no longer on ${pending.branch ?? "the commit the update left"}, so Pi Pocket did not go back to ${from} by itself.`,
+            `${to} did not start, and the checkout is no longer on ${pending.branch ?? "the commit the update left"}, so HADAL did not go back to ${from} by itself.`,
             now,
         ).message;
     }
@@ -911,7 +911,7 @@ function rollBack(appRoot: string, pending: PendingUpdate, now: number): string 
                 appRoot,
                 pending,
                 false,
-                `${to} did not start. Its release notes warn of a step that cannot be undone, so Pi Pocket did not go back to ${from} by itself: read the release notes, and the server's log.`,
+                `${to} did not start. Its release notes warn of a step that cannot be undone, so HADAL did not go back to ${from} by itself: read the release notes, and the server's log.`,
                 now,
             ).message;
         }
@@ -944,7 +944,7 @@ function rollBack(appRoot: string, pending: PendingUpdate, now: number): string 
             appRoot,
             pending,
             false,
-            `${to} did not start, so Pi Pocket went back to ${from}. The server's log says why.${keptNote(appRoot, kept)}`,
+            `${to} did not start, so HADAL went back to ${from}. The server's log says why.${keptNote(appRoot, kept)}`,
             now,
         ).message;
     }

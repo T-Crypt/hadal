@@ -96,7 +96,7 @@ export function snapOf(
 
 /**
  * Where the browser keeps its profile. A snap may not write to hidden folders in the home folder, as the data folder
- * usually is (`~/.pi-pocket`): its profile goes in the snap's own folder instead, one per data folder.
+ * usually is (`~/.hadal`): its profile goes in the snap's own folder instead, one per data folder.
  */
 export function profileFolder(executable: string, dataDir: string, snapBin = SNAP_BIN): string {
     const snap = snapOf(executable, snapBin);
@@ -107,11 +107,11 @@ export function profileFolder(executable: string, dataDir: string, snapBin = SNA
 
     const id = createHash("sha256").update(dataDir).digest("hex").slice(0, 12);
 
-    return join(homedir(), "snap", snap.name, "common", "pi-pocket", id);
+    return join(homedir(), "snap", snap.name, "common", "hadal", id);
 }
 
 /**
- * A Chromium-based browser to run: `PI_POCKET_BROWSER` if set, else Chromium, Chrome, Brave, or Edge where they are
+ * A Chromium-based browser to run: `HADAL_BROWSER` (or the older `PI_POCKET_BROWSER`) if set, else Chromium, Chrome, Brave, or Edge where they are
  * usually installed, else a Playwright download. On Linux the real Chromium binary comes before the launcher scripts
  * distributions put on the PATH, which add the desktop's own flags and extensions. A snap comes last (Ubuntu's
  * Chromium is one): it cannot open files outside the home folder, so a browser installed otherwise is the better choice.
@@ -120,7 +120,7 @@ export function findBrowser(
     env: NodeJS.ProcessEnv = process.env,
     options: { snapBin?: string; places?: readonly string[] } = {},
 ): string | undefined {
-    const configured = env.PI_POCKET_BROWSER?.trim();
+    const configured = (env.HADAL_BROWSER ?? env.PI_POCKET_BROWSER)?.trim();
 
     if (configured) {
         return isFile(configured) ? configured : undefined;

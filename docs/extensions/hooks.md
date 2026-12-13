@@ -1,6 +1,6 @@
 # Hooks
 
-A hook runs before or after Pi's tool calls and answers. It can stop a tool call, or send Pi on with another message.
+A hook runs before or after HADAL's tool calls and answers. It can stop a tool call, or send HADAL on with another message.
 
 ## Define a hook
 
@@ -38,19 +38,19 @@ The calls of codemode scripts also go through `beforeTool`.
 
 ## Read a result
 
-`afterTool(call, result, api, context)` gets each result before it is stored, and can return a changed one. Since Pi 1.5 (Pi Pocket 0.28.0), it also gets the error results that Pi Durable writes itself: for a tool that is not there, invalid arguments, a block, an interruption, and an abort. Their `result.diagnostics` say which, with a `code` such as `invalid_arguments` or `blocked`. A hook that reads `call.arguments` or `structuredOutput` checks `result.diagnostics` first. In the calls of codemode scripts, `api.entry` and `api.entries` reject.
+`afterTool(call, result, api, context)` gets each result before it is stored, and can return a changed one. Since HADAL 1.5 (HADAL 0.28.0), it also gets the error results that Pi Durable writes itself: for a tool that is not there, invalid arguments, a block, an interruption, and an abort. Their `result.diagnostics` say which, with a `code` such as `invalid_arguments` or `blocked`. A hook that reads `call.arguments` or `structuredOutput` checks `result.diagnostics` first. In the calls of codemode scripts, `api.entry` and `api.entries` reject.
 
-## Send Pi on
+## Send HADAL on
 
-`onYield(answer, api, context)` runs after Pi's last answer. To send Pi on with another message, return `{ continue: "the message" }`. Done when does this ([goals.ts](../../src/server/extensions/goals.ts)).
+`onYield(answer, api, context)` runs after HADAL's last answer. To send HADAL on with another message, return `{ continue: "the message" }`. Done when does this ([goals.ts](../../src/server/extensions/goals.ts)).
 
 ## Restarts
 
 A hook can run again after a restart. Keep work that must occur one time in `api.memo`. Lancet Guard does this with an approval ([guard.ts](../../src/server/extensions/guard.ts)).
 
-A hook that guards something returns `{ block: … }` to stop a call, with the reason Pi gets. A `beforeTool` hook that throws an error also stops the call (Pi gets `Tool call blocked:` and the error's words), but other hooks that throw do not stop anything: Pi Durable reports the error and goes on. Inside a codemode script, an `afterTool` hook that throws fails that one call of the script.
+A hook that guards something returns `{ block: … }` to stop a call, with the reason HADAL gets. A `beforeTool` hook that throws an error also stops the call (HADAL gets `Tool call blocked:` and the error's words), but other hooks that throw do not stop anything: Pi Durable reports the error and goes on. Inside a codemode script, an `afterTool` hook that throws fails that one call of the script.
 
 ## See also
 
-- [examples/no-force-push.ts](../examples/no-force-push.ts) is the hook above, with a prompt section that tells Pi about it.
+- [examples/no-force-push.ts](../examples/no-force-push.ts) is the hook above, with a prompt section that tells HADAL about it.
 - Do not get around a block of another hook, or of a person: see [Rules that are easy to break](../extensions.md#rules-that-are-easy-to-break).

@@ -196,7 +196,7 @@ test("the module has one tool, with inline in its schema once, and the guide say
 
     assert.match(bridge, /schema, optional, is a string such as "v1"/);
     assert.match(bridge, /focus alone does not count/);
-    // A session whose tool has no inline (PiP's) is not told about it.
+    // A session whose tool has no inline (Lantern's) is not told about it.
     const tool = withoutInline(artifact);
     const without = await render([{ name: "artifact", parameters: tool.parameters }]);
 

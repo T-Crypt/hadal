@@ -1,4 +1,4 @@
-// Appearance → PiP: Floating (the corner, or a phone's sheet) or Board (PiP's conversation in the
+// Appearance → Lantern: Floating (the corner, or a phone's sheet) or Board (Lantern's conversation in the
 // session's place), in an isolated real browser with a scripted model.
 import {
     type App,
@@ -38,9 +38,9 @@ let page: BrowserPage;
 let base = "";
 let pip: ConversationId;
 let background: ConversationId;
-/** The newest request the model got, as JSON: what PiP was told. */
+/** The newest request the model got, as JSON: what Lantern was told. */
 let lastAsked = "";
-/** What the model waits for before it answers: a test keeps Pi working with it. */
+/** What the model waits for before it answers: a test keeps HADAL working with it. */
 let thinking = Promise.resolve();
 const project = join(work, "project-board");
 
@@ -56,29 +56,54 @@ const settle = () =>
         await new Promise((resolve) => setTimeout(resolve, 100));
     `);
 
-/** PiP's own box as a board, in the session's place. */
+/**
+ * Reload, and wait for the new page to have read its head (the import map with it) before anything imports a module:
+ * a module asked for before the import map is read fails to resolve "preact/hooks", and the page keeps that failure
+ * for every later import, which failed every test after it under load (issue #4).
+ */
+/** Wait for the page to have read its head, the import map with it: a navigation slowed by load can return before. */
+const ready = () =>
+    until(
+        () => inPage<boolean>(`document.readyState !== "loading"`).catch(() => false),
+        "the page's head",
+        20_000,
+    );
+
+async function reload() {
+    await page.evaluate(`globalThis.beforeReload = true; location.reload()`);
+    await until(
+        () =>
+            inPage<boolean>(`!globalThis.beforeReload && document.readyState !== "loading"`).catch(
+                () => false,
+            ),
+        "the page after a reload",
+        20_000,
+    );
+}
+
+/** Lantern's own box as a board, in the session's place. */
 const BOARD_BOX = ".pane .pip-composer textarea";
 /** A session's own box. */
 const BOX = ".pane .composer textarea";
-/** PiP as a board: its conversation in the session's place, with its own box (no session box) and a ×, and no panel. */
+/** Lantern as a board: its conversation in the session's place, with its own box (no session box) and a ×, and no panel. */
 const boarded = (what: string) =>
     see(
         `${STORE}.store.state.view.conversation?.id === ${Number(pip)} &&
             ${PIP}.pipBoard() && !${STORE}.store.state.pipOpen &&
-            document.querySelector('.pane .topbar [aria-label="Close PiP"]') !== null &&
+            document.querySelector('.pane .topbar [aria-label="Close Lantern"]') !== null &&
             document.querySelector('${BOARD_BOX}') !== null &&
             document.querySelector('.pane .composer') === null &&
             document.querySelector('.pip-panel:not(.leaving)') === null`,
         what,
     );
-/** PiP floating, over the session it left in place. */
+/** Lantern floating, over the session it left in place. */
 const floating = (what: string) =>
     see(
         `${STORE}.store.state.conversationId === ${Number(background)} &&
             document.querySelector('.pip-panel:not(.leaving)') !== null && !${PIP}.pipBoard()`,
         what,
     );
-/** PiP in neither place. */
+/** Lantern in neither place. */
 const shut = (what: string) =>
     see(`!${PIP}.pipShown() && document.querySelector('.pip-panel') === null`, what);
 /** `id` back in the session's place. */
@@ -159,14 +184,15 @@ async function lost(path: string, words: string) {
     await page.evaluate(`window.lost = false`);
 }
 
-/** A fresh tab on the background session, PiP closed, in `mode`. */
+/** A fresh tab on the background session, Lantern closed, in `mode`. */
 async function fresh(mode: "floating" | "board", viewport: Viewport = VIEWPORTS.desktop) {
     await page.evaluate(`${STORE}.closeSheet(); ${PIP}.closePip();`);
     await place(mode);
     await page.setViewport(viewport);
     await page.navigate(`${base}/s/${background}`);
-    await see(`${STORE}.store.state.streamId && ${PIP}.pipAvailable()`, "connected, PiP on");
-    await shut("PiP closed at the start");
+    await ready();
+    await see(`${STORE}.store.state.streamId && ${PIP}.pipAvailable()`, "connected, Lantern on");
+    await shut("Lantern closed at the start");
     await settle();
 }
 
@@ -182,7 +208,7 @@ before(async () => {
             lastAsked = JSON.stringify((request as { messages: unknown[] }).messages);
 
             return fauxAssistantMessage([
-                fauxText(`PiP heard: ${lastText(request as never).text}`),
+                fauxText(`Lantern heard: ${lastText(request as never).text}`),
             ]);
         }),
     );
@@ -204,6 +230,7 @@ before(async () => {
     });
     page = await browsers.open(1);
     await page.navigate(`${base}/login?token=${encodeURIComponent(app.config.ownerToken)}`);
+    await ready();
     await see(`${STORE}.store.state.me?.role === 'owner'`, "owner signed in");
     assert.equal(await inPage(`(await import('/theme.js')).prefs().pip`), "floating");
 });
@@ -242,17 +269,20 @@ test("Board: the ways in open it, and Back, Alt+A, and its × close it", real, a
         await command.run(arg);
     `);
     await boarded("/pip with a message");
-    await see(`document.querySelector('.pane').textContent.includes('PiP heard:')`, "the answer");
-    await page.click({ selector: '.topbar [aria-label="Close PiP"]' });
+    await see(
+        `document.querySelector('.pane').textContent.includes('Lantern heard:')`,
+        "the answer",
+    );
+    await page.click({ selector: '.topbar [aria-label="Close Lantern"]' });
     await backTo(background, "the session after ×");
 
-    // Text for PiP (`pocket.pip.ask`), then text for the box in the session's place, go into PiP's box there.
+    // Text for Lantern (`pocket.pip.ask`), then text for the box in the session's place, go into Lantern's box there.
     await page.evaluate(`${PIP}.askPipFrom({ module: 'demo' }, 'only for pip', false)`);
     await boarded("pocket.pip.ask");
     await page.evaluate(`${STORE}.insertIntoComposer('and this')`);
     await see(
         `document.querySelector('${BOARD_BOX}').value.includes('only for pip\\n\\nand this')`,
-        "in PiP's box",
+        "in Lantern's box",
     );
     await type(BOARD_BOX, "");
     await page.evaluate(`${PIP}.closePip()`);
@@ -261,6 +291,7 @@ test("Board: the ways in open it, and Back, Alt+A, and its × close it", real, a
 
     // A notification's link, from a fresh tab at home.
     await page.navigate(`${base}/?pip=1`);
+    await ready();
     await boarded("?pip=1");
     await page.evaluate(`${PIP}.closePip()`);
     await see(`location.pathname === '/' && !${PIP}.pipShown()`, "home again");
@@ -271,23 +302,23 @@ test("Board: the session under it stays marked open, and is where it closes to",
 
     await fresh("board");
     await page.evaluate(`${PIP}.openPip()`);
-    await boarded("PiP");
+    await boarded("Lantern");
     await see(`document.querySelector('.sidebar .session-row') !== null`, "the list");
     assert.equal(await markedOpen(), Number(background));
 
-    // Kept on PiP's history entry: through a reload, and back to it from another session.
-    await page.evaluate(`location.reload()`);
-    await boarded("PiP after a reload");
+    // Kept on Lantern's history entry: through a reload, and back to it from another session.
+    await reload();
+    await boarded("Lantern after a reload");
     await see(`document.querySelector('.sidebar .session-row') !== null`, "the list");
     assert.equal(await markedOpen(), Number(background));
     await page.evaluate(`${STORE}.navigate(${Number(other)})`);
     await backTo(other, "another session");
     assert.equal(await markedOpen(), Number(other));
     await page.evaluate(`history.back()`);
-    await boarded("PiP again, by back");
+    await boarded("Lantern again, by back");
     assert.equal(await markedOpen(), Number(background));
 
-    // Running now takes PiP's place.
+    // Running now takes Lantern's place.
     await page.click({ selector: ".rail-running" });
     await see(
         `document.querySelector('.running-board') !== null && !${PIP}.pipShown()`,
@@ -295,34 +326,34 @@ test("Board: the session under it stays marked open, and is where it closes to",
     );
     await settle();
     await page.click({ selector: ".rail-pip" });
-    await boarded("PiP over Running now");
+    await boarded("Lantern over Running now");
     await page.evaluate(`${PIP}.closePip()`);
     await backTo(background, "the session it was first opened over");
 
-    // Its Reply quote waits under PiP's board, whose box has PiP's own: a Reply there is PiP's, also before PiP's id
+    // Its Reply quote waits under Lantern's board, whose box has Lantern's own: a Reply there is Lantern's, also before Lantern's id
     // comes (after a reload).
     const STRIP = "document.querySelector('.pane .quote-strip-text')?.textContent ?? null";
 
     await page.evaluate(`${STORE}.quoteReply('under the board')`);
     await page.evaluate(`${PIP}.openPip()`);
-    await boarded("PiP over a Reply quote");
-    assert.equal(await inPage(STRIP), null, "not over PiP's box");
+    await boarded("Lantern over a Reply quote");
+    assert.equal(await inPage(STRIP), null, "not over Lantern's box");
     await page.evaluate(`${STORE}.store.set({ pip: null }); ${STORE}.quoteReply('on the board')`);
     assert.equal(await inPage(`${STORE}.store.state.pipQuote?.text ?? null`), "on the board");
     await page.evaluate(`${PIP}.closePip()`);
     await see(`${STRIP} === 'under the board'`, "the session's quote again");
 });
 
-test("Phones: × closes past the Files tile, and PiP opens again without it", real, async () => {
+test("Phones: × closes past the Files tile, and Lantern opens again without it", real, async () => {
     const FILES = "(await import('/files-panel.js'))";
 
     await fresh("board", VIEWPORTS.mobile);
-    // The session's own tile, which PiP's closing must not take with it.
+    // The session's own tile, which Lantern's closing must not take with it.
     await page.evaluate(`${FILES}.setFilesOpen(true)`);
     await see(`document.querySelector('.files-tile:not(.leaving)') !== null`, "its Files tile");
     await settle();
     await page.evaluate(`${PIP}.openPip()`);
-    await boarded("PiP on a phone");
+    await boarded("Lantern on a phone");
     await page.evaluate(`${FILES}.setFilesOpen(true)`);
     await see(`document.querySelector('.files-tile:not(.leaving)') !== null`, "the Files tile");
     await settle();
@@ -333,15 +364,19 @@ test("Phones: × closes past the Files tile, and PiP opens again without it", re
     await page.evaluate(`${FILES}.setFilesOpen(false)`);
     await settle();
     await page.evaluate(`${PIP}.openPip()`);
-    await boarded("PiP again");
+    await boarded("Lantern again");
     await settle();
-    assert.equal(await inPage(`${STORE}.store.state.filesOpen`), false, "no panel kept for PiP");
+    assert.equal(
+        await inPage(`${STORE}.store.state.filesOpen`),
+        false,
+        "no panel kept for Lantern",
+    );
     // The one panel an older version kept for the tab: a reload on the board gives it to no one.
     await page.evaluate(`sessionStorage.setItem('pocket.files', '1')`);
 
     for (const when of ["the update's reload", "another reload"]) {
-        await page.evaluate(`location.reload()`);
-        await boarded(`PiP after ${when}`);
+        await reload();
+        await boarded(`Lantern after ${when}`);
         await settle();
         assert.equal(await inPage(`${STORE}.store.state.filesOpen`), false, when);
     }
@@ -351,21 +386,25 @@ test("Phones: × closes past the Files tile, and PiP opens again without it", re
     await page.setViewport(VIEWPORTS.desktop);
 });
 
-test("Phones: the first Ask PiP after a load focuses PiP's box on the board", real, async () => {
-    await fresh("board", VIEWPORTS.mobile);
-    // Its conversation comes a moment after the route, as a slower connection brings it.
-    await page.evaluate(`const real = window.fetch;
+test(
+    "Phones: the first Ask Lantern after a load focuses Lantern's box on the board",
+    real,
+    async () => {
+        await fresh("board", VIEWPORTS.mobile);
+        // Its conversation comes a moment after the route, as a slower connection brings it.
+        await page.evaluate(`const real = window.fetch;
         window.fetch = async (url, init) => String(url).endsWith('/switch')
             ? new Promise((go) => setTimeout(go, 300)).then(() => real(url, init))
             : real(url, init);
         ${PIP}.quotePip('focus me', ${Number(background)})`);
-    await boarded("PiP");
-    await see(`document.activeElement === document.querySelector('${BOARD_BOX}')`, "its box");
-    await page.evaluate(`${PIP}.closePip()`);
-    await page.setViewport(VIEWPORTS.desktop);
-});
+        await boarded("Lantern");
+        await see(`document.activeElement === document.querySelector('${BOARD_BOX}')`, "its box");
+        await page.evaluate(`${PIP}.closePip()`);
+        await page.setViewport(VIEWPORTS.desktop);
+    },
+);
 
-test("Changing the setting moves PiP, never into both places", real, async () => {
+test("Changing the setting moves Lantern, never into both places", real, async () => {
     const choose = async (value: string) => {
         await see(`document.querySelector('.sheet .segmented') !== null`, "Appearance");
         await page.evaluate(`[...document.querySelectorAll('.sheet .segmented button')]
@@ -379,7 +418,7 @@ test("Changing the setting moves PiP, never into both places", real, async () =>
     await page.evaluate(`
         window.pipBoth = 0;
         new MutationObserver(() => {
-            window.pipBoth += document.querySelector('.topbar [aria-label="Close PiP"]') &&
+            window.pipBoth += document.querySelector('.topbar [aria-label="Close Lantern"]') &&
                 document.querySelector('.pip-panel') ? 1 : 0;
         }).observe(document.body, { childList: true, subtree: true });
         ${PIP}.openPip();
@@ -399,7 +438,7 @@ test("Changing the setting moves PiP, never into both places", real, async () =>
     await new Promise((resolve) => setTimeout(resolve, 500));
     await floating("still floating");
 
-    // From Appearance: the sheet that changed it stays, over PiP's board, and over the session back from there.
+    // From Appearance: the sheet that changed it stays, over Lantern's board, and over the session back from there.
     await page.evaluate(`${STORE}.openSheet({ type: 'appearance' })`);
     await choose("Board");
     await see(`${STORE}.store.state.conversationId === ${Number(pip)}`, "Board chosen");
@@ -411,7 +450,7 @@ test("Changing the setting moves PiP, never into both places", real, async () =>
     await floating("Floating chosen");
     assert.equal(await inPage(`${STORE}.store.state.sheet?.type ?? null`), "appearance");
     assert.equal(await inPage(`window.pipBoth`), 0, "never both");
-    // No entry of PiP's board is left for back to open again.
+    // No entry of Lantern's board is left for back to open again.
     await page.evaluate(`${STORE}.closeSheet(); ${PIP}.closePip()`);
     await shut("closed");
     await settle();
@@ -419,63 +458,75 @@ test("Changing the setting moves PiP, never into both places", real, async () =>
     await see(`location.pathname === '/'`, "back past the session");
 });
 
-test("Ask PiP: the passage over the board's box, and PiP told its session", real, async () => {
-    await fresh("board");
-    await page.evaluate(`${PIP}.quotePip('the build is red', ${Number(background)})`);
-    await boarded("PiP");
-    await see(
-        `document.querySelector('.pane .quote-strip-text')?.textContent === 'the build is red'`,
-        "the quote over the board's box",
-    );
-    await type(BOARD_BOX, "why?");
-    await page.click({ selector: ".pane .pip-send" });
-    await see(`${STORE}.store.state.pipQuote === null`, "sent");
-    await until(async () => lastAsked.includes("the build is red"), "PiP asked");
-    assert.ok(lastAsked.includes(`<pocket-context session=\\"${Number(background)}`));
-    await page.evaluate(`${PIP}.closePip()`);
-});
+test(
+    "Ask Lantern: the passage over the board's box, and Lantern told its session",
+    real,
+    async () => {
+        await fresh("board");
+        await page.evaluate(`${PIP}.quotePip('the build is red', ${Number(background)})`);
+        await boarded("Lantern");
+        await see(
+            `document.querySelector('.pane .quote-strip-text')?.textContent === 'the build is red'`,
+            "the quote over the board's box",
+        );
+        await type(BOARD_BOX, "why?");
+        await page.click({ selector: ".pane .pip-send" });
+        await see(`${STORE}.store.state.pipQuote === null`, "sent");
+        await until(async () => lastAsked.includes("the build is red"), "Lantern asked");
+        assert.ok(lastAsked.includes(`<pocket-context session=\\"${Number(background)}`));
+        await page.evaluate(`${PIP}.closePip()`);
+    },
+);
 
-test("PiP's one box: its words, file, quote, and send on its way move with it", real, async () => {
-    const shown = (where: string) =>
-        inPage(`[document.querySelector('${where} .pip-composer textarea').value,
+test(
+    "Lantern's one box: its words, file, quote, and send on its way move with it",
+    real,
+    async () => {
+        const shown = (where: string) =>
+            inPage(`[document.querySelector('${where} .pip-composer textarea').value,
             document.querySelector('${where} .pip-attachment-name')?.textContent ?? null,
             document.querySelector('${where} .quote-strip-text')?.textContent ?? null,
             document.querySelector('${where} .pip-attachment-remove')?.disabled ?? null]`);
 
-    await fresh("floating");
-    await page.evaluate(`${PIP}.quotePip('still red', ${Number(background)})`);
-    await floating("in the corner");
-    await type(".pip-composer textarea", "half a thought");
-    await attach(".pip-file-picker");
-    await see(`!document.querySelector('.pip-send').disabled`, "the file uploaded");
-    await place("board");
-    await boarded("on the board");
-    assert.deepEqual(await shown(".pane"), ["half a thought", "notes.txt", "still red", false]);
-    // Sent on the board, held until PiP is in the corner, beside a Reply quote of the same words: on its way there too.
-    await holdingSends(async () => {
-        await page.click({ selector: ".pane .pip-send" });
-        await see(`window.sends === 1`, "the send on its way");
-        await place("floating");
+        await fresh("floating");
+        await page.evaluate(`${PIP}.quotePip('still red', ${Number(background)})`);
         await floating("in the corner");
-        assert.deepEqual(await shown(".pip-panel"), ["", "notes.txt", null, true], "on its way");
-        await page.press("Enter");
-        await page.evaluate(`${STORE}.quoteReply('still red'); window.release()`);
-    });
-    await until(async () => lastAsked.includes("still red"), "PiP asked");
-    await see(`document.querySelector('.pip-attachment') === null`, "sent with its file");
-    assert.equal(await inPage(`window.sends`), 1, "once");
-    assert.equal(await inPage(`${STORE}.store.state.replyQuote?.text`), "still red", "Reply's");
-    await page.evaluate(`${PIP}.closePip()`);
-});
+        await type(".pip-composer textarea", "half a thought");
+        await attach(".pip-file-picker");
+        await see(`!document.querySelector('.pip-send').disabled`, "the file uploaded");
+        await place("board");
+        await boarded("on the board");
+        assert.deepEqual(await shown(".pane"), ["half a thought", "notes.txt", "still red", false]);
+        // Sent on the board, held until Lantern is in the corner, beside a Reply quote of the same words: on its way there too.
+        await holdingSends(async () => {
+            await page.click({ selector: ".pane .pip-send" });
+            await see(`window.sends === 1`, "the send on its way");
+            await place("floating");
+            await floating("in the corner");
+            assert.deepEqual(
+                await shown(".pip-panel"),
+                ["", "notes.txt", null, true],
+                "on its way",
+            );
+            await page.press("Enter");
+            await page.evaluate(`${STORE}.quoteReply('still red'); window.release()`);
+        });
+        await until(async () => lastAsked.includes("still red"), "Lantern asked");
+        await see(`document.querySelector('.pip-attachment') === null`, "sent with its file");
+        assert.equal(await inPage(`window.sends`), 1, "once");
+        assert.equal(await inPage(`${STORE}.store.state.replyQuote?.text`), "still red", "Reply's");
+        await page.evaluate(`${PIP}.closePip()`);
+    },
+);
 
 test(
-    "Ask PiP: a failed send gives the words and quote back, wherever PiP shows",
+    "Ask Lantern: a failed send gives the words and quote back, wherever Lantern shows",
     real,
     async () => {
         await fresh("floating");
         await page.evaluate(`${PIP}.quotePip('try again', ${Number(background)})`);
         await floating("in the corner");
-        // The send waits, and then fails, after PiP moved to the board.
+        // The send waits, and then fails, after Lantern moved to the board.
         await holdingSends(async () => {
             await type(".pip-composer textarea", "again?");
             await page.click({ selector: ".pip-panel .pip-send" });
@@ -498,7 +549,7 @@ test(
 );
 
 test(
-    "Over PiP's box: Pending memories in both places while one waits, and waiting messages",
+    "Over Lantern's box: Pending memories in both places while one waits, and waiting messages",
     real,
     async () => {
         const COUNT = (where: string) =>
@@ -506,22 +557,22 @@ test(
 
         await fresh("board");
         await page.evaluate(`${PIP}.openPip()`);
-        await boarded("PiP");
+        await boarded("Lantern");
         await settle();
         assert.equal(await inPage(`${COUNT(".pane")} ?? null`), null, "none waits: no strip");
 
         const lesson = await app.memory.add(
             background,
             project,
-            { userId: owner(app).id, byPi: true, name: "Pi" },
+            { userId: owner(app).id, byPi: true, name: "HADAL" },
             { text: "Run the board tests alone.", scope: "everywhere" },
         );
 
         await see(
             `${COUNT(".pane .pip-composer-wrap")} === '1 pending'`,
-            "over PiP's box on the board",
+            "over Lantern's box on the board",
         );
-        // Over it too: your message that waits while PiP works, as in the panel.
+        // Over it too: your message that waits while Lantern works, as in the panel.
         await page.evaluate(`${STORE}.store.set((state) => ({ view: { ...state.view, inbox: [
         { id: 9001, mode: 'steer', by: '${owner(app).id}', text: 'also this' }] } }))`);
         await see(
@@ -536,14 +587,14 @@ test(
     },
 );
 
-test("PiP turned off in Extensions closes the board", real, async () => {
+test("Lantern turned off in Extensions closes the board", real, async () => {
     await fresh("board");
     await page.evaluate(`${PIP}.openPip()`);
-    await boarded("PiP");
+    await boarded("Lantern");
     await page.evaluate(`${STORE}.api('extensions/pip.ts', { enabled: false })`);
     await backTo(background, "the session again");
     await page.evaluate(`${STORE}.api('extensions/pip.ts', { enabled: true })`);
-    await see(`${PIP}.pipAvailable()`, "PiP on again");
+    await see(`${PIP}.pipAvailable()`, "Lantern on again");
 });
 
 test("A session's send on its way, its box shown again: once, or all back", real, async () => {
@@ -559,7 +610,7 @@ test("A session's send on its way, its box shown again: once, or all back", real
     // Away and back while it goes, and Enter again there.
     const awayAndBack = async () => {
         await page.press("Alt+a");
-        await boarded("PiP's board over the session");
+        await boarded("Lantern's board over the session");
         await page.press("Alt+a");
         await backTo(background, "the session again");
         await page.press("Enter");
@@ -664,7 +715,7 @@ test("A queued message's Edit during a send: kept through a reload or a move", r
         await see(`window.reached`, "on the server, its answer lost");
         await edit(true);
         await see(`Object.keys(localStorage).some((key) => key.includes(':takenBack.'))`, "kept");
-        await page.evaluate(`location.reload()`);
+        await reload();
         await see(`${STORE}.store.state.streamId`, "loaded again");
         await back("hello", "only the words of the send");
         await page.press("Enter");
@@ -682,7 +733,7 @@ test("A queued message's Edit during a send: kept through a reload or a move", r
             await see(`window.sends === 1`, "on its way");
             await edit(true);
             await page.press("Alt+a");
-            await boarded("PiP's board over the session");
+            await boarded("Lantern's board over the session");
             await page.press("Alt+a");
             await backTo(background, "the session again");
             await page.evaluate(`window.release()`);
@@ -715,7 +766,7 @@ test("A queued message's Edit during a send: kept through a reload or a move", r
         answer();
     }
 
-    await see(`!${STORE}.store.state.view.live.busy`, "Pi done");
+    await see(`!${STORE}.store.state.view.live.busy`, "HADAL done");
 });
 
 test("A `!` command with its answer lost runs once when sent again", real, async () => {
@@ -727,7 +778,7 @@ test("A `!` command with its answer lost runs once when sent again", real, async
     await lost("/shell", echo("x"));
     // Sent again from its box shown again.
     await page.press("Alt+a");
-    await boarded("PiP's board over the session");
+    await boarded("Lantern's board over the session");
     await page.press("Alt+a");
     await backTo(background, "the session again");
     await page.press("Enter");
@@ -776,6 +827,7 @@ test("A message goes once: refused, its answer lost to a reload, sent again", re
         await until(async () => (await sent()) === 1, "the message there");
     } finally {
         await page.navigate(`${base}/s/${background}`);
+        await ready();
     }
 
     await see(`document.querySelector('${BOX}')?.value === 'keep me'`, "the box after a reload");

@@ -160,8 +160,8 @@ function actionItems() {
                     }),
             },
         piSessionsAvailable() && {
-            label: "Continue a Pi session",
-            detail: "from Pi in the terminal",
+            label: "Continue a HADAL session",
+            detail: "from HADAL in the terminal",
             icon: "terminal",
             run: () => openSheet({ type: "pi-sessions" }),
         },
@@ -198,7 +198,7 @@ function actionItems() {
         },
         {
             label: prefs().showThinking ? "Hide thinking" : "Show thinking",
-            detail: "Pi's thoughts above the live line and in the conversation",
+            detail: "HADAL's thoughts above the live line and in the conversation",
             icon: "sparkle",
             keys: "Alt T",
             run: () => setPrefs({ showThinking: !prefs().showThinking }),
@@ -218,14 +218,14 @@ function actionItems() {
         store.state.me?.role === "owner" &&
             store.state.server?.defaultModel !== undefined && {
                 label: "Default model",
-                detail: "owner default first; otherwise project, last picked, then Pi global",
+                detail: "owner default first; otherwise project, last picked, then HADAL global",
                 icon: "sparkle",
                 run: () => openSheet({ type: "model", id: "default", forDefault: true }),
             },
         conversation &&
             browserAvailable() && {
                 label: store.state.browserOpen ? "Close the browser" : "Open the browser",
-                detail: "see and test pages with Pi",
+                detail: "see and test pages with HADAL",
                 icon: "globe",
                 keys: "Alt B",
                 run: toggleBrowser,
@@ -286,8 +286,8 @@ function actionItems() {
             canToggleTurns() && {
                 label: view.turns?.on ? "Turn off take turns" : "Take turns",
                 detail: view.turns?.on
-                    ? "anyone here can send to Pi again"
-                    : "one person drives Pi at a time",
+                    ? "anyone here can send to HADAL again"
+                    : "one person drives HADAL at a time",
                 icon: "users",
                 run: () => attempt(() => actions.turns(view.turns?.on ? "off" : "on")),
             },
@@ -301,7 +301,7 @@ function actionItems() {
             steer &&
             planAvailable() && {
                 label: view.plan?.on ? "Turn plan mode off" : "Turn plan mode on",
-                detail: "Pi proposes, changes nothing",
+                detail: "HADAL proposes, changes nothing",
                 icon: "shield",
                 run: () => attempt(() => actions.setPlan(!view.plan?.on)),
             },
@@ -348,7 +348,7 @@ function actionItems() {
         session &&
             steer &&
             driving && {
-                label: "Instructions for Pi",
+                label: "Instructions for HADAL",
                 detail: view.agent?.instructions ? "on" : "none",
                 keywords: "prompt system",
                 icon: "sparkle",
@@ -366,7 +366,7 @@ function actionItems() {
             steer &&
             driving && {
                 label: "New context",
-                detail: "Pi starts fresh; history stays",
+                detail: "HADAL starts fresh; history stays",
                 keywords: "reset clear",
                 icon: "reload",
                 run: () => openSheet({ type: "reset" }),
@@ -374,7 +374,7 @@ function actionItems() {
         conversation &&
             memoryAvailable() && {
                 label: "Memory",
-                detail: "lessons Pi keeps across sessions",
+                detail: "lessons HADAL keeps across sessions",
                 icon: "sparkle",
                 run: () => openSheet({ type: "memory" }),
             },
@@ -422,7 +422,7 @@ function actionItems() {
                 run: () => setArchived([conversation.id], !conversation.archived),
             },
         pipAvailable() && {
-            label: "Ask PiP",
+            label: "Ask Lantern",
             detail: "your assistant, over any screen",
             icon: "pip",
             keys: "Alt A",
@@ -430,7 +430,7 @@ function actionItems() {
         },
         {
             label: "Running now",
-            detail: "everything Pi is doing",
+            detail: "everything HADAL is doing",
             icon: "pulse",
             run: () => toggleBoard("running"),
         },
@@ -448,7 +448,7 @@ function actionItems() {
         },
         collab() && {
             label: "Notifications",
-            detail: "Pi finished, approvals, chat",
+            detail: "HADAL finished, approvals, chat",
             icon: "pulse",
             run: () => openSheet({ type: "notifications" }),
         },
@@ -465,6 +465,13 @@ function actionItems() {
             detail: "sign in to model providers",
             icon: "key",
             run: () => openSheet({ type: "providers" }),
+        },
+        me?.role === "owner" && {
+            label: "Hosts",
+            detail: "SSH hosts HADAL can work on",
+            keywords: "ssh remote machine server",
+            icon: "terminal",
+            run: () => openSheet({ type: "hosts" }),
         },
         modelRefreshAvailable() && {
             label: "Refresh models",

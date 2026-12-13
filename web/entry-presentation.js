@@ -1,6 +1,6 @@
 /**
  * How this browser shows an input a module presents. The default is one folded line. Nothing here is stored with the
- * entry, and the model still reads the message in full. The choice lives in this browser, under a `pocket.` key: Pi
+ * entry, and the model still reads the message in full. The choice lives in this browser, under a `pocket.` key: HADAL
  * Pocket does not write `x.` keys.
  */
 
@@ -49,7 +49,7 @@ export function presentationDraw(mode, opened = false) {
 }
 
 /**
- * Whether a message can go to Pi again: a user message (`pi.user`). An input a module stored as its own kind cannot,
+ * Whether a message can go to HADAL again: a user message (`pi.user`). An input a module stored as its own kind cannot,
  * even while the module presents it as a message.
  */
 export function resendable(entry) {
@@ -59,7 +59,7 @@ export function resendable(entry) {
     );
 }
 
-/** The message to Pi a reply answers in `view`: the newest one before `entryId` that can be sent again. */
+/** The message to HADAL a reply answers in `view`: the newest one before `entryId` that can be sent again. */
 export function promptBefore(entryId, view) {
     for (let index = view.order.indexOf(entryId) - 1; index >= 0; index--) {
         const entry = view.entries.get(view.order[index]);

@@ -1,15 +1,16 @@
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
-import { homedir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { resolveDataDir } from "./env.ts";
+import type { HostEntry } from "./hosts.ts";
 
 /** The repository root: `web/` and `src/` live here, and `node_modules/` too, except in an npx or local install. */
 export const APP_ROOT = fileURLToPath(new URL("../..", import.meta.url));
 
 /**
- * The node_modules folder with the package `name`, as Node looks for it from `from`: Pi Pocket's own, or one above
- * it, where npm puts Pi Pocket's packages in an npx or local install. Pi Pocket's own when none has it.
+ * The node_modules folder with the package `name`, as Node looks for it from `from`: HADAL's own, or one above
+ * it, where npm puts HADAL's packages in an npx or local install. HADAL's own when none has it.
  */
 export function modulesWith(name: string, from = APP_ROOT): string {
     for (let folder = from; ;) {
@@ -29,12 +30,12 @@ export function modulesWith(name: string, from = APP_ROOT): string {
     }
 }
 
-/** Where Pi Pocket keeps its database, users, uploads, and logs. */
+/** Where HADAL keeps its database, users, uploads, and logs. */
 export function dataDir(): string {
-    return process.env.PI_POCKET_DIR ?? join(homedir(), ".pi-pocket");
+    return resolveDataDir();
 }
 
-/** owner: everything. guest: steers Pi (which can run commands here). viewer: reads, chats, and reacts, never steers. */
+/** owner: everything. guest: steers HADAL (which can run commands here). viewer: reads, chats, and reacts, never steers. */
 export type Role = "owner" | "guest" | "viewer";
 
 export interface User {
@@ -52,7 +53,7 @@ export interface User {
      * cookie works only there, and each tunnel gets a new address, so they are removed once that tunnel is gone.
      */
     tunnel?: string;
-    /** The most Pi may spend for this person, in dollars; never for the owner. */
+    /** The most HADAL may spend for this person, in dollars; never for the owner. */
     budget?: number;
     /** When their profile picture was set (`avatars.ts`); absent means they have none. */
     avatar?: number;
@@ -91,6 +92,11 @@ interface PocketConfig {
     lastModel?: ModelChoice;
     /** The model and thinking level new sessions start with, as the owner chose; absent: the last one picked. */
     defaultModel?: ModelChoice;
+    /**
+     * Which models each provider offers the pickers, by provider id: the ones the owner turned on. A provider that is
+     * absent shows every model it has; an empty list shows none of them.
+     */
+    visibleModels?: Record<string, string[]>;
     /** The theme and colors of browsers that have not chosen their own (`theme.js`), as the owner chose; absent: Pocket. */
     themeDefault?: ThemeDefault;
     /** Extension modules (file names in `src/server/extensions/`) the owner turned off. */
@@ -99,10 +105,10 @@ interface PocketConfig {
     enabledExtensions?: string[];
     /** "others": a guest cannot allow a risky call that their own message led to. Absent: anyone who can steer may. */
     approvals?: ApprovalRule;
-    /** The tokens of context above which PiP compacts itself once idle; 0: only as sessions do. Absent: the default. */
+    /** The tokens of context above which Lantern compacts itself once idle; 0: only as sessions do. Absent: the default. */
     pipCompactAt?: number;
     /**
-     * The models (`provider/modelId`) Pi may start subagents on, as the owner allowed them.
+     * The models (`provider/modelId`) HADAL may start subagents on, as the owner allowed them.
      * Absent or empty: none, and subagents always run on their session's model.
      */
     subagentModels?: string[];
@@ -110,9 +116,11 @@ interface PocketConfig {
     limitWaitHours?: number;
     /**
      * The owner's values for the settings extension modules declare (`web.settings`), by module and setting name. A
-     * setting with no value here has its default. Since 0.22.0; an older Pi Pocket ignores it.
+     * setting with no value here has its default. Since 0.22.0; an older HADAL ignores it.
      */
     extensionSettings?: Record<string, Record<string, string | number | boolean>>;
+    /** Other machines HADAL may work on over SSH (`hosts.ts`), as the owner set them up. Absent: none. */
+    hosts?: HostEntry[];
 }
 
 /** The hours a run waits for a model's limit to clear, until the owner says otherwise. */
@@ -215,6 +223,37 @@ export class ConfigStore {
         this.save();
     }
 
+    /**
+     * What a provider offers the pickers: undefined when it shows every model it has, an empty list when it shows
+     * none of them.
+     */
+    visibleModels(provider: string): readonly string[] | undefined {
+        return this.#config.visibleModels?.[provider];
+    }
+
+    /** Whether the pickers offer a model: every model, unless the owner chose for its provider. */
+    showsModel(provider: string, id: string): boolean {
+        const shown = this.#config.visibleModels?.[provider];
+
+        return shown === undefined || shown.includes(id);
+    }
+
+    /** What a provider offers the pickers from now on: model ids, or null for every model it has. */
+    setVisibleModels(provider: string, models: readonly string[] | null): void {
+        if (models === null) {
+            delete this.#config.visibleModels?.[provider];
+
+            if (Object.keys(this.#config.visibleModels ?? {}).length === 0) {
+                delete this.#config.visibleModels;
+            }
+        } else {
+            this.#config.visibleModels ??= {};
+            this.#config.visibleModels[provider] = [...new Set(models)].sort();
+        }
+
+        this.save();
+    }
+
     /** The owner's values for a module's settings (`web.settings`): a copy, by name. */
     extensionSettings(module: string): Record<string, string | number | boolean> {
         return { ...(this.#config.extensionSettings?.[module] ?? {}) };
@@ -239,7 +278,7 @@ export class ConfigStore {
         this.save();
     }
 
-    /** The owner's choice of when PiP compacts itself (`pip-compact.ts`); undefined: its default. */
+    /** The owner's choice of when Lantern compacts itself (`pip-compact.ts`); undefined: its default. */
     get pipCompactAt(): number | undefined {
         return this.#config.pipCompactAt;
     }
@@ -254,7 +293,7 @@ export class ConfigStore {
         this.save();
     }
 
-    /** The models Pi may start subagents on (`provider/modelId`); empty: none. */
+    /** The models HADAL may start subagents on (`provider/modelId`); empty: none. */
     get subagentModels(): readonly string[] {
         const models = this.#config.subagentModels;
 
@@ -291,6 +330,23 @@ export class ConfigStore {
             delete this.#config.limitWaitHours;
         } else {
             this.#config.limitWaitHours = Math.min(Math.max(hours, 0), 24);
+        }
+
+        this.save();
+    }
+
+    /** The SSH hosts, as stored: `hosts.ts` checked them when the owner saved them. */
+    get hosts(): readonly HostEntry[] {
+        const hosts = this.#config.hosts;
+
+        return Array.isArray(hosts) ? hosts : [];
+    }
+
+    set hosts(hosts: readonly HostEntry[]) {
+        if (hosts.length === 0) {
+            delete this.#config.hosts;
+        } else {
+            this.#config.hosts = hosts.map((each) => ({ ...each }));
         }
 
         this.save();

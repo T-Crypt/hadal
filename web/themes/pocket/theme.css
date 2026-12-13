@@ -9,76 +9,76 @@
 
 :root {
     /* The palette, from Colors (theme.js); a theme reads them, and may set them. */
-    /* --o-bg: #1a1b26; */
-    /* --o-bg-dark: #13141c; */
-    /* --o-bg-darker: #0e0e14; */
-    /* --o-bg-light: #24283b; */
-    /* --o-fg: #a9b1d6; */
-    /* --o-fg-dim: #565f89; */
-    /* --o-fg-light: #b4bee6; */
-    /* --o-fg-bright: #c0caf5; */
-    /* --o-accent: #7aa2f7; */
-    /* --o-selection: #292e42; */
-    /* --o-red: #f7768e; */
-    /* --o-yellow: #e0af68; */
-    /* --o-orange: #eb927b; */
-    /* --o-green: #9ece6a; */
-    /* --o-cyan: #449dab; */
-    /* --o-blue: #7aa2f7; */
-    /* --o-magenta: #ad8ee6; */
+    /* --o-bg: #10181e; */
+    /* --o-bg-dark: #0c1319; */
+    /* --o-bg-darker: #0a1014; */
+    /* --o-bg-light: #18242c; */
+    /* --o-fg: #91a9bc; */
+    /* --o-fg-dim: #5b7284; */
+    /* --o-fg-light: #c7d9ea; */
+    /* --o-fg-bright: #e5f1fc; */
+    /* --o-accent: #65d9ff; */
+    /* --o-selection: #1d3040; */
+    /* --o-red: #ff8a9b; */
+    /* --o-yellow: #f0c674; */
+    /* --o-orange: #f09b5d; */
+    /* --o-green: #72e6c1; */
+    /* --o-cyan: #65d9ff; */
+    /* --o-blue: #7ec8ff; */
+    /* --o-magenta: #7fb2c8; */
 
-    /* Surfaces */
-    /* --desk: var(--o-bg-darker); */
-    /* --bg: var(--o-bg); */
+    /* Surfaces (by depth: the field, the ground, what is raised) */
+    /* --desk: var(--h-depth-0); */
+    /* --bg: var(--h-depth-1); */
     /* --panel: var(--bg); */
-    /* --card: color-mix(in srgb, var(--body) 4%, var(--bg)); */
-    /* --card-2: color-mix(in srgb, var(--body) 8%, var(--bg)); */
-    /* --raised: color-mix(in srgb, var(--body) 12%, var(--bg)); */
-    /* --hover: color-mix(in srgb, var(--body) 7%, transparent); */
-    /* --pressed: color-mix(in srgb, var(--body) 18%, transparent); */
-    /* --scrim: color-mix(in srgb, var(--desk) 55%, transparent); */
-    /* --code-bg: var(--o-bg-dark); */
+    /* --card: var(--h-depth-2); */
+    /* --card-2: color-mix(in oklab, var(--h-ink-1) 6%, var(--h-depth-2)); */
+    /* --raised: color-mix(in oklab, var(--h-ink-1) 12%, var(--h-depth-2)); */
+    /* --hover: color-mix(in oklab, var(--h-ink-1) 7%, transparent); */
+    /* --pressed: color-mix(in oklab, var(--h-ink-1) 16%, transparent); */
+    /* --scrim: color-mix(in srgb, var(--h-depth-0) 70%, transparent); */
+    /* --code-bg: var(--h-depth-0); */
 
     /* Lines */
-    /* --line: color-mix(in srgb, var(--body) 13%, var(--bg)); */
-    /* --line-strong: color-mix(in srgb, var(--body) 26%, var(--bg)); */
-    /* --edge: color-mix(in srgb, var(--body) 25%, transparent); */
-    /* --hair: color-mix(in srgb, var(--body) 10%, transparent); */
-    /* --hair-2: color-mix(in srgb, var(--body) 17%, transparent); */
+    /* --line: var(--h-line); */
+    /* --line-strong: var(--h-line-strong); */
+    /* --edge: color-mix(in oklab, var(--h-ink-1) 18%, transparent); */
+    /* --hair: color-mix(in oklab, var(--h-ink-1) 8%, transparent); */
+    /* --hair-2: color-mix(in oklab, var(--h-ink-1) 15%, transparent); */
 
     /* Text */
-    /* --text: var(--o-fg-bright); */
-    /* --body: var(--o-fg); */
-    /* --muted: color-mix(in oklab, var(--body) 76%, var(--bg)); */
-    /* --faint: color-mix(in oklab, var(--body) 42%, var(--bg)); */
+    /* --text: var(--h-ink-1); */
+    /* --body: var(--h-ink-2); */
+    /* --muted: color-mix(in oklab, var(--h-ink-2) 80%, var(--h-depth-1)); */
+    /* --faint: var(--h-ink-3); */
 
     /* Accent and status */
-    /* --accent: var(--o-accent); */
-    /* --accent-ink: var(--bg); */
+    /* --accent: var(--h-signal); */
+    /* --accent-ink: var(--h-signal-ink); */
     /* --accent-fill: var(--accent); */
     /* --accent-soft: color-mix(in srgb, var(--accent) 14%, transparent); */
     /* --accent-line: color-mix(in srgb, var(--accent) 50%, transparent); */
     /* --accent-2: var(--spark); */
     /* --focus-ring: var(--accent); */
-    /* --spark: var(--o-magenta); */
-    /* --brand: var(--o-orange); */
-    /* --ok: var(--o-green); */
-    /* --ok-soft: color-mix(in srgb, var(--o-green) 14%, transparent); */
-    /* --warn: var(--o-yellow); */
-    /* --warn-soft: color-mix(in srgb, var(--o-yellow) 10%, transparent); */
-    /* --warn-line: color-mix(in srgb, var(--o-yellow) 42%, transparent); */
-    /* --err: var(--o-red); */
-    /* --err-soft: color-mix(in srgb, var(--o-red) 14%, transparent); */
-    /* --err-line: color-mix(in srgb, var(--o-red) 50%, transparent); */
+    /* --spark: var(--h-signal-2); */
+    /* --brand: var(--h-signal); */
+    /* --ok: var(--h-ok); */
+    /* --ok-soft: color-mix(in oklab, var(--h-ok) 14%, transparent); */
+    /* --warn: var(--h-warn); */
+    /* --warn-soft: color-mix(in oklab, var(--h-warn) 10%, transparent); */
+    /* --warn-line: color-mix(in oklab, var(--h-warn) 42%, transparent); */
+    /* --err: var(--h-err); */
+    /* --err-soft: color-mix(in oklab, var(--h-err) 14%, transparent); */
+    /* --err-line: color-mix(in oklab, var(--h-err) 50%, transparent); */
 
     /* Code */
-    /* --hl-kw: var(--o-magenta); */
-    /* --hl-str: var(--o-green); */
-    /* --hl-num: var(--o-orange); */
-    /* --hl-fn: var(--o-blue); */
-    /* --hl-type: var(--o-yellow); */
-    /* --hl-op: var(--o-cyan); */
-    /* --hl-tag: var(--o-red); */
+    /* --hl-kw: var(--h-signal-2); */
+    /* --hl-str: var(--h-ok); */
+    /* --hl-num: var(--h-warn); */
+    /* --hl-fn: var(--h-signal); */
+    /* --hl-type: var(--h-ink-2); */
+    /* --hl-op: color-mix(in oklab, var(--h-signal) 60%, var(--h-ink-2)); */
+    /* --hl-tag: var(--h-err); */
 
     /* Type */
     /* --sans: "Pocket Sans", "Geist", ui-sans-serif, system-ui, sans-serif; */
@@ -86,15 +86,15 @@
     /* --ligatures: none; */
 
     /* Corners */
-    /* --r-mark: 2px; */
+    /* --r-mark: 3px; */
     /* --r-tag: 4px; */
-    /* --r-seg: 5px; */
+    /* --r-seg: 6px; */
     /* --r-row: 6px; */
-    /* --r-control: 7px; */
-    /* --r-card: 8px; */
-    /* --r-window: 10px; */
-    /* --r-sheet: 12px; */
-    /* --r-float: 12px; */
+    /* --r-control: 8px; */
+    /* --r-card: 10px; */
+    /* --r-window: var(--h-r-surface); */
+    /* --r-sheet: var(--h-r-surface); */
+    /* --r-float: var(--h-r-control); */
     /* --r-pill: 999px; */
     /* --radius: var(--r-control); */
 
@@ -119,19 +119,19 @@
     /* --window-ring: 0 0 0 3px var(--accent-soft); */
 
     /* Shadows */
-    /* --sh: rgba(0, 0, 0, 0.5); */
-    /* --shadow: 0 18px 40px -18px var(--sh), 0 2px 6px -2px var(--sh); */
-    /* --pop: 0 24px 60px -16px var(--sh), 0 0 0 1px var(--hair-2); */
+    /* --sh: color-mix(in oklab, var(--h-depth-0) 80%, transparent); */
+    /* --shadow: var(--h-shadow); */
+    /* --pop: var(--h-shadow-float); */
 
     /* Motion */
-    /* --ease-out: cubic-bezier(0.23, 1, 0.32, 1); */
+    /* --ease-out: var(--h-ease-out); */
     /* --ease-in-out: cubic-bezier(0.65, 0.05, 0.36, 1); */
     /* --ease-almost: cubic-bezier(0.5, 0.5, 0.75, 1); */
-    /* --t-in: 410ms; */
+    /* --t-in: 220ms; */
     /* --t-out: 150ms; */
-    /* --t-fade: 175ms; */
-    /* --t-border: 540ms; */
-    /* --t-hover: 140ms; */
+    /* --t-fade: 220ms; */
+    /* --t-border: 220ms; */
+    /* --t-hover: 120ms; */
 }
 
 /* Light colors (a palette with mode = "light") change these. */

@@ -17,7 +17,7 @@ import {
 } from "node:fs";
 import { basename, join } from "node:path";
 import type { SystemProblem } from "./system-types.ts";
-import { LIMITS, boundedText, type RawSystem } from "./tokens-base.ts";
+import { LIMITS, boundedText, legacyNamespace, type RawSystem } from "./tokens-base.ts";
 import { forgetSystem } from "./tokens-cache.ts";
 
 export const DESIGN_DIR = join(".pi", "design");
@@ -44,7 +44,7 @@ function kindOf(path: string, label: string): "file" | "directory" | undefined {
 
     if (info.isSymbolicLink()) {
         throw new Error(
-            `${label} is a symlink. Pi Pocket does not follow links here: replace it with a real file or folder.`,
+            `${label} is a symlink. HADAL does not follow links here: replace it with a real file or folder.`,
         );
     }
 
@@ -182,7 +182,7 @@ export function readFolder(cwd: string): Folder | undefined {
         }
 
         try {
-            return { value: JSON.parse(source) as unknown };
+            return { value: legacyNamespace(JSON.parse(source) as unknown) };
         } catch (error) {
             broken.add(name);
             problems.push({

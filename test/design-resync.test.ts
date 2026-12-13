@@ -19,7 +19,7 @@ const dirs: string[] = [];
 after(() => dirs.forEach((dir) => rmSync(dir, { recursive: true, force: true })));
 
 function project(files: Record<string, string> = {}): string {
-    const dir = mkdtempSync(join(tmpdir(), "pi-pocket-dsresync-"));
+    const dir = mkdtempSync(join(tmpdir(), "hadal-dsresync-"));
 
     dirs.push(dir);
 
@@ -87,7 +87,7 @@ const colors = (body: object) => ({ color: { $type: "color", ...body } });
 function system(tokens: object, modes: Record<string, object> = {}): string {
     return project({
         ".pi/design/tokens.json": JSON.stringify({
-            $extensions: { "com.pi-pocket": { name: "Test", mode: "light" } },
+            $extensions: { "com.hadal": { name: "Test", mode: "light" } },
             ...tokens,
         }),
         ...Object.fromEntries(
@@ -147,7 +147,7 @@ test("apply adds only what is new, keeps what people wrote, and a second apply a
     const specimen = `<script type="application/json" id="pocket-component">{"name":"Button","states":["default"]}</script>
 <style>.btn{padding:var(--space-4)}</style>
 <template data-state="default"><button class="btn">Go</button></template>`;
-    const named = file(dir, "tokens.json").$extensions["com.pi-pocket"].name;
+    const named = file(dir, "tokens.json").$extensions["com.hadal"].name;
 
     await say(
         run(dir, {
@@ -162,16 +162,12 @@ test("apply adds only what is new, keeps what people wrote, and a second apply a
     assert.match(await say(run(dir, { action: "resync", apply: true })), /2 added, 9 kept/);
 
     const tokens = file(dir, "tokens.json");
-    const source = tokens.$extensions["com.pi-pocket"].source;
+    const source = tokens.$extensions["com.hadal"].source;
 
     assert.equal(tokens.color.indigo["500"].$value, "#7c3aed");
-    assert.equal(tokens.color.indigo["500"].$extensions["com.pi-pocket"].tier, "primitive");
+    assert.equal(tokens.color.indigo["500"].$extensions["com.hadal"].tier, "primitive");
     assert.equal(tokens.color.bg.page.$description, "By hand");
-    assert.equal(
-        tokens.$extensions["com.pi-pocket"].name,
-        named,
-        "the source sits beside the name",
-    );
+    assert.equal(tokens.$extensions["com.hadal"].name, named, "the source sits beside the name");
     assert.deepEqual([source.path, source.tokens], [".", 11]);
     assert.match(source.scannedAt, /^\d{4}-\d{2}-\d{2}T/);
     assert.equal(readFileSync(join(dir, ".pi/design/guidelines.md"), "utf8"), "# Voice\n");
@@ -191,7 +187,7 @@ test("apply adds only what is new, keeps what people wrote, and a second apply a
     await say(
         run(dir, { action: "set", changes: [{ token: "color.bg.page", value: "{color.white}" }] }),
     );
-    assert.equal(file(dir, "tokens.json").$extensions["com.pi-pocket"].source.tokens, 11);
+    assert.equal(file(dir, "tokens.json").$extensions["com.hadal"].source.tokens, 11);
 });
 
 test("a value that differs from the code is listed, and a variable it dropped stays: neither is changed", async () => {
@@ -404,7 +400,7 @@ test("a token whose reference is broken is kept, not written over by the scan's 
     // The engine leaves a token out of the system when it fails in a mode; the paths come from the files instead.
     const dir = project({
         ".pi/design/tokens.json": JSON.stringify({
-            $extensions: { "com.pi-pocket": { name: "Broken", mode: "light" } },
+            $extensions: { "com.hadal": { name: "Broken", mode: "light" } },
             ...colors({
                 bg: { page: { $value: "#ffffff" } },
                 accent: { default: { $value: "{color.missing.500}", $description: "By hand" } },
@@ -469,7 +465,7 @@ test("when the default modes differ, a new token takes the code's default node, 
     // A dark-first system with a light and a high-contrast mode, over code that is light first with a dark mode only.
     const dir = system(
         {
-            $extensions: { "com.pi-pocket": { name: "Contrast", mode: "dark" } },
+            $extensions: { "com.hadal": { name: "Contrast", mode: "dark" } },
             ...colors({ bg: { page: { $value: "#0b0d12" } } }),
         },
         {
@@ -483,7 +479,7 @@ test("when the default modes differ, a new token takes the code's default node, 
             brand: {
                 $value: "#ffffff",
                 $description: "Brand ground",
-                $extensions: { "com.pi-pocket": { tailwind: "--color-brand" } },
+                $extensions: { "com.hadal": { tailwind: "--color-brand" } },
             },
         }),
         modes: {
@@ -502,7 +498,7 @@ test("when the default modes differ, a new token takes the code's default node, 
     assert.equal(added.node.$description, "Brand ground");
     const extensions = added.node.$extensions as Record<string, Record<string, unknown>>;
 
-    assert.equal(extensions["com.pi-pocket"]?.tailwind, "--color-brand");
+    assert.equal(extensions["com.hadal"]?.tailwind, "--color-brand");
     // A mode the code lacks gets the code's default value (#ffffff), not the system's dark one.
     assert.deepEqual(added.modes, [
         { mode: "high-contrast", value: "#ffffff", css: "#ffffff" },
@@ -537,6 +533,6 @@ test("an I/O error partway through the write leaves the earlier files written, a
     // tokens.json goes in first, then dist/, which is a file here.
     assert.match(await failure(run(dir, { action: "resync", apply: true })), /dist/);
     assert.ok(file(dir, "tokens.json").color["plum-500"] !== undefined);
-    assert.equal(file(dir, "tokens.json").$extensions["com.pi-pocket"].source.path, ".");
+    assert.equal(file(dir, "tokens.json").$extensions["com.hadal"].source.path, ".");
     assert.equal(readFileSync(join(dir, ".pi/design/dist"), "utf8"), "not a folder");
 });

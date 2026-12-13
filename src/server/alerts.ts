@@ -1,5 +1,5 @@
 /**
- * Push notifications: who hears about what, and when. Pi finished, Pi needs approval, mentions, and chat messages go
+ * Push notifications: who hears about what, and when. HADAL finished, HADAL needs approval, mentions, and chat messages go
  * to the people who take part in a session, unless they are looking at it or turned that kind off.
  * Each goes through Web Push to their subscribed devices, and over the live connection to their
  * embedders (`notifyEmbedders`).
@@ -15,7 +15,7 @@ import { DEFAULT_PREFS, type EmbedderMessage, type PushMessage, type PushPrefs }
 
 const context = BACKGROUND_CONTEXT;
 
-/** How long a run must stay finished before "Pi finished" is pushed: a queued follow-up often starts right away. */
+/** How long a run must stay finished before "HADAL finished" is pushed: a queued follow-up often starts right away. */
 const DONE_DELAY_MS = 3000;
 /**
  * A call is offered for allowing from a notification only when all of it shows there, collapsed: one short line. A
@@ -87,8 +87,8 @@ export class Alerts {
     }
 
     /**
-     * A run started or ended. "Pi finished" goes out once it has stayed finished for a moment. `failure`: the run failed
-     * with this line (`app.ts` `failureText`), also when no answer of Pi's says so, as when its compaction failed.
+     * A run started or ended. "HADAL finished" goes out once it has stayed finished for a moment. `failure`: the run failed
+     * with this line (`app.ts` `failureText`), also when no answer of HADAL's says so, as when its compaction failed.
      */
     runChanged(id: ConversationId, busy: boolean, failure?: string): void {
         clearTimeout(this.#doneTimers.get(id));
@@ -139,14 +139,14 @@ export class Alerts {
         const title = await app.conversationTitle(id);
         const failed = failure !== undefined || last?.stopReason === "error";
         const answer = last?.kind === "assistant" ? last : undefined;
-        // PiP's answers open its panel, over whatever the app shows, rather than a session.
+        // Lantern's answers open its panel, over whatever the app shows, rather than a session.
         const pip = app.sessionMeta(id)?.pip !== undefined;
         const message: PushMessage = {
             title: pip
                 ? title
                 : failed
-                  ? `Pi stopped with an error · ${title}`
-                  : `Pi finished · ${title}`,
+                  ? `HADAL stopped with an error · ${title}`
+                  : `HADAL finished · ${title}`,
             body: snippet(
                 failure ??
                     (failed
@@ -159,7 +159,7 @@ export class Alerts {
         };
 
         for (const userId of await this.participants(id)) {
-            // Their PiP follows this run and tells them what came of it: one notification, not two.
+            // Their Lantern follows this run and tells them what came of it: one notification, not two.
             if (!pip && (await app.pip.reportsOn(id, userId).catch(() => false))) {
                 continue;
             }
@@ -171,7 +171,7 @@ export class Alerts {
 
     /**
      * A run began to wait a long while for its provider's limit to clear: one push to the people in its session, who may
-     * want to come back at the time, or stop it. When the run ends, "Pi finished" goes as always.
+     * want to come back at the time, or stop it. When the run ends, "HADAL finished" goes as always.
      */
     limitWait(conversationId: number, view: WaitView): void {
         const app = this.#app;
@@ -184,11 +184,11 @@ export class Alerts {
 
         void (async () => {
             const title = await app.conversationTitle(root);
-            const who = app.sessionMeta(root)?.pip === undefined ? "" : "PiP: ";
+            const who = app.sessionMeta(root)?.pip === undefined ? "" : "Lantern: ";
             const message: PushMessage = {
                 title: `Waiting for a usage limit · ${who}${title}`,
                 body: snippet(
-                    `${view.reason}. Pi tries again in ${span(view.until - Date.now())} and goes on by itself. Open the session to try now or stop.`,
+                    `${view.reason}. HADAL tries again in ${span(view.until - Date.now())} and goes on by itself. Open the session to try now or stop.`,
                     400,
                 ),
                 url: app.sessionMeta(root)?.pip === undefined ? `/s/${String(root)}` : "/?pip=1",
@@ -245,7 +245,7 @@ export class Alerts {
                                 approval.conversationId,
                                 "approval",
                                 {
-                                    title: `Pi asks you · ${title}`,
+                                    title: `HADAL asks you · ${title}`,
                                     body: snippet(
                                         !approval.form.fields.some((field) => field.choices)
                                             ? approval.form.title
@@ -264,7 +264,7 @@ export class Alerts {
 
                     const may = app.cannotAllow(user, approval) === undefined;
                     const message: PushMessage = {
-                        title: `Pi needs approval · ${title}`,
+                        title: `HADAL needs approval · ${title}`,
                         body: snippet(call, 400),
                         url: `/s/${String(approval.conversationId)}`,
                         tag: `approval-${approval.id}`,
@@ -287,7 +287,7 @@ export class Alerts {
         return this.#app.pushStore === undefined && !this.#app.hasEmbedders();
     }
 
-    /** People who take part in a session: whoever started it, wrote to Pi, or chatted there. */
+    /** People who take part in a session: whoever started it, wrote to HADAL, or chatted there. */
     async participants(id: ConversationId): Promise<Set<string>> {
         const app = this.#app;
         const root = app.rootOf(id);

@@ -209,7 +209,7 @@ export function presentationLine(
     return summary === undefined || summary === "" ? label : `${label}${separator}${summary}`;
 }
 
-/** One PiP line: `▸ Label: summary`, never the message. */
+/** One Lantern line: `▸ Label: summary`, never the message. */
 export function presentationPip(label: string, summary: string | undefined): string {
     return `▸ ${presentationLine(label, summary, ": ")}`;
 }

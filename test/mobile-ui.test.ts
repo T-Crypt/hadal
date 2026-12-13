@@ -569,7 +569,7 @@ test("a long open group draws its newest steps, and shows the rest when asked", 
             `),
         "the session view",
     );
-    // A person's message, then a run of Pi's alone: 30 answers that each call a tool, and a result for each.
+    // A person's message, then a run of HADAL's alone: 30 answers that each call a tool, and a result for each.
     await page.evaluate(`
         const { store } = await import("/store.js");
         const entries = [{ id: 910000, kind: "user", text: "go", images: 0, at: Date.now() }];
@@ -612,7 +612,7 @@ test("Keep activity folded opens and folds groups already on screen", real, asyn
             `),
         "the session view",
     );
-    // The newest turn: a person's message, then one call of Pi's and its result.
+    // The newest turn: a person's message, then one call of HADAL's and its result.
     await page.evaluate(`
         const { store } = await import("/store.js");
         const entries = [
@@ -733,7 +733,7 @@ test("a late earlier-history response stays out of another conversation", real, 
     );
 });
 
-/** PiP closed and forgotten in this tab, so the tests after start without it. */
+/** Lantern closed and forgotten in this tab, so the tests after start without it. */
 async function noPip(): Promise<void> {
     await page.evaluate(`
         (await import("/pip.js")).closePip();
@@ -745,12 +745,12 @@ async function noPip(): Promise<void> {
             (await inPage<boolean>(
                 `return JSON.stringify(document.querySelector(".pip-panel") === null)`,
             )) === true,
-        "PiP's panel, gone",
+        "Lantern's panel, gone",
     );
 }
 
 test(
-    "/pip with words that cannot be sent leaves them in PiP's box, after its draft",
+    "/pip with words that cannot be sent leaves them in Lantern's box, after its draft",
     real,
     async () => {
         await fresh();
@@ -768,7 +768,7 @@ test(
                 (await inPage<string | null>(
                     `return JSON.stringify(document.querySelector(".pip-composer textarea")?.value ?? null)`,
                 )) === "a draft\n\nhello pip",
-            "the words, back in PiP's box after the draft",
+            "the words, back in Lantern's box after the draft",
         );
         await noPip();
     },
@@ -1374,7 +1374,7 @@ test(
             await reach({ path: `/s/${other}` }, "the other session");
             await say(app, session, long(n));
             await say(app, session, long(n + 1));
-            // The list the tab has says it changed, and that Pi is done there.
+            // The list the tab has says it changed, and that HADAL is done there.
             await until(async () => {
                 const now = await listed();
 
@@ -1619,7 +1619,7 @@ test(
         await openWithRows(30);
         await until(async () => (await gap()) < 2, "the bottom, once the rows show");
 
-        // Pi writes: the answer grows with no new entry, update after update.
+        // HADAL writes: the answer grows with no new entry, update after update.
         for (let n = 1; n <= 3; n++) {
             await page.evaluate(`
             const { store } = await import("/store.js");
@@ -1642,6 +1642,53 @@ test(
     `);
         await frames();
         assert.ok((await gap()) < 2, "at the bottom after a row grew by itself");
+
+        // The reader swipes up while the answer still streams: their place wins, and no chase pulls them back to it.
+        await page.evaluate(`
+            const { store } = await import("/store.js");
+            const text = "Streaming. ".repeat(900);
+
+            store.set((state) => ({
+                view: {
+                    ...state.view,
+                    live: {
+                        busy: true,
+                        generation: { attempt: 0, message: { blocks: [{ type: "text", text }] } },
+                    },
+                },
+            }));
+            "written";
+        `);
+        await new Promise((resolve) => setTimeout(resolve, 60));
+
+        const left = await inPage<number>(`
+            const scroller = document.querySelector(".pane > .scroller");
+
+            scroller.scrollTop -= 700;
+
+            return JSON.stringify(Math.round(scroller.scrollTop));
+        `);
+
+        await frames();
+        await frames();
+
+        const kept = await inPage<number>(`
+            const scroller = document.querySelector(".pane > .scroller");
+
+            return JSON.stringify(Math.round(scroller.scrollTop));
+        `);
+
+        assert.ok(
+            Math.abs(kept - left) < 4,
+            "the view stays where the reader put it, chase and all",
+        );
+        assert.ok((await gap()) > 100, "with the answer still below it");
+        assert.ok(
+            await inPage<boolean>(
+                `return JSON.stringify(document.querySelector(".jump") !== null)`,
+            ),
+            "and the button back to the bottom shows",
+        );
     },
 );
 
@@ -1713,7 +1760,7 @@ test("a call's mark keeps its circle while it waits for an approval", real, asyn
     });
 });
 
-test("Pi's question shows its answers as buttons a thumb can tap", real, async () => {
+test("HADAL's question shows its answers as buttons a thumb can tap", real, async () => {
     // The test before fakes a guard that asks about every call.
     await app.setExtensionEnabled(owner(app), "guard.ts", false);
     const id = await newSession(app);

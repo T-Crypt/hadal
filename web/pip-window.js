@@ -1,4 +1,4 @@
-// PiP's remembered floating size. CSS alone clamps it when the viewport shrinks, without losing the preference.
+// Lantern's remembered floating size. CSS alone clamps it when the viewport shrinks, without losing the preference.
 import { useEffect } from "preact/hooks";
 
 export function usePipResize(ref, account) {

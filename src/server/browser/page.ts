@@ -1,5 +1,5 @@
 /**
- * One conversation's page in the built-in browser: its events, screencast frames, console, and navigation, and what Pi
+ * One conversation's page in the built-in browser: its events, screencast frames, console, and navigation, and what HADAL
  * and people do to it.
  */
 import { BrowserError, type Connection, type Json } from "./cdp.ts";
@@ -13,6 +13,7 @@ import {
     SELECT_OPTION_SCRIPT,
     SNAPSHOT_SCRIPT,
 } from "./page-scripts.ts";
+import { bareUrl, sameSite } from "./urls.ts";
 import { clamp, presetOf, type Viewport, type ViewportPreset } from "./viewport.ts";
 
 export type BrowserState = {
@@ -35,11 +36,23 @@ export type BrowserState = {
     problem?: string;
 };
 
-export type LogEntry = { seq: number; at: number; level: string; text: string; source?: string };
+/**
+ * A console line. `net` lines are loads that failed (and CORS refusals); `other` marks those to another site than the
+ * page's, such as trackers a DNS blocker refused. `count` is how many times the same line came in a row.
+ */
+export type LogEntry = {
+    seq: number;
+    at: number;
+    level: string;
+    text: string;
+    source?: string;
+    count?: number;
+    other?: true;
+};
 
 export type Frame = { seq: number; data: Buffer; width: number; height: number };
 
-/** Where Pi points: a ref from the last snapshot, a CSS selector, visible text, or a point. */
+/** Where HADAL points: a ref from the last snapshot, a CSS selector, visible text, or a point. */
 export type Target = { ref?: string; selector?: string; label?: string; x?: number; y?: number };
 
 /** One control of a page's snapshot, as data. A password field's value is `••••` when it holds one, else "". */
@@ -181,7 +194,7 @@ export class BrowserPage {
     #castTimer: NodeJS.Timeout | undefined;
     #historyTimer: NodeJS.Timeout | undefined;
     #saveTimer: NodeJS.Timeout | undefined;
-    /** Last time Pi or a person used this page; idle pages close. */
+    /** Last time HADAL or a person used this page; idle pages close. */
     usedAt = Date.now();
     readonly #popups = new Map<string, NodeJS.Timeout>();
     /** Tabs already sent here or closed, until the browser says they are gone: their later updates change nothing. */
@@ -426,6 +439,24 @@ export class BrowserPage {
                     return;
                 }
 
+                const text = String(entry.text ?? "");
+                const cors =
+                    /^Access to .* at '([^']+)' from origin .* blocked by CORS policy/.exec(text);
+
+                // A load that failed is the network's word, not the page's error: most are trackers a blocker refused.
+                if (entry.source === "network" || cors !== null) {
+                    const url = cors?.[1] ?? String(entry.url ?? "");
+
+                    this.#log(
+                        "net",
+                        text.replace(/^Failed to load resource: /, ""),
+                        url === "" ? undefined : bareUrl(url),
+                        url !== "" && !sameSite(url, this.#url),
+                    );
+
+                    return;
+                }
+
                 const level =
                     entry.level === "warning"
                         ? "warn"
@@ -433,11 +464,7 @@ export class BrowserPage {
                           ? "debug"
                           : String(entry.level ?? "info");
 
-                this.#log(
-                    level,
-                    String(entry.text ?? ""),
-                    entry.url ? String(entry.url) : undefined,
-                );
+                this.#log(level, text, entry.url ? String(entry.url) : undefined);
 
                 return;
             }
@@ -529,23 +556,44 @@ export class BrowserPage {
         void this.#connection.send("Target.closeTarget", { targetId }).catch(() => {});
     }
 
-    #log(level: string, text: string, source?: string): void {
+    #log(level: string, text: string, source?: string, other = false): void {
+        const clipped = text.length > 2000 ? `${text.slice(0, 1999)}…` : text;
+        const last = this.#logs.at(-1);
+        // A page's own failed load is an error for the badge; another site's is not.
+        const counts = level === "error" || (level === "net" && !other);
+
+        if (counts) {
+            this.#errors++;
+        }
+
+        // The same line again (a beacon retried, a log in a loop) counts up on the last one instead of filling the console.
+        if (
+            last !== undefined &&
+            last.level === level &&
+            last.text === clipped &&
+            last.source === (source === "" ? undefined : source)
+        ) {
+            last.count = (last.count ?? 1) + 1;
+            last.at = Date.now();
+            last.seq = ++this.#logSeq;
+            this.#changed();
+
+            return;
+        }
+
         const entry: LogEntry = {
             seq: ++this.#logSeq,
             at: Date.now(),
             level,
-            text: text.length > 2000 ? `${text.slice(0, 1999)}…` : text,
+            text: clipped,
             ...(source === undefined || source === "" ? {} : { source }),
+            ...(other ? { other: true as const } : {}),
         };
 
         this.#logs.push(entry);
 
         if (this.#logs.length > MAX_LOGS) {
             this.#logs.splice(0, this.#logs.length - MAX_LOGS);
-        }
-
-        if (level === "error") {
-            this.#errors++;
         }
 
         this.#changed();
@@ -1006,7 +1054,7 @@ export class BrowserPage {
         this.#save();
     }
 
-    // ─── What Pi does ─────────────────────────────────────────────────────────
+    // ─── What HADAL does ─────────────────────────────────────────────────────────
 
     async #evaluate(expression: string, timeoutMs = 15_000): Promise<Json> {
         return evaluated(
@@ -1130,7 +1178,7 @@ export class BrowserPage {
     }
 
     /**
-     * Put a person's value into a field, replacing what it holds: for values that must not go through Pi, such as a
+     * Put a person's value into a field, replacing what it holds: for values that must not go through HADAL, such as a
      * password. Only into a field (an input, a text area, or an editable element); the value is not in what it returns.
      */
     async fill(target: Target, value: string): Promise<string> {
@@ -1249,8 +1297,9 @@ export class BrowserPage {
     }
 
     /**
-     * A JPEG of the viewport, or of the whole page (up to 8000 CSS pixels tall). The size it reports is in CSS pixels;
-     * the image itself is at most `SHOT_MAX` pixels on its longer side, `scale` image pixels to a CSS pixel (1 unless
+     * A JPEG of the viewport, or of the whole page (up to 8000 CSS pixels tall). The size it reports is the page's
+     * CSS size at capture (the layout width/height, excluding any scrollbar); this changes as the page zooms.
+     * The image itself is at most `SHOT_MAX` pixels on its longer side, `scale` image pixels to a CSS pixel (1 unless
      * that made it smaller).
      */
     async screenshot(
@@ -1305,8 +1354,8 @@ export class BrowserPage {
 
         return {
             data: String(shot.data),
-            width: this.#viewport.width,
-            height: this.#viewport.height,
+            width: Math.round(view.clientWidth),
+            height: Math.round(view.clientHeight),
             scale: fit(view.clientWidth, view.clientHeight),
         };
     }
@@ -1322,7 +1371,7 @@ export class BrowserPage {
                     replMode,
                     awaitPromise: true,
                     userGesture: true,
-                    objectGroup: "pi-pocket",
+                    objectGroup: "hadal",
                     generatePreview: false,
                     timeout: options.timeoutMs ?? 30_000,
                 },
@@ -1369,9 +1418,7 @@ export class BrowserPage {
 
             return String(described.result?.value ?? result.description ?? "");
         } finally {
-            void this.#send("Runtime.releaseObjectGroup", { objectGroup: "pi-pocket" }).catch(
-                () => {},
-            );
+            void this.#send("Runtime.releaseObjectGroup", { objectGroup: "hadal" }).catch(() => {});
         }
     }
 

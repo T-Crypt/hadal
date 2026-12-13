@@ -729,9 +729,9 @@ test("design_preview and design_export take a mode of the system", browser, asyn
     )!;
 
     assert.match(textOf(await call(own, { id: "own", viewports: ["mobile"] })), /", mode dark/);
-    assert.match(plain, /light; system "Pi Pocket", mode light/);
+    assert.match(plain, /light; system "HADAL", mode light/);
     assert.match(plain, /contrast \[data-pid="quiet"\]/);
-    assert.match(high, /dark; system "Pi Pocket", mode high-contrast/, "the mode's own scheme");
+    assert.match(high, /dark; system "HADAL", mode high-contrast/, "the mode's own scheme");
     assert.doesNotMatch(high, /contrast \[data-pid="quiet"\]/);
     const shot = await run("design_preview", {
         id: "modes",

@@ -13,7 +13,7 @@ const dirs: string[] = [];
 after(() => dirs.forEach((dir) => rmSync(dir, { recursive: true, force: true })));
 
 function project(files: Record<string, unknown>): string {
-    const dir = mkdtempSync(join(tmpdir(), "pi-pocket-studio-"));
+    const dir = mkdtempSync(join(tmpdir(), "hadal-studio-"));
 
     dirs.push(dir);
 
@@ -488,7 +488,7 @@ test("a reference that loops or points nowhere drops that token, not the scan; s
     assert.equal(({} as Record<string, unknown>).x, undefined, "nothing reached Object.prototype");
 });
 
-test("a round trip: the Tokens Studio file that Pi Pocket exports reads back as the same system, in every mode", () => {
+test("a round trip: the Tokens Studio file that HADAL exports reads back as the same system, in every mode", () => {
     const flagship = join(import.meta.dirname, "..", "docs", "examples", "design-system", "pocket");
     const original = loadDesignSystem(flagship)!;
     const dir = project({ "tokens.json": original.compiled.studio! });

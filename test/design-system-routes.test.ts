@@ -276,7 +276,7 @@ test("a save that the engine refuses answers in words and changes nothing", asyn
     assert.ok(Array.isArray(refused.data.problems));
     assert.equal((await read()).system.revision, before.system.revision);
 
-    // The words are for a person: the engine's own are written for Pi ("call again").
+    // The words are for a person: the engine's own are written for HADAL ("call again").
     assert.doesNotMatch(refused.data.error, /call again/i);
     assert.match(refused.data.error, /^Not saved: /);
     assert.ok(refused.data.problems.length > 0);
@@ -336,7 +336,7 @@ test("a save is shape-checked: what it carries, its sizes, and what a person may
     for (const [name, body] of Object.entries({
         "nothing to save": {},
         "a field it has not got": { tokens: { color: {} } },
-        "components are Pi's": { components: { button: "<x>" } },
+        "components are HADAL's": { components: { button: "<x>" } },
         "set that is no list": { set: "x" },
         "set that is an object": { set: { mode: "light" } },
         "an entry that is no object": { set: [1] },

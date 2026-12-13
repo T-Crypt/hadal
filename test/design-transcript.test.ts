@@ -216,7 +216,7 @@ test("the schema takes any token value, and the engine refuses one that is not a
         assert.doesNotThrow(() => refuse(value), JSON.stringify(value));
     }
 
-    const dir = join(tmpdir(), `pi-pocket-ds-value-${process.pid}`);
+    const dir = join(tmpdir(), `hadal-ds-value-${process.pid}`);
 
     mkdirSync(dir, { recursive: true });
 

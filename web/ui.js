@@ -5,6 +5,7 @@ import htm from "htm";
 import { marked } from "marked";
 import { Component, createContext, h } from "preact";
 import { useContext, useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
+import { MARK } from "./brand.js";
 import { useDragToClose } from "./gestures.js";
 import { highlight, langOf } from "./highlight.js";
 import { blockMath, inlineMath } from "./math.js";
@@ -204,7 +205,7 @@ marked.use({
 });
 
 /**
- * Replies are untrusted: a file or page Pi read can steer what it writes. No forms or controls, no media that loads by
+ * Replies are untrusted: a file or page HADAL read can steer what it writes. No forms or controls, no media that loads by
  * itself, and no style, class, id, or data hooks that could lay a fake screen over the app: a theme styles
  * `[data-part="approval"]`, and a reply must not wear it. A code block's language is the one data attribute kept.
  */
@@ -624,7 +625,7 @@ export function setRichBlock(component) {
 
 /**
  * Rendered markdown. `cache={false}` for text that is still changing, such as a streaming answer: its pages, images, and
- * diffs show as code until it is whole. A single line break is a new line, as Pi's terminal shows a reply and GitHub a
+ * diffs show as code until it is whole. A single line break is a new line, as HADAL's terminal shows a reply and GitHub a
  * comment; `breaks={false}` for a Markdown file, where it is a space, as GitHub shows the file (hard-wrapped prose
  * stays one paragraph).
  */
@@ -967,7 +968,7 @@ export async function copyText(text) {
     }
 }
 
-/** How full a context is, as Pi's own TUI colors its footer: `warn` above 70%, `err` above 90%. */
+/** How full a context is, as HADAL's own TUI colors its footer: `warn` above 70%, `err` above 90%. */
 export function contextLevel(percent) {
     if (percent > 90) {
         return "err";
@@ -1123,11 +1124,11 @@ export function plainText(markdown) {
         .replace(/^[ \t]{0,3}(#{1,6}[ \t]+|>[ \t]?|[-*+][ \t]+|\d+\.[ \t]+)/gm, "");
 }
 
-/** What separates a message to Pi from the list of files attached to it, which the server adds. */
+/** What separates a message to HADAL from the list of files attached to it, which the server adds. */
 export const ATTACHMENTS_HEADING = "\n\nAttached files (saved on the server):\n";
 
 /**
- * A message to Pi in two: what the person wrote, and the list of attached files if any. One with files alone, sent
+ * A message to HADAL in two: what the person wrote, and the list of attached files if any. One with files alone, sent
  * before 0.14.0, has the heading without the blank line before it.
  */
 export function splitAttachments(text) {
@@ -1136,12 +1137,12 @@ export function splitAttachments(text) {
     );
 }
 
-/** What a person wrote in a message to Pi, without the list of attached files. */
+/** What a person wrote in a message to HADAL, without the list of attached files. */
 export function writtenText(entry) {
     return splitAttachments(entry.text)[0];
 }
 
-/** What Pi wrote in a reply: its text blocks, without thinking or tool calls. */
+/** What HADAL wrote in a reply: its text blocks, without thinking or tool calls. */
 export function replyText(entry) {
     return entry.blocks.flatMap((block) => (block.type === "text" ? [block.text] : [])).join("\n");
 }
@@ -1161,7 +1162,7 @@ export function shortPath(path, home) {
 
 const ICONS = {
     menu: "M3 6h18M3 12h18M3 18h18",
-    // PiP: a small orb with a glint.
+    // Lantern: a small orb with a glint.
     pip: "M12 20a8 8 0 100-16 8 8 0 000 16zM8.5 11a3.5 3.5 0 013.5-3.5",
     more: "M5 12h.01M12 12h.01M19 12h.01",
     close: "M6 6l12 12M18 6L6 18",
@@ -1183,6 +1184,7 @@ const ICONS = {
     eye: "M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 15a3 3 0 100-6 3 3 0 000 6z",
     search: "M11 18a7 7 0 100-14 7 7 0 000 14zM21 21l-4.3-4.3",
     shield: "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z",
+    lock: "M7 11V8a5 5 0 0110 0v3M5 11h14v10H5zM12 15v2",
     external: "M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5",
     key: "M15 7a4 4 0 11-3.9 4.9L3 20v-3h3v-3h3l1.1-1.1A4 4 0 0115 7z",
     users: "M16 20v-1a4 4 0 00-4-4H6a4 4 0 00-4 4v1M9 11a4 4 0 100-8 4 4 0 000 8zM22 20v-1a4 4 0 00-3-3.9M16 3.1a4 4 0 010 7.8",
@@ -1205,6 +1207,7 @@ const ICONS = {
     unarchive: "M3 4h18v4H3zM5 8v12h14V8M12 18v-6M9 15l3-3 3 3",
     unread: "M3 6h18v12H3zM3 7l9 5 9-5M20.5 3.5h.01",
     check: "M5 12l5 5L20 7",
+    route: "M6 3a3 3 0 100 6 3 3 0 000-6zM18 15a3 3 0 100 6 3 3 0 000-6zM9 6h5a4 4 0 010 8h-4a4 4 0 000 8h5",
     logout: "M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10",
     globe: "M12 21a9 9 0 100-18 9 9 0 000 18zM3.5 9h17M3.5 15h17M12 3a14 14 0 010 18M12 3a14 14 0 000 18",
     reload: "M20 12a8 8 0 11-2.3-5.7M20 4v5h-5",
@@ -1329,7 +1332,7 @@ export function Loader({ label = "Loading" }) {
     </div>`;
 }
 
-/** The full-screen loader: π over Omarchy's boot bar, and what is happening under it. */
+/** The full-screen loader: the mark over Omarchy's boot bar, and what is happening under it. */
 export function Boot({ caption = "starting", detail = "", inline = false }) {
     return html`<div
         class=${`boot ${inline ? "inline" : ""}`}
@@ -1337,7 +1340,7 @@ export function Boot({ caption = "starting", detail = "", inline = false }) {
         role="status"
         aria-live="polite"
     >
-        <div class="boot-mark" data-part="brand-mark" aria-hidden="true">π</div>
+        <div class="boot-mark" data-part="brand-mark" aria-hidden="true" dangerouslySetInnerHTML=${{ __html: MARK }} />
         <div class="boot-bar" aria-hidden="true"><span></span></div>
         <div class="boot-caption">${caption}</div>
         ${detail && html`<div class="boot-detail">${detail}</div>`}
@@ -1349,7 +1352,7 @@ const edges = new Map();
 
 /**
  * A ref that keeps `name` (a CSS variable on the page's root) at where its element reaches, `measure(rect)` px, as it
- * or the window resizes; unset while the element is hidden or gone. PiP's window keeps clear of the session's top bar
+ * or the window resizes; unset while the element is hidden or gone. Lantern's window keeps clear of the session's top bar
  * with it (`--topbar-h`).
  */
 export function useEdge(name, measure) {
@@ -1994,7 +1997,7 @@ addEventListener("keydown", (event) => {
 
     const active = document.activeElement;
 
-    // Focus in a layer that comes after the dialog and is not one itself (PiP's window, or the drawer, over a covering
+    // Focus in a layer that comes after the dialog and is not one itself (Lantern's window, or the drawer, over a covering
     // Files tile or Browser panel) is above it: Tab moves there, as before.
     if (
         active !== null &&
@@ -2101,7 +2104,7 @@ export function item(label, run, hint) {
     </button>`;
 }
 
-/** Posted JSON laid out for people (Pi gets it compact); anything else as it came. */
+/** Posted JSON laid out for people (HADAL gets it compact); anything else as it came. */
 export function readable(text) {
     try {
         return JSON.stringify(JSON.parse(text), null, 2);

@@ -100,6 +100,9 @@ const emptyView = () => ({
     turns: { on: false, asks: [] },
     decisions: {},
     plan: { on: false },
+    browserUse: false,
+    subagentPolicy: null,
+    router: null,
     schedules: [],
     goal: null,
     watch: null,
@@ -141,7 +144,7 @@ function deviceLayouts() {
 /** Set at sign-out, in this tab or another: the device keeps no more layouts (`pocket:signedOut`). */
 let layoutsStopped = false;
 
-/** Whether `id` keeps a layout: a session does; home and PiP's conversation, open as a board, do not. */
+/** Whether `id` keeps a layout: a session does; home and Lantern's conversation, open as a board, do not. */
 const keepsLayout = (id, state = store.state) => id !== null && id !== state.pip?.id;
 
 /**
@@ -212,8 +215,8 @@ function firstLayout() {
 }
 
 /**
- * PiP's id comes with the connection, after the first layout: a panel kept for its conversation before then (the old
- * global panel handed over on a PiP board) is dropped, and does not show on it.
+ * Lantern's id comes with the connection, after the first layout: a panel kept for its conversation before then (the old
+ * global panel handed over on a Lantern board) is dropped, and does not show on it.
  */
 function pipLayout(pip) {
     const id = pip?.id;
@@ -231,8 +234,8 @@ function pipLayout(pip) {
 let layoutShown = { id: null, layout: NO_LAYOUT };
 
 // A panel opened or closed is kept for the session at once, so a reload or a visit later shows it again. Going to another
-// session shows the layout kept for it; one opened on the way there (a chat docked as People) is kept too. PiP's
-// conversation keeps none: opened again (as a board), it shows PiP, not a panel left over it.
+// session shows the layout kept for it; one opened on the way there (a chat docked as People) is kept too. Lantern's
+// conversation keeps none: opened again (as a board), it shows Lantern, not a panel left over it.
 function followLayout(state) {
     const id = state.conversationId;
     const layout = layoutOf(state);
@@ -270,6 +273,10 @@ export const store = {
         me: undefined, // undefined: unknown, null: signed out
         users: [],
         models: [],
+        /** What the llama-swap card does for this server, while something waits for it (`src/server/gpu.ts`). */
+        gpu: { waiting: [], loading: [] },
+        /** Folders only local models may see (`folder-lock.ts`): the owner's list, and whether commands are sandboxed. */
+        folderLocks: { locks: [], sandboxed: false },
         /** This tab's shared model refresh state and last result (`model-refresh.js`). */
         modelRefresh: { loading: false, result: null, error: null },
         guard: null,
@@ -316,15 +323,15 @@ export const store = {
         /** A passage the session's next message quotes (Reply): `{ text }`. Leaving the session drops it. */
         replyQuote: null,
         /**
-         * A passage PiP's next message quotes (Ask PiP, or Reply on PiP's own board): `{ text, session? }`, with the
-         * session it came from. One for PiP wherever it shows, so moving PiP between its places keeps it as it is.
+         * A passage Lantern's next message quotes (Ask Lantern, or Reply on Lantern's own board): `{ text, session? }`, with the
+         * session it came from. One for Lantern wherever it shows, so moving Lantern between its places keeps it as it is.
          */
         pipQuote: null,
-        /** Text to put into the message box to Pi: `{ text, n }`, picked up by the composer. */
+        /** Text to put into the message box to HADAL: `{ text, n }`, picked up by the composer. */
         composerInsert: null,
-        /** Pi's prompt templates for a conversation's folder: `{ conversationId, at, list }`. */
+        /** HADAL's prompt templates for a conversation's folder: `{ conversationId, at, list }`. */
         templates: null,
-        /** Whether Pi trusts a conversation's project, for its own skills (`trust.js`): `{ conversationId, cwd, info }`. */
+        /** Whether HADAL trusts a conversation's project, for its own skills (`trust.js`): `{ conversationId, cwd, info }`. */
         trust: null,
         /** The conversation whose subagents bar shows a row for each subagent (`subagents.js`); null for none. */
         subagentsOpen: null,
@@ -333,6 +340,8 @@ export const store = {
          * `"running"`, the Running now board (`running-board.js`); false for neither.
          */
         board: false,
+        /** The router editor, in the conversation's place (`routers.js`). */
+        routersOpen: false,
         /** Every subagent in every session, while the board shows; null until the server's first list arrives. */
         boardAgents: null,
         /** An extension's page in the conversation's place, as the board shows (`extension-ui.js`): `{ module, id }`. */
@@ -364,11 +373,11 @@ export const store = {
         peopleOpen: false,
         /** The last request to show the People panel: which tab and chat message, and a count that tells requests apart. */
         peopleAsk: { tab: null, highlight: null, n: 0 },
-        /** This person's PiP, as the server last told (`{ id, busy, endedAt }`); null when they have none yet. */
+        /** This person's Lantern, as the server last told (`{ id, busy, endedAt }`); null when they have none yet. */
         pip: null,
-        /** The PiP panel shows; kept per tab, like the browser's, so the reload after a live edit keeps it. */
+        /** The Lantern panel shows; kept per tab, like the browser's, so the reload after a live edit keeps it. */
         pipOpen: sessionStorage.getItem("pocket.pip") === "1",
-        /** PiP's conversation, while the panel shows. */
+        /** Lantern's conversation, while the panel shows. */
         pipView: emptyView(),
     },
     listeners: new Set(),
@@ -447,14 +456,14 @@ function routeOver() {
 
 /**
  * The session the list, the rail, and the tabs mark as open: the one in the session's place, or, for a route opened over
- * another as a board is (PiP's conversation), the one under it, as under Running now. Null for none (home).
+ * another as a board is (Lantern's conversation), the one under it, as under Running now. Null for none (home).
  */
 export const openId = (state = store.state) =>
     state.over === null ? state.conversationId : state.over.id;
 
 /**
- * The session's Reply quote stays while that session stays open (`openId`): under a route opened over it (PiP's board,
- * whose box has PiP's quote) and back from there. Going to another session drops it.
+ * The session's Reply quote stays while that session stays open (`openId`): under a route opened over it (Lantern's board,
+ * whose box has Lantern's quote) and back from there. Going to another session drops it.
  */
 const keptReply = (state, id, over) =>
     (over === null ? id : over.id) === openId(state) ? { replyQuote: state.replyQuote } : {};
@@ -615,7 +624,7 @@ addEventListener("storage", (event) => {
 
 /** Server features the web app may use. `collab` 2 adds roles, take turns, reactions, pins, notes, mentions, push. */
 export const collab = () => (store.state.server?.collab ?? 0) >= 2;
-/** Viewers read and chat; they never steer Pi. */
+/** Viewers read and chat; they never steer HADAL. */
 export const canSteer = () => store.state.me?.role !== "viewer";
 
 /**
@@ -762,9 +771,42 @@ class ApiError extends Error {
 }
 
 /** Call the server's API: a GET without `body`, a POST with one, or `options.method`; `options.signal` stops it. */
+/** The lock that covers a folder, if one does: the folder itself or one above it. */
+export function folderLockOf(path) {
+    if (typeof path !== "string") {
+        return undefined;
+    }
+
+    return store.state.folderLocks?.locks?.find(
+        (lock) =>
+            path === lock.path ||
+            path.startsWith(lock.path.endsWith("/") ? lock.path : `${lock.path}/`),
+    );
+}
+
+/**
+ * Lock or unlock a folder to local models (owner only). Locking says what it means first: every session working there
+ * keeps to local models for good, and every other session stops seeing it.
+ */
+export async function setFolderLock(path, locked) {
+    const ask = locked
+        ? `Lock ${path} to local models?\n\nSessions working in it will only use models on this machine, the LAN, or the tailnet, and stay that way even if you unlock it later. Every other session, and every cloud model, stops seeing what is inside.`
+        : `Unlock ${path}?\n\nSessions that worked in it stay on local models. Other sessions can see the folder again.`;
+
+    if (!confirm(ask)) {
+        return;
+    }
+
+    await attempt(async () => {
+        store.set({
+            folderLocks: await api(`folder-locks/${locked ? "lock" : "unlock"}`, { path }),
+        });
+    });
+}
+
 export async function api(path, body, options = {}) {
     if (changingAccount) {
-        throw new ApiError(401, "The account changed. Reload Pi Pocket.");
+        throw new ApiError(401, "The account changed. Reload HADAL.");
     }
 
     const init = {
@@ -1182,7 +1224,7 @@ function forgetKept() {
 
 // ─── Sessions kept on the device ───────────────────────────────────────────────────────────────────────────────────
 
-/** Whether this browser keeps sessions on the device: the server allows it (`PI_POCKET_SESSION_CACHE`), and it can. */
+/** Whether this browser keeps sessions on the device: the server allows it (`HADAL_SESSION_CACHE`), and it can. */
 const onDevice = () =>
     !deviceCacheStopped &&
     store.state.server?.deviceCache === true &&
@@ -1448,8 +1490,8 @@ function tidyDevice(me, server) {
 }
 
 /**
- * The session as the list shows it, as far as what its transcript shows goes: when it last moved up (a message, Pi
- * starting work), when its last run ended, and whether Pi works there now. Null when it is not in the list.
+ * The session as the list shows it, as far as what its transcript shows goes: when it last moved up (a message, HADAL
+ * starting work), when its last run ended, and whether HADAL works there now. Null when it is not in the list.
  */
 function seenOf(id) {
     const session = store.state.sessions.find((each) => each.id === id);
@@ -1465,7 +1507,7 @@ function seenOf(id) {
 
 /**
  * Whether a kept session waits behind the loading screen until the server's view of it comes: with Appearance's Wait
- * for updates, when the list says it changed since the tab left it (or Pi works there), and only on a connection that
+ * for updates, when the list says it changed since the tab left it (or HADAL works there), and only on a connection that
  * is open, which brings that view soon. Otherwise the kept view shows at once, and what came since slides in.
  */
 function holdsFor(kept) {
@@ -1572,7 +1614,7 @@ function applyView(data) {
 }
 
 /**
- * PiP's conversation, for its panel (`pip.js`): the same view, from a view of its own beside the session's. It names
+ * Lantern's conversation, for its panel (`pip.js`): the same view, from a view of its own beside the session's. It names
  * nothing kept, so only an update goes on from its order; one that does not fit opens the panel's view again.
  */
 function applyPipView(data) {
@@ -1603,7 +1645,7 @@ function mergeView(current, data) {
         data.orderFrom === current.order.length &&
         data.order.length === 0 &&
         data.entries.length === 0;
-    // Most updates while Pi writes bring no entries: the same Map then, so what is built from it (the transcript's rows)
+    // Most updates while HADAL writes bring no entries: the same Map then, so what is built from it (the transcript's rows)
     // is not built again for each of them.
     const unchanged =
         nothingNew || (!data.full && same && data.entries.length === 0 && !data.order);
@@ -1682,6 +1724,10 @@ function mergeView(current, data) {
         turns: data.turns ?? base.turns,
         decisions: data.decisions ?? base.decisions,
         plan: data.plan ?? base.plan,
+        browserUse: data.browserUse ?? base.browserUse,
+        subagentPolicy: data.subagentPolicy ?? base.subagentPolicy,
+        // No router is null, which the server sends too: only a missing field keeps the last value.
+        router: data.router === undefined ? base.router : data.router,
         schedules: data.schedules ?? base.schedules,
         // What a Stop held out of the queue: it waits until someone sends it.
         held: data.held ?? base.held,
@@ -1900,6 +1946,8 @@ const handlers = {
     "folder-favorites": (folderFavorites) =>
         setChanged({ folderFavorites: kept(store.state.folderFavorites, folderFavorites) }),
     models: (models) => setChanged({ models: kept(store.state.models, models) }),
+    gpu: (gpu) => store.set({ gpu }),
+    folderLocks: (folderLocks) => store.set({ folderLocks }),
     // A theme folder came, went, or changed (`theme.js` loads its new version).
     themes: (themeList) => setChanged({ themeList: kept(store.state.themeList, themeList) }),
     // Every subagent in every session, while this tab shows the subagents board (`subagents-board.js`).
@@ -1911,10 +1959,10 @@ const handlers = {
             switching = null;
         }
     },
-    // This person's PiP: its conversation, whether it works, and when it last answered (`pip.js`); null for none.
+    // This person's Lantern: its conversation, whether it works, and when it last answered (`pip.js`); null for none.
     // Sent again on each connect, mostly as it was.
     pip: (pip) => setChanged({ ...pipLayout(pip), pip: kept(store.state.pip, pip) }),
-    // PiP's conversation, while this tab's PiP panel is open.
+    // Lantern's conversation, while this tab's Lantern panel is open.
     pipview: applyPipView,
     chat: applyChat,
     presence: (data) =>
@@ -1928,7 +1976,7 @@ const handlers = {
     peek: (data) =>
         store.set((state) => ({ peeks: { ...state.peeks, [data.conversationId]: data } })),
     users: (users) => setChanged({ users: keptEach(store.state.users, users) }),
-    // Pi's lessons changed somewhere: a Memory sheet or menu that shows them fetches them again (`sheets/memory.js`).
+    // HADAL's lessons changed somewhere: a Memory sheet or menu that shows them fetches them again (`sheets/memory.js`).
     memory: () => store.set((state) => ({ memoryRev: (state.memoryRev ?? 0) + 1 })),
     // Not this person's to see (any more), or gone: nothing of it stays in this tab, kept or shown.
     missing: (data) => {
@@ -2263,7 +2311,7 @@ function heard(name, data, handler, generation) {
 
 /**
  * Show the session the tab now shows (`conversationId`, null for the list) on the connection it has, rather than a new
- * one: no hello, list, or PiP state comes again, and nobody sees this person leave and come back. A server that cannot
+ * one: no hello, list, or Lantern state comes again, and nobody sees this person leave and come back. A server that cannot
  * (an older one, or no connection open) gets a new connection, as before.
  */
 function show() {
@@ -2491,10 +2539,10 @@ export function navigate(
         pushRoute(path, { replace, state: over === null ? {} : { over } });
     }
 
-    // The subagents board and extensions' pages show in the conversation's place: going to one, even the one under it,
-    // closes them.
-    if (store.state.board || store.state.page) {
-        store.set({ board: false, boardAgents: null, page: null });
+    // The subagents board, the router editor and extensions' pages show in the conversation's place: going to one,
+    // even the one under it, closes them.
+    if (store.state.board || store.state.page || store.state.routersOpen) {
+        store.set({ board: false, boardAgents: null, page: null, routersOpen: false });
     }
 
     // Its row tapped again counts too.
@@ -2606,6 +2654,8 @@ export async function start() {
             me: hello.user,
             users: hello.users,
             models: hello.models,
+            gpu: hello.gpu ?? { waiting: [], loading: [] },
+            folderLocks: hello.folderLocks ?? { locks: [], sandboxed: false },
             guard: hello.guard,
             server: keptServer(store.state.server, hello.server, asked),
             themeList: Array.isArray(hello.themes) ? hello.themes : [],
@@ -2675,7 +2725,7 @@ export const actions = {
             requestId,
             ...(inlineFiles ? { inlineFiles } : {}),
         }).then(answered("submissionId")),
-    /** Run a command in the session's folder (`!`); `context: false` keeps it from Pi (`!!`). */
+    /** Run a command in the session's folder (`!`); `context: false` keeps it from HADAL (`!!`). */
     shell: (command, context, requestId = uid()) =>
         api(`c/${current()}/shell`, { command, context, requestId }).then(answered("taskId")),
     stopShell: (taskId) => api(`c/${current()}/shell/${taskId}/stop`, {}),
@@ -2686,7 +2736,7 @@ export const actions = {
         ),
     /** A file or folder for the viewer. */
     view: (path) => api(`c/${current()}/view?path=${encodeURIComponent(path)}`),
-    /** What changed in the session's folder: git's uncommitted changes, and Pi's edits. */
+    /** What changed in the session's folder: git's uncommitted changes, and HADAL's edits. */
     changes: (id = current()) => api(`c/${id}/changes`),
     branches: () => api(`c/${current()}/branches`),
     switchBranch: (target) => api(`c/${current()}/branch`, target),
@@ -2724,20 +2774,28 @@ export const actions = {
     fork: (entryId, { worktree = false } = {}) =>
         api(`c/${current()}/fork`, { entryId, ...(worktree ? { worktree } : {}) }),
     forkSession: (id) => api(`c/${id}/fork`, {}),
-    /** Send a message to Pi again in a fork that ends just before it: `{ text }` edits it, `{ model }` picks another model. */
+    /** Send a message to HADAL again in a fork that ends just before it: `{ text }` edits it, `{ model }` picks another model. */
     resend: (entryId, change = {}) => api(`c/${current()}/resend`, { entryId, ...change }),
     setPlan: (on) => api(`c/${current()}/plan`, { on }),
+    /** Let HADAL use the browser in this session, or stop it (`commands.setBrowserUse`). */
+    setBrowserUse: (on) => api(`c/${current()}/browser-use`, { on }),
+    /** Someone started writing here: load the session's local model meanwhile (the server decides if it should). */
+    warm: (id) => api(`c/${id}/warm`, {}),
+    /** `{ mode }`, or `{ mode: "custom", models }`: which models this session's subagents may run on. */
+    setSubagents: (request) => api(`c/${current()}/subagents`, request),
+    /** Run this session as a router by id, or as a plain session again (null). */
+    setRouter: (router) => api(`c/${current()}/router`, { router }),
     approvePlan: () => api(`c/${current()}/plan`, { approve: true }),
     prompts: () => api(`c/${current()}/prompts`),
     trust: () => api(`c/${current()}/trust`),
-    /** `trust`, `trust-parent`, or `distrust`, as Pi's `/trust` offers them. */
+    /** `trust`, `trust-parent`, or `distrust`, as HADAL's `/trust` offers them. */
     setTrust: (choice) => api(`c/${current()}/trust`, { choice }),
-    /** Pi's sessions from the terminal on this machine; one of them to look at; and one continued as a new session. */
+    /** HADAL's sessions from the terminal on this machine; one of them to look at; and one continued as a new session. */
     piSessions: (query = "") =>
         api(query === "" ? "pi-sessions" : `pi-sessions?q=${encodeURIComponent(query)}`),
     piSession: (path) => api(`pi-sessions/preview?path=${encodeURIComponent(path)}`),
     continuePiSession: (path) => api("pi-sessions/continue", { path }),
-    /** `when` says when, then what Pi gets: `in 2h check the deploy`. Clock times are this device's. */
+    /** `when` says when, then what HADAL gets: `in 2h check the deploy`. Clock times are this device's. */
     schedule: (when) =>
         api(`c/${current()}/schedules`, {
             when,
@@ -3053,14 +3111,14 @@ export function takeInsert(current, conversationId) {
 }
 
 /**
- * Whether the conversation in the session's place is PiP's (as a board): as its view says, which comes before PiP's id
- * may, after a reload, or as PiP's id says.
+ * Whether the conversation in the session's place is Lantern's (as a board): as its view says, which comes before Lantern's id
+ * may, after a reload, or as Lantern's id says.
  */
 export const showsPip = (state = store.state) =>
     state.conversationId !== null &&
     (state.conversationId === state.pip?.id || state.view.conversation?.pip === true);
 
-/** Reply to a passage of the conversation shown: on PiP's board, it is PiP's quote. */
+/** Reply to a passage of the conversation shown: on Lantern's board, it is Lantern's quote. */
 export function quoteReply(text) {
     store.set(showsPip() ? { pipQuote: { text } } : { replyQuote: { text } });
 }
@@ -3082,7 +3140,7 @@ export function dropQuote(quote) {
 }
 
 /**
- * A send that did not go gives its quote back, unless another took its place meanwhile: to PiP's box (`pip`), or to the
+ * A send that did not go gives its quote back, unless another took its place meanwhile: to Lantern's box (`pip`), or to the
  * box of session `id` while it is still open.
  */
 export function giveBackQuote(quote, pip, id) {
@@ -3097,9 +3155,9 @@ export function giveBackQuote(quote, pip, id) {
 
 /**
  * Whether `part` of a message box (a file, the quote) is in `going`, what a send on its way holds. The rule, the same
- * in the session's box and PiP's: a send on its way locks what it sends (its words, files, and quote), which shows as
+ * in the session's box and Lantern's: a send on its way locks what it sends (its words, files, and quote), which shows as
  * on its way and cannot be changed or removed, by a key, dictation, or a ×. The rest stays free: a file added
- * meanwhile, and in PiP's box, which empties as it sends, the next words.
+ * meanwhile, and in Lantern's box, which empties as it sends, the next words.
  */
 export const onItsWay = (going, part) => Boolean(part) && going?.includes(part) === true;
 

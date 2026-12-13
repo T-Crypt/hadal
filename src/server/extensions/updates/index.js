@@ -1,4 +1,4 @@
-// Updates' browser module, for the owner: a menu row and a launcher action that open the Update Pi Pocket sheet (the running
+// Updates' browser module, for the owner: a menu row and a launcher action that open the Update HADAL sheet (the running
 // version and how it was installed, the newest release and its notes, what stands in the way, and Update and restart), a notice once for each
 // new version, and one for how an update ended, after its restart. It uses only `pocket`.
 export const pocketApi = 1;
@@ -67,11 +67,11 @@ export default function setup(pocket) {
     let failure = null;
     const listeners = new Set();
 
-    const menu = pocket.menu({ id: "updates", label: "Update Pi Pocket", sheet: "updates" });
+    const menu = pocket.menu({ id: "updates", label: "Update HADAL", sheet: "updates" });
     const launcher = pocket.launcher({
         id: "updates",
-        label: "Update Pi Pocket",
-        detail: "Check for a new version of Pi Pocket",
+        label: "Update HADAL",
+        detail: "Check for a new version of HADAL",
         iconPath: ICON,
         keywords: ["update", "upgrade", "version", "release"],
         sheet: "updates",
@@ -136,18 +136,15 @@ export default function setup(pocket) {
         launcher.update(
             next.available && next.latest
                 ? {
-                      label: `Update Pi Pocket to ${named(next.latest)}`,
+                      label: `Update HADAL to ${named(next.latest)}`,
                       detail: "See what is new, and update",
                   }
-                : { label: "Update Pi Pocket", detail: "Check for a new version of Pi Pocket" },
+                : { label: "Update HADAL", detail: "Check for a new version of HADAL" },
         );
 
         if (next.available && next.latest && remembered(TOLD) !== next.latest.version) {
             remember(TOLD, next.latest.version);
-            pocket.notify(
-                "info",
-                `Pi Pocket ${named(next.latest)} is out: Menu → Update Pi Pocket.`,
-            );
+            pocket.notify("info", `HADAL ${named(next.latest)} is out: Menu → Update HADAL.`);
         }
 
         const last = next.last;
@@ -264,7 +261,7 @@ export default function setup(pocket) {
         }
 
         const latest = current.latest;
-        // Notes that warn, or notes Pi Pocket could not read: the owner's word first.
+        // Notes that warn, or notes HADAL could not read: the owner's word first.
         const careful = latest !== undefined && (latest.warning || latest.unread === true);
         const step = current.step ?? working;
         // While an update moves the checkout, the server does not read it: no commit then is no word on it.
@@ -282,7 +279,7 @@ export default function setup(pocket) {
                 <div class="updates-row">
                     <div>
                         <div class="updates-title">
-                            Pi Pocket ${current.version}
+                            HADAL ${current.version}
                             ${
                                 isBeta(current.version) &&
                                 html` <span class="updates-badge">Beta</span>`
@@ -338,8 +335,7 @@ export default function setup(pocket) {
                         current.available &&
                         current.last.toVersion === latest.version &&
                         html`<div class="muted small">
-                            Pi Pocket does not try this version again by itself. The button below
-                            does.
+                            HADAL does not try this version again by itself. The button below does.
                         </div>`
                     }
                 </div>`
@@ -385,7 +381,7 @@ export default function setup(pocket) {
                     }
                     ${
                         current.blockers.length > 0 &&
-                        html`<div class="updates-label">Pi Pocket cannot update itself now</div>
+                        html`<div class="updates-label">HADAL cannot update itself now</div>
                             <${List} items=${current.blockers} tone="updates-blockers" />`
                     }
                     ${
@@ -439,11 +435,11 @@ export default function setup(pocket) {
             ${!current.available && error && html`<div class="error-box">${error}</div>`}
             <p class="muted small">
                 To look for new versions, install them by themselves, or turn Beta updates on or
-                off, open Menu → Extensions → Installed → Pi Pocket updates.
+                off, open Menu → Extensions → Installed → HADAL updates.
             </p>
         </div>`;
     }
 
-    pocket.sheet({ id: "updates", title: "Update Pi Pocket", component: Updates });
+    pocket.sheet({ id: "updates", title: "Update HADAL", component: Updates });
     pocket.style("style.css");
 }

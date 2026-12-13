@@ -1,4 +1,4 @@
-// PiP's own file composer, in an isolated real browser.
+// Lantern's own file composer, in an isolated real browser.
 // These tests never select a real provider or use the running server's people, data, or browser profile.
 import {
     type App,
@@ -84,7 +84,7 @@ async function text(words: string): Promise<void> {
         box.value = ${JSON.stringify(words)};
         box.dispatchEvent(new Event('input', { bubbles: true }));
     `);
-    await until(async () => (await value()) === words, "PiP draft changed");
+    await until(async () => (await value()) === words, "Lantern draft changed");
 }
 
 async function open(): Promise<void> {
@@ -92,14 +92,14 @@ async function open(): Promise<void> {
     await see(
         `document.querySelector('.pip-panel:not(.leaving)') !== null &&
         (await import('/store.js')).store.state.pipView.conversation?.id === ${Number(pip)}`,
-        "PiP's own live view",
+        "Lantern's own live view",
     );
     await settle();
 }
 
 async function close(): Promise<void> {
     await page.evaluate(`(await import('/pip.js')).closePip()`);
-    await see(`document.querySelector('.pip-panel') === null`, "PiP closed");
+    await see(`document.querySelector('.pip-panel') === null`, "Lantern closed");
 }
 
 async function fresh(viewport: Viewport = VIEWPORTS.desktop): Promise<void> {
@@ -175,9 +175,9 @@ async function uploaded(count: number): Promise<void> {
     await see(
         `document.querySelectorAll('.pip-attachment').length === ${count} &&
         document.querySelector('.pip-attachments .spinner') === null`,
-        "uploaded PiP files",
+        "uploaded Lantern files",
     );
-    await see(`!document.querySelector('.pip-send').disabled`, "PiP Send enabled");
+    await see(`!document.querySelector('.pip-send').disabled`, "Lantern Send enabled");
 }
 
 async function enter(): Promise<void> {
@@ -199,10 +199,10 @@ async function idle(): Promise<void> {
                 answer.id > user.id
             );
         },
-        "PiP finished the latest answer",
+        "Lantern finished the latest answer",
         20_000,
     );
-    await see(`!(await import('/store.js')).store.state.pipView.live.busy`, "PiP's idle view");
+    await see(`!(await import('/store.js')).store.state.pipView.live.busy`, "Lantern's idle view");
 }
 
 async function release(): Promise<void> {
@@ -232,12 +232,12 @@ before(async () => {
 
             requests.push({ text, images });
 
-            return fauxAssistantMessage([fauxText(`PiP received ${images.length} images.`)]);
+            return fauxAssistantMessage([fauxText(`Lantern received ${images.length} images.`)]);
         }),
     );
 
     app.watches.gh = async () => {
-        throw new Error("No GitHub in PiP UI tests");
+        throw new Error("No GitHub in Lantern UI tests");
     };
 
     background = await newSession(app, project);
@@ -282,7 +282,7 @@ after(async () => {
     }
 });
 
-test("image-only and file-only messages to PiP, not the background project", real, async () => {
+test("image-only and file-only messages to Lantern, not the background project", real, async () => {
     await fresh(VIEWPORTS.desktop);
     const backgroundBefore = await app.transcripts.allEntries(background, true);
 
@@ -333,7 +333,7 @@ test("image-only and file-only messages to PiP, not the background project", rea
     assert.deepEqual(
         await app.transcripts.allEntries(background, true),
         backgroundBefore,
-        "PiP never messages the background conversation",
+        "Lantern never messages the background conversation",
     );
     assert.ok(
         (await calls())
@@ -413,9 +413,9 @@ test(
     },
 );
 
-test("a typed PiP text draft survives reload while open and while closed", real, async () => {
+test("a typed Lantern text draft survives reload while open and while closed", real, async () => {
     await fresh(VIEWPORTS.desktop);
-    const draft = "Keep this PiP draft across reload.\nSecond line, not a sent message.";
+    const draft = "Keep this Lantern draft across reload.\nSecond line, not a sent message.";
 
     await tap(BOX);
     await page.type({ selector: BOX }, draft);
@@ -423,7 +423,7 @@ test("a typed PiP text draft survives reload while open and while closed", real,
     await page.navigate(`${base}/s/${background}`);
     await see(
         `(await import('/store.js')).store.state.me?.role === 'owner' && document.querySelector(${JSON.stringify(BOX)}) !== null && (await import('/store.js')).store.state.pipView.conversation?.id === ${Number(pip)}`,
-        "PiP restored after reload and sign-in state loaded",
+        "Lantern restored after reload and sign-in state loaded",
     );
     await settle();
     assert.equal(
@@ -435,7 +435,7 @@ test("a typed PiP text draft survives reload while open and while closed", real,
     await page.navigate(`${base}/s/${background}`);
     await see(
         `(await import('/store.js')).store.state.me?.role === 'owner' && document.querySelector('.composer textarea') !== null`,
-        "background screen reloaded while PiP closed",
+        "background screen reloaded while Lantern closed",
     );
     await settle();
     assert.equal(
@@ -448,16 +448,16 @@ test("a typed PiP text draft survives reload while open and while closed", real,
     assert.equal(
         await value(),
         draft,
-        "a closed-panel reload keeps the saved text until the owner reopens PiP",
+        "a closed-panel reload keeps the saved text until the owner reopens Lantern",
     );
     await close();
 });
 
-test("your messages that wait while PiP works show at once, as waiting", real, async () => {
+test("your messages that wait while Lantern works show at once, as waiting", real, async () => {
     await fresh(VIEWPORTS.mobile);
     const me = owner(app).id;
 
-    // What the server sends while PiP works: your steer, a note of someone else's, and a command's card.
+    // What the server sends while Lantern works: your steer, a note of someone else's, and a command's card.
     await page.evaluate(`
         const { store } = await import('/store.js');
         store.set((state) => ({
@@ -483,6 +483,6 @@ test("your messages that wait while PiP works show at once, as waiting", real, a
         const { store } = await import('/store.js');
         store.set((state) => ({ pipView: { ...state.pipView, inbox: [] } }));
     `);
-    await see(`document.querySelector('.pip-you.pending') === null`, "taken by PiP");
+    await see(`document.querySelector('.pip-you.pending') === null`, "taken by Lantern");
     await close();
 });

@@ -21,7 +21,7 @@ import {
 } from "../auth.ts";
 import type { User } from "../config.ts";
 import { MAX_AVATAR, readAvatar } from "../avatars.ts";
-import { HttpError } from "../errors.ts";
+import { describe, HttpError } from "../errors.ts";
 import { desktopTheme, wallpaperFile } from "../omarchy.ts";
 import { runningBoard, runningNow } from "../running.ts";
 import { serveImage } from "./assets.ts";
@@ -211,6 +211,46 @@ export function createApi(options: HttpOptions, auth: Auth) {
             return;
         }
 
+        if (first === "folder-locks" && second === undefined && method === "GET") {
+            if (user.role !== "owner") {
+                throw new HttpError(403, "Only the owner can see the folder locks.");
+            }
+
+            return json(response, 200, app.folderLockView());
+        }
+
+        if (
+            first === "folder-locks" &&
+            (second === "lock" || second === "unlock") &&
+            method === "POST"
+        ) {
+            const body = (await readJson(request)) as { path?: unknown; hide?: unknown };
+
+            if (
+                typeof body.path !== "string" ||
+                body.path.length > 4096 ||
+                /[\u0000-\u001f\u007f]/.test(body.path)
+            ) {
+                throw new HttpError(400, "A folder lock needs the folder's absolute path.");
+            }
+
+            const hide = Array.isArray(body.hide)
+                ? body.hide.filter((each): each is string => typeof each === "string").slice(0, 64)
+                : [];
+
+            try {
+                if (second === "lock") {
+                    await app.lockFolder(user, body.path, hide);
+                } else if (!app.unlockFolder(user, body.path)) {
+                    throw new HttpError(404, "That folder is not locked.");
+                }
+            } catch (error) {
+                throw error instanceof HttpError ? error : new HttpError(400, describe(error));
+            }
+
+            return json(response, 200, app.folderLockView());
+        }
+
         if (first === "folder-favorites" && second === undefined && method === "GET") {
             return json(response, 200, await app.folderFavorites.list(user));
         }
@@ -310,8 +350,8 @@ export function createApi(options: HttpOptions, auth: Auth) {
             return json(response, 200, app.subagents(user));
         }
 
-        // The PiP panel opened or closed in a tab: while open, it gets PiP's conversation (`pipview` events). Opening it
-        // the first time makes this person's PiP; the answer says which conversation it is.
+        // The Lantern panel opened or closed in a tab: while open, it gets Lantern's conversation (`pipview` events). Opening it
+        // the first time makes this person's Lantern; the answer says which conversation it is.
         if (first === "pip" && second === undefined && method === "POST") {
             const body = await readJson<{ connection?: unknown; on?: unknown; seq?: unknown }>(
                 request,
@@ -353,7 +393,7 @@ export function createApi(options: HttpOptions, auth: Auth) {
         }
 
         // A repository watch let hear from anyone, or only from the repository's people: by its person or the owner,
-        // never by PiP.
+        // never by Lantern.
         if (
             first === "repo-watches" &&
             second !== undefined &&
@@ -557,7 +597,7 @@ export function createApi(options: HttpOptions, auth: Auth) {
             return json(response, 200, await app.artifactOverview(user));
         }
 
-        // Pi's sessions from the terminal, which the owner can continue here.
+        // HADAL's sessions from the terminal, which the owner can continue here.
         if (first === "pi-sessions" && second === undefined && method === "GET") {
             return json(
                 response,
@@ -654,7 +694,7 @@ export function createApi(options: HttpOptions, auth: Auth) {
                 const code = (error as NodeJS.ErrnoException).code;
 
                 if (code === "EACCES" || code === "EPERM") {
-                    throw new HttpError(403, `Pi Pocket cannot read ${path}.`);
+                    throw new HttpError(403, `HADAL cannot read ${path}.`);
                 }
 
                 throw error;
@@ -706,6 +746,19 @@ export function createApi(options: HttpOptions, auth: Auth) {
             }
 
             return json(response, 200, { path: app.workspace.makeFolder(user, body.path) });
+        }
+
+        // The owner's SSH hosts: the whole list saved at once, and a test of one (checked in `app.ts`).
+        if (first === "hosts" && second === undefined && method === "POST") {
+            const body = await readJson<{ hosts?: unknown }>(request);
+
+            return json(response, 200, { hosts: await app.setHosts(user, body.hosts) });
+        }
+
+        if (first === "hosts" && second === "test" && method === "POST") {
+            const body = await readJson<{ name?: unknown }>(request);
+
+            return json(response, 200, await app.testHost(user, body.name));
         }
 
         if (first === "settings" && method === "POST") {
@@ -763,6 +816,30 @@ export function createApi(options: HttpOptions, auth: Auth) {
             return json(response, 200, {
                 subagentModels: await app.allowSubagentModel(user, body.model, body.allowed),
             });
+        }
+
+        // The router editor: every router, each with its prompt, and the roles a stage can be. Saving and deleting
+        // are the owner's (checked in `app.ts`); anyone signed in may look, as they may pick a router.
+        if (first === "routers" && second === undefined && method === "GET") {
+            return json(response, 200, app.routerEditorState());
+        }
+
+        if (first === "routers" && second === undefined && method === "POST") {
+            const body = await readJson<{ router?: unknown }>(request);
+
+            const router = app.saveRouter(user, body.router);
+
+            await app.commands.followRouter(user, router.id);
+
+            return json(response, 200, { router });
+        }
+
+        if (first === "routers" && second === "delete" && method === "POST") {
+            const body = await readJson<{ id?: unknown }>(request);
+
+            app.deleteRouter(user, body.id);
+
+            return json(response, 200, { ok: true });
         }
 
         // Routes extension modules add, each checking who may use it (`extension-routes.ts`).
@@ -839,7 +916,7 @@ export function createApi(options: HttpOptions, auth: Auth) {
             return json(response, 200, await app.providers.modelRefresh.refresh());
         }
 
-        // OpenAI-compatible endpoints, in Pi's models.json: the owner's alone, as they hold keys and decide models.
+        // OpenAI-compatible endpoints, in HADAL's models.json: the owner's alone, as they hold keys and decide models.
         if (first === "custom-providers") {
             requireOwner(user);
             const providers = app.customProviders;
@@ -878,6 +955,42 @@ export function createApi(options: HttpOptions, auth: Auth) {
             }
 
             return json(response, 200, app.providers.list(user.role === "owner"));
+        }
+
+        if (
+            first === "providers" &&
+            second !== undefined &&
+            third === "models" &&
+            method === "GET"
+        ) {
+            return json(response, 200, { models: app.providers.modelsFor(second) });
+        }
+
+        if (
+            first === "providers" &&
+            second !== undefined &&
+            third === "models" &&
+            method === "POST"
+        ) {
+            requireOwner(user);
+            const body = await readJson<{ models?: unknown }>(request);
+
+            if (body.models !== null && !Array.isArray(body.models)) {
+                throw new HttpError(
+                    400,
+                    "models must be an array of model ids, or null for every model",
+                );
+            }
+
+            // Both lists the sheet shows, so one tap is one round trip.
+            const asked = body.models === null ? null : body.models.map((each) => String(each));
+
+            app.providers.setVisible(second, asked);
+
+            return json(response, 200, {
+                providers: app.providers.list(),
+                models: app.providers.modelsFor(second),
+            });
         }
 
         if (
@@ -992,10 +1105,7 @@ export function createApi(options: HttpOptions, auth: Auth) {
             requireOwner(user);
 
             if (!app.supervised) {
-                throw new HttpError(
-                    409,
-                    "Start Pi Pocket with bin/pi-pocket.js to restart from the app.",
-                );
+                throw new HttpError(409, "Start HADAL with bin/hadal.js to restart from the app.");
             }
 
             json(response, 200, { ok: true });

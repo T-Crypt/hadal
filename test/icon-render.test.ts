@@ -81,8 +81,8 @@ test("in the app's own colors the server draws the icon of web/icon-512.png", ()
     const file = decode(readFileSync(new URL("../web/icon-512.png", import.meta.url)));
 
     assert.equal(drawn.size, 512);
-    // Edges differ by anti-aliasing and the π was taken from this very file, so the mean difference stays small; a shape
-    // in the wrong place, or a wrong color, is many pixels off at once and fails this.
+    // The file is rendered by this very code, so the mean difference stays near zero; a shape in the wrong place, or a
+    // wrong color, is many pixels off at once and fails this.
     assert.ok(meanDifference(drawn.pixels, file.pixels) < 1.5, "the same drawing");
 });
 
@@ -99,9 +99,11 @@ test("other colors give other pixels, in the places the colors name", () => {
         ...pixels.subarray((y * size + x) * 3, (y * size + x) * 3 + 3),
     ];
 
-    assert.deepEqual(at(2, 2), [7, 7, 7], "the frame");
-    assert.deepEqual(at(40, 40), [0, 0, 0], "the card");
-    // The brightest pixel of the middle is the π's, in the color given; the card and the frame are darker than it.
+    assert.deepEqual(at(2, 2), [7, 7, 7], "the depth");
+    assert.deepEqual(at(20, 90), [7, 7, 7], "the depth, where nothing is drawn");
+    // The point of light, where the drawing puts it (256, 340 at 512 scale), is the card's color.
+    assert.deepEqual(at(90, 120), [0, 0, 0], "the point of light");
+    // The brightest pixel of the middle is the mark's ink, in the color given; the depth is darker than it.
     let brightest = 0;
 
     for (let y = 40; y < 140; y++) {
@@ -110,7 +112,7 @@ test("other colors give other pixels, in the places the colors name", () => {
         }
     }
 
-    assert.equal(brightest, 0xb9, "the π");
+    assert.equal(brightest, 0xb9, "the mark's strokes");
 });
 
 test("a size is kept in range, and a color that is not hex is refused", () => {
@@ -143,20 +145,20 @@ test("a maskable icon fills the square with the frame's color and keeps the art 
         ...pixels.subarray((y * size + x) * 3, (y * size + x) * 3 + 3),
     ];
 
-    assert.deepEqual(at(5, 5), [0x13, 0x14, 0x1c], "the corner is the frame's");
+    assert.deepEqual(at(5, 5), [0x05, 0x0d, 0x19], "the corner is the depth's");
     assert.deepEqual(
         at(90, 256),
-        [0x13, 0x14, 0x1c],
-        "outside the 80-pixel margin there is no card",
+        [0x05, 0x0d, 0x19],
+        "outside the 80-pixel margin there is no art",
     );
-    // Where the plain icon has its ring (x = 40), the maskable one has the card's own edge at 80 + 40 × 0.6875.
-    assert.notDeepEqual(at(110, 256), at(5, 5), "the ring of the art starts inside the margin");
+    // Where the plain icon has its left upright (x = 192), the maskable one has it at 256 + (192 − 256) × 0.6875 = 212.
+    assert.notDeepEqual(at(212, 256), at(5, 5), "the mark's art starts inside the margin");
 });
 
 test("the manifest takes the icons and colors of the cookie, and is left alone without one", async () => {
     const { manifestFor } = await import("../src/server/http/icon-route.ts");
     const file = JSON.stringify({
-        name: "Pi Pocket",
+        name: "HADAL",
         icons: [{ src: "/icon.svg" }],
         theme_color: "#13141c",
     });
@@ -169,7 +171,7 @@ test("the manifest takes the icons and colors of the cookie, and is left alone w
         manifestFor(request("pocket_icon=070707.000.b0b0b0.b6b6b6.b9b9b9"), file, dataDir)!,
     );
 
-    assert.equal(made.name, "Pi Pocket", "the rest stays");
+    assert.equal(made.name, "HADAL", "the rest stays");
     assert.equal(made.theme_color, "#070707");
     assert.deepEqual(
         made.icons.map((icon: { sizes: string; purpose?: string }) => [icon.sizes, icon.purpose]),

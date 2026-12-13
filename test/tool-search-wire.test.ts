@@ -18,7 +18,7 @@ const sse = (events: object[]) =>
         )
         .join("");
 
-/** The endpoint: Pi asks for `tool_search` on "need the browser", and answers "ok" to anything else. */
+/** The endpoint: HADAL asks for `tool_search` on "need the browser", and answers "ok" to anything else. */
 const endpoint = createServer((request, response) => {
     let data = "";
 

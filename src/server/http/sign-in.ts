@@ -31,7 +31,7 @@ export async function login(
     const posted = request.method === "POST";
 
     if (posted && crossSite(request)) {
-        throw new HttpError(403, "Sign in from Pi Pocket's own page.");
+        throw new HttpError(403, "Sign in from HADAL's own page.");
     }
 
     const form = posted
@@ -46,8 +46,8 @@ export async function login(
             response,
             401,
             page(
-                "Pi Pocket",
-                `<h1>Link expired</h1><p>That login link is not valid. Use the link Pi Pocket prints when it starts, or ask someone signed in for a new invite.</p>`,
+                "HADAL",
+                `<h1>Link expired</h1><p>That login link is not valid. Use the link HADAL prints when it starts, or ask someone signed in for a new invite.</p>`,
             ),
             "text/html; charset=utf-8",
         );
@@ -61,7 +61,7 @@ export async function login(
             response,
             200,
             page(
-                "Switch account? · Pi Pocket",
+                "Switch account? · HADAL",
                 `<h1>Switch account?</h1><p>This browser is signed in as ${escapeHtml(current.name)}. The link you opened signs it in as ${escapeHtml(signingIn.name)} instead.</p><form method="post" action="/login"><input type="hidden" name="token" value="${escapeHtml(token)}"><input type="hidden" name="next" value="${escapeHtml(next)}"><button type="submit">Sign in as ${escapeHtml(signingIn.name)}</button></form><p><a href="/">Stay signed in as ${escapeHtml(current.name)}</a></p>`,
             ),
             "text/html; charset=utf-8",
@@ -86,7 +86,7 @@ export async function join(
 ): Promise<void> {
     if (request.method === "POST") {
         if (crossSite(request)) {
-            throw new HttpError(403, "Join from Pi Pocket's own page.");
+            throw new HttpError(403, "Join from HADAL's own page.");
         }
 
         const form = new URLSearchParams((await readBody(request, 10_000)).toString("utf8"));
@@ -96,7 +96,7 @@ export async function join(
             return send(
                 response,
                 410,
-                page("Pi Pocket", "<h1>Invite expired</h1><p>Ask for a new one.</p>"),
+                page("HADAL", "<h1>Invite expired</h1><p>Ask for a new one.</p>"),
                 "text/html; charset=utf-8",
             );
         }
@@ -122,7 +122,7 @@ export async function join(
             response,
             410,
             page(
-                "Pi Pocket",
+                "HADAL",
                 "<h1>Invite expired</h1><p>Each invite works once, and only until it expires. Ask for a new one.</p>",
             ),
             "text/html; charset=utf-8",
@@ -141,8 +141,8 @@ export async function join(
             response,
             200,
             page(
-                "Sign in as owner · Pi Pocket",
-                `<h1>Sign in as owner</h1><p>This device will sign in as you, the owner. It gets full control of Pi Pocket and of this machine.</p>${switching}<form method="post"><button type="submit">Sign in as owner</button></form>`,
+                "Sign in as owner · HADAL",
+                `<h1>Sign in as owner</h1><p>This device will sign in as you, the owner. It gets full control of HADAL and of this machine.</p>${switching}<form method="post"><button type="submit">Sign in as owner</button></form>`,
             ),
             "text/html; charset=utf-8",
             { "referrer-policy": "no-referrer" },
@@ -155,15 +155,15 @@ export async function join(
             : `the session “${escapeHtml(await app.conversationTitle(conversationId(grant.session)))}”`;
     const can =
         grant.role === "viewer"
-            ? `read ${where} and chat with the people there, but not steer Pi`
-            : `read and steer ${where}. Pi can run commands on this machine`;
+            ? `read ${where} and chat with the people there, but not steer HADAL`
+            : `read and steer ${where}. HADAL can run commands on this machine`;
 
     return send(
         response,
         200,
         page(
-            "Join Pi Pocket",
-            `<h1>Join Pi Pocket</h1><p>This device will be able to ${can}.</p><form method="post"><label>Your name<input name="name" maxlength="40" autofocus required placeholder="e.g. Alex"></label><button type="submit">Join</button></form>`,
+            "Join HADAL",
+            `<h1>Join HADAL</h1><p>This device will be able to ${can}.</p><form method="post"><label>Your name<input name="name" maxlength="40" autofocus required placeholder="e.g. Alex"></label><button type="submit">Join</button></form>`,
         ),
         "text/html; charset=utf-8",
     );
@@ -175,8 +175,8 @@ export function sharePage(response: ServerResponse): void {
         response,
         200,
         page(
-            "Share to Pi",
-            `<h1>Open Pi Pocket first</h1><p>Sharing works once Pi Pocket has been opened on this device over https. Open it, then share again.</p><p><a href="/">Open Pi Pocket</a></p>`,
+            "Share to HADAL",
+            `<h1>Open HADAL first</h1><p>Sharing works once HADAL has been opened on this device over https. Open it, then share again.</p><p><a href="/">Open HADAL</a></p>`,
         ),
         "text/html; charset=utf-8",
     );

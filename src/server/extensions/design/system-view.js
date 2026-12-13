@@ -726,8 +726,8 @@ export function createSystemView(env, canvas, sections, widgets) {
             <h3>No design system yet</h3>
             <p class="muted">
                 A design system is the colors, type, spacing, and components of a product, kept in
-                the project. Pi reads it before it designs, and checks each design against it. Here
-                you see it, change it, and publish it.
+                the project. HADAL reads it before it designs, and checks each design against it.
+                Here you see it, change it, and publish it.
             </p>
             ${
                 legacy !== null &&
@@ -735,7 +735,7 @@ export function createSystemView(env, canvas, sections, widgets) {
                     <${Ico} name="book" size=${15} />
                     <span>
                         This project has a Markdown design system
-                        (<code>.pi/design-system.md</code>${`, ${legacy < 1024 ? `${legacy} bytes` : `${(legacy / 1024).toFixed(1)} KB`}). `}Pi
+                        (<code>.pi/design-system.md</code>${`, ${legacy < 1024 ? `${legacy} bytes` : `${(legacy / 1024).toFixed(1)} KB`}). `}HADAL
                         still reads it for its designs. Turn it into tokens to see and edit it here.
                     </span>
                 </p>`
@@ -749,7 +749,7 @@ export function createSystemView(env, canvas, sections, widgets) {
                               onClick=${() => env.askPi(legacy === null ? "create" : "convert")}
                           >
                               <${Ico} name="sparkle" size=${15} />
-                              ${legacy === null ? "Ask Pi to scan this project" : "Ask Pi to convert it"}
+                              ${legacy === null ? "Ask HADAL to scan this project" : "Ask HADAL to convert it"}
                           </button>
                           ${
                               legacy !== null &&
@@ -763,7 +763,7 @@ export function createSystemView(env, canvas, sections, widgets) {
                           }
                       </div>`
                     : html`<p class="muted small">
-                          People who can steer the session can ask Pi to make one.
+                          People who can steer the session can ask HADAL to make one.
                       </p>`
             }
         </div>`;

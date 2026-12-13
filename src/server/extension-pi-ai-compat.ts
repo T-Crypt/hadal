@@ -1,6 +1,6 @@
 /**
  * The drop-in-only `@earendil-works/pi-ai`: pi-ai, plus TypeBox's `Type`, which pi-ai's main entry no longer exports
- * since Pi 1.5, and a `StringEnum` built with TypeBox, as Pi's own extension loader gives. Drop-ins and gallery
+ * since HADAL 1.5, and a `StringEnum` built with TypeBox, as HADAL's own extension loader gives. Drop-ins and gallery
  * extensions written before it build their tool schemas with `Type`.
  */
 import { type TUnsafe, Type } from "typebox";

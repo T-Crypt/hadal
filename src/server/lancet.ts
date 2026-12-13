@@ -1,9 +1,9 @@
 /**
- * Lancet Guard, borrowed from the user's Pi install.
+ * Lancet Guard, borrowed from the user's HADAL install.
  *
- * Pi Pocket runs its tools outside Pi, so Pi's extensions do not see them. This module loads the gate, rules, and
+ * HADAL runs its tools outside HADAL, so HADAL's extensions do not see them. This module loads the gate, rules, and
  * classifier of the installed `specpi-lancet-guard` package and exposes one `judge()` call. The guard's own settings
- * file (`~/.pi/lancet-guard.json`) decides whether it is on, exactly as it does inside Pi.
+ * file (`~/.pi/lancet-guard.json`) decides whether it is on, exactly as it does inside HADAL.
  */
 import { existsSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -13,6 +13,7 @@ import { pathToFileURL } from "node:url";
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
 import { createJiti } from "jiti";
 import { describe } from "./errors.ts";
+import { env } from "./env.ts";
 
 export type GateDecision =
     | { action: "allow"; source: string; reason: string; audited: boolean; score?: number }
@@ -90,12 +91,12 @@ export class LancetGuard {
     readonly #abort = new AbortController();
     readonly #verdicts = new Map<string, Awaited<ReturnType<Scorer>>>();
 
-    /** True when PI_POCKET_GUARD=off turned the guard off for this process. */
-    readonly disabled = process.env.PI_POCKET_GUARD === "off";
+    /** True when HADAL_GUARD=off turned the guard off for this process. */
+    readonly disabled = env("GUARD") === "off";
 
     constructor() {
         const candidates = [
-            process.env.PI_POCKET_LANCET_DIR,
+            env("LANCET_DIR"),
             join(getAgentDir(), "npm", "node_modules", "specpi-lancet-guard"),
             join(
                 getAgentDir(),
@@ -185,7 +186,7 @@ export class LancetGuard {
         try {
             state = (await this.#modelStore()).modelState();
         } catch {
-            // A package from before the model downloader: Pi's `/lancet-guard setup` is the way.
+            // A package from before the model downloader: HADAL's `/lancet-guard setup` is the way.
             return undefined;
         }
 
@@ -205,7 +206,7 @@ export class LancetGuard {
     }
 
     /**
-     * Download and check the pinned LANCET model, the same download Pi's `/lancet-guard setup` does. One download at a
+     * Download and check the pinned LANCET model, the same download HADAL's `/lancet-guard setup` does. One download at a
      * time: a call while one runs joins it. `changed` runs when its step changes. Nothing else starts this.
      */
     setupModel(changed: () => void = () => {}): Promise<void> {
@@ -273,16 +274,23 @@ export class LancetGuard {
             return {
                 available: false,
                 enabled: false,
-                detail: "Lancet Guard is off (PI_POCKET_GUARD=off); tools run unguarded.",
+                detail: "Lancet Guard is off (HADAL_GUARD=off); tools run unguarded.",
             };
         }
 
         if (this.directory === undefined) {
-            return {
-                available: false,
-                enabled: false,
-                detail: "Lancet Guard is not installed in Pi; tools run unguarded.",
-            };
+            // Switched on in its own settings but nowhere to load from: the same fail-closed reading `judge` gives.
+            return this.#switchedOn()
+                ? {
+                      available: false,
+                      enabled: true,
+                      detail: `Lancet Guard is on in ${this.settingsFile} but not installed in Pi, so bash, background, write, and edit calls are blocked.`,
+                  }
+                : {
+                      available: false,
+                      enabled: false,
+                      detail: "Lancet Guard is not installed in Pi; tools run unguarded.",
+                  };
         }
 
         try {
@@ -356,7 +364,13 @@ export class LancetGuard {
             return undefined;
         }
 
-        if (this.disabled || this.directory === undefined) {
+        if (this.disabled) {
+            return undefined;
+        }
+
+        // Not installed in Pi at all: only a guard the person switched on may block, so ask its settings first. One that
+        // is off stays out of the way; one that is on falls through to the load, which fails, and that blocks.
+        if (this.directory === undefined && !this.#switchedOn()) {
             return undefined;
         }
 

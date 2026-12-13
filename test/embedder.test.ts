@@ -47,7 +47,7 @@ function embedderTab(id: ConversationId | undefined, user = owner(app)) {
     return { client, sent };
 }
 
-test("/api/pocket/info answers without a sign-in, with the app bridge version and no Pi Pocket version", async () => {
+test("/api/pocket/info answers without a sign-in, with the app bridge version and no HADAL version", async () => {
     const server = createServer(
         createHandler({ app, listen: { host: "127.0.0.1", port: 0 }, restart: () => {} }),
     );
@@ -59,7 +59,7 @@ test("/api/pocket/info answers without a sign-in, with the app bridge version an
         const response = await fetch(`http://127.0.0.1:${port}/api/pocket/info`);
 
         assert.equal(response.status, 200);
-        assert.deepEqual(await response.json(), { name: "pi-pocket", bridge: 1 });
+        assert.deepEqual(await response.json(), { name: "hadal", bridge: 1 });
 
         // Everything else under /api still needs a sign-in.
         assert.equal((await fetch(`http://127.0.0.1:${port}/api/me`)).status, 401);
@@ -93,7 +93,7 @@ test("a page from before 0.28.0-beta.7 (`host=notify`), open across an update, s
     }
 });
 
-test("an embedder hidden in its tray gets Pi finished; one that shows the session gets nothing", async () => {
+test("an embedder hidden in its tray gets HADAL finished; one that shows the session gets nothing", async () => {
     const id = await newSession(app);
     const embedder = embedderTab(id);
 
@@ -112,7 +112,7 @@ test("an embedder hidden in its tray gets Pi finished; one that shows the sessio
 
         const [message] = embedder.sent();
 
-        assert.equal(message?.title.startsWith("Pi finished · "), true);
+        assert.equal(message?.title.startsWith("HADAL finished · "), true);
         assert.equal(message?.body, "echo: second");
         assert.equal(message?.url, `/s/${String(id)}`);
         assert.equal(message?.tag, `done-${String(id)}`);

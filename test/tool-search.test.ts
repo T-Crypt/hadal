@@ -16,23 +16,14 @@ import { after, before, test } from "node:test";
 import type { FauxResponseStep } from "@earendil-works/pi-ai";
 import { fauxAssistantMessage, fauxText, fauxToolCall } from "@earendil-works/pi-ai/providers/faux";
 import type { ConversationId } from "@earendil-works/pi-durable";
-import { findBrowser } from "../src/server/browser/discovery.ts";
 import { SubagentsDoc } from "../src/server/docs.ts";
 
 let app: App;
 /** The sections of the newest request, by name: every system message adds the ones that changed since the last. */
 let sections: Record<string, string> = {};
-let resultParts: string[] = [];
 
 const route: FauxResponseStep = (request) => {
     const { role, text } = lastText(request as never);
-    const last = (request.messages as { role: string; content?: { type: string }[] }[]).findLast(
-        (message) => message.role !== "system",
-    );
-
-    if (last?.role === "toolResult") {
-        resultParts = (last.content ?? []).map((part) => part.type);
-    }
 
     sections = Object.assign(
         {},
@@ -257,20 +248,18 @@ test("on any other model, a search leaves the tool list alone and the tool is ca
     assert.ok(callable.includes("browser"), "a script can call it");
 });
 
-test("on that route, a screenshot taken by a script reaches the model", async (t) => {
-    if (findBrowser() === undefined) {
-        return t.skip("no Chromium-based browser on this machine");
-    }
-
+// Upstream checks here that a screenshot from a script reaches the model on the codemode route. In HADAL the browser
+// takes that route never: it is usable only where a person turned browser use on, and then it is offered at once.
+test("with browser use on, the browser is offered at once, not through a search", async () => {
     const id = await newSession(app);
 
-    await app.commands.configure(id, owner(app), {
-        model: { provider: "faux", modelId: "faux-vision" },
-    });
-    await say(app, id, "need the browser");
-    await say(app, id, "screenshot from a script");
+    await app.commands.setBrowserUse(id, owner(app), true);
+    await say(app, id, "hello");
 
-    assert.deepEqual(resultParts, ["text", "text", "image"]);
+    const { offered, waiting } = await agent(id);
+
+    assert.ok(offered.includes("browser"), "the browser is offered");
+    assert.ok(!waiting.includes("browser"), "it does not wait for a search");
 });
 
 test("a word that is no tool's name searches, and gives at most two matches", async () => {
@@ -287,7 +276,7 @@ test("a word that is no tool's name searches, and gives at most two matches", as
     assert.ok(headings >= 1 && headings <= 2, `matches: ${headings}`);
 });
 
-test("plan mode lets Pi load a tool", async () => {
+test("plan mode lets HADAL load a tool", async () => {
     const { blockedInPlanMode } = await import("../src/server/extensions/plan.ts");
 
     assert.equal(blockedInPlanMode("tool_search", { query: "browser" }), undefined);

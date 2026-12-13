@@ -1,12 +1,12 @@
 {
-    "name": "Pi Pocket",
-    "short_name": "Pi Pocket",
-    "description": "Durable, multiplayer Pi agents in your browser",
+    "name": "HADAL",
+    "short_name": "HADAL",
+    "description": "A self-hosted agent harness, built for local models.",
     "start_url": "/",
     "scope": "/",
     "display": "standalone",
-    "background_color": "#13141c",
-    "theme_color": "#13141c",
+    "background_color": "#0a1014",
+    "theme_color": "#0a1014",
     "share_target": {
         "action": "/share",
         "method": "POST",

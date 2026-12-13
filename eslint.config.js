@@ -5,7 +5,13 @@ import tseslint from "typescript-eslint";
 // Layout only: Prettier formats, and these rules give the code room to breathe.
 export default [
     {
-        ignores: ["node_modules/**", "data/**", "docs-site/dist/**", "docs-site/.astro/**"],
+        ignores: [
+            "node_modules/**",
+            "data/**",
+            "docs-site/dist/**",
+            "docs-site/.astro/**",
+            ".agents/**", // skill payloads dropped in by skill tooling: not app code, not in the repo
+        ],
     },
     {
         files: ["**/*.ts"],

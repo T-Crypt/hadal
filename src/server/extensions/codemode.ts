@@ -47,7 +47,7 @@ const CHARS_PER_TOKEN = 4;
 const MAX_NESTED_CHARS = 1_000_000;
 const MEMORY_LIMIT_BYTES = 256 * 1024 * 1024;
 const MAX_NESTED_IMAGES = 4;
-/** How much of the request the Only listing can take: Pi's default `codemode.inlineBudget`, 3,000 tokens. */
+/** How much of the request the Only listing can take: HADAL's default `codemode.inlineBudget`, 3,000 tokens. */
 const INLINE_BUDGET = 3_000 * CHARS_PER_TOKEN;
 /**
  * Declared in Only mode too: tool search loads waiting tools. The cards of `artifact`, `ask`, and `memory` read their
@@ -171,7 +171,7 @@ async function budget(
     const head = combined.slice(0, Math.floor(limit / 2));
     const tail = combined.slice(-(limit - head.length));
     let text = `Warning: output truncated (about ${Math.ceil(combined.length / CHARS_PER_TOKEN)} tokens, ${combined.split("\n").length} lines)\n\n${head}\n… ${Math.ceil((combined.length - limit) / CHARS_PER_TOKEN)} tokens not shown …\n${tail}`;
-    const path = join(tmpdir(), `pi-pocket-codemode-${randomBytes(8).toString("hex")}.txt`);
+    const path = join(tmpdir(), `hadal-codemode-${randomBytes(8).toString("hex")}.txt`);
 
     try {
         await writeFile(path, combined, { mode: 0o600 });
@@ -190,7 +190,7 @@ async function budget(
     };
 }
 
-/** The Only section: each tool that only scripts can call, smallest first within the budget as Pi does, then names. */
+/** The Only section: each tool that only scripts can call, smallest first within the budget as HADAL does, then names. */
 function listing(tools: readonly ToolRegistration[]): string | undefined {
     if (tools.length === 0) {
         return undefined;
@@ -227,7 +227,7 @@ export default function createCodemode(host: PocketHost, web?: ExtensionWeb) {
             name: "mode",
             label: "Mode",
             description:
-                "On: Pi calls its tools directly or from scripts. Only: Pi calls them only from scripts.",
+                "On: HADAL calls its tools directly or from scripts. Only: HADAL calls them only from scripts.",
             type: "choice",
             default: "on",
             choices: [

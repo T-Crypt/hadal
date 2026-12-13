@@ -14,7 +14,7 @@ const FIND_PAGES = 25;
 const FULL_READS = 50;
 
 /**
- * What an entry says, to find text in: messages, Pi's calls' paths and commands, commands people ran, notes. `whole`
+ * What an entry says, to find text in: messages, HADAL's calls' paths and commands, commands people ran, notes. `whole`
  * is the full text of a presented input the view clipped, once read.
  */
 function searchText(entry, whole) {
@@ -53,7 +53,7 @@ function speaker(entry) {
     const { view, users, me } = store.state;
 
     if (entry.kind === "assistant") {
-        return "Pi";
+        return "HADAL";
     }
 
     if (entry.kind === "shell" || entry.kind === "command" || entry.kind === "note") {

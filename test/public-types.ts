@@ -78,6 +78,14 @@ type Internal =
     | "goals"
     | "browsers"
     | "memory"
+    // Oh-My-Pocket's own, for its built-in modules.
+    | "routerFor"
+    | "envFor"
+    | "loopGuard"
+    | "pruner"
+    | "readOnlyCalls"
+    | "reloadModule"
+    | "hosts"
     | "toolNames";
 
 type PublicHost = Pick<PocketHost, keyof Host>;

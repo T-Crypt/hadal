@@ -1,6 +1,6 @@
 # Releases
 
-Pi Pocket ships a stable release every Friday. Between two Fridays, the next release comes out as betas that people can choose to run.
+HADAL ships a stable release every Friday. Between two Fridays, the next release comes out as betas that people can choose to run.
 
 ## The week
 
@@ -15,7 +15,7 @@ A week with nothing to ship has no release. A change that is not ready by the fr
 
 ## Versions
 
-- **A weekly release is a minor version**: 0.26.0, then 0.27.0. Pi Pocket is before 1.0, so a minor version can also change behavior. The notes say so.
+- **A weekly release is a minor version**: 0.26.0, then 0.27.0. HADAL is before 1.0, so a minor version can also change behavior. The notes say so.
 - **A beta is the next release with a number**: `0.27.0-beta.1`, `0.27.0-beta.2`. Its commit is "Version 0.27.0-beta.N", and only `package.json` and `package-lock.json` change in it.
 - **A fix that cannot wait for Friday is a patch release** (0.27.1), from the last release's tag, on any day. It goes into the open release branch too.
 
@@ -37,8 +37,8 @@ A pre-release on GitHub is not the repository's latest release, and the version 
 
 ## Running betas
 
-- **From the app**: turn on **Beta updates** in Menu → Extensions → Installed → Pi Pocket updates (since 0.27.0). Menu → Update Pi Pocket then offers betas too, marked **Beta**. Turn it off to wait for the next stable release: the app never offers an older version. With **Install new versions by themselves** on too, betas install by themselves.
-- **A global npm install**: `npm install -g pi-pocket@beta`. Go back with `npm install -g pi-pocket@latest`.
+- **From the app**: turn on **Beta updates** in Menu → Extensions → Installed → HADAL updates (since 0.27.0). Menu → Update HADAL then offers betas too, marked **Beta**. Turn it off to wait for the next stable release: the app never offers an older version. With **Install new versions by themselves** on too, betas install by themselves.
+- **A global npm install**: `npm install -g hadal@beta`. Go back with `npm install -g hadal@latest`.
 - **A git checkout**: `git checkout v0.27.0-beta.1`, then `npm install`.
 
-A beta is tested less than a release. Back up `~/.pi-pocket` before you run one: a beta can change stored data one way, and then the version before it cannot read the data.
+A beta is tested less than a release. Back up `~/.hadal` before you run one: a beta can change stored data one way, and then the version before it cannot read the data.

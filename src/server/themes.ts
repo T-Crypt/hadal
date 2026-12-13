@@ -261,7 +261,7 @@ export type ThemeFile = { css: string } | (FileStat & { type: string });
 export interface ThemesOptions {
     builtIn: string;
     dataDir: string;
-    /** Pi Pocket's version, for a theme's `minPocket`: its package's, unless a test says otherwise. */
+    /** HADAL's version, for a theme's `minPocket`: its package's, unless a test says otherwise. */
     version?: string;
     /** Something about a theme only the owner can mend. */
     notify: (message: string) => void;
@@ -346,7 +346,7 @@ export class Themes {
         return this.#failure;
     }
 
-    /** While an update moves Pi Pocket's checkout, the built-in themes' edits are read at the restart after it. */
+    /** While an update moves HADAL's checkout, the built-in themes' edits are read at the restart after it. */
     #paused = false;
 
     pause(paused: boolean): void {
@@ -802,7 +802,7 @@ export class Themes {
             if (seen.has(id) || (!builtIn && this.#reserved.has(id))) {
                 misnamed.set(
                     dir,
-                    "its folder has the name of a theme or colors that come with Pi Pocket",
+                    "its folder has the name of a theme or colors that come with HADAL",
                 );
                 continue;
             }

@@ -1,4 +1,4 @@
-// Pi Pocket web app. No build step: edit a file under web/ and every open browser reloads.
+// HADAL web app. No build step: edit a file under web/ and every open browser reloads.
 import { render } from "preact";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import { folderColor } from "./avatar.js";
@@ -40,17 +40,19 @@ import {
     pipBoard,
     togglePip,
 } from "./pip.js";
-import { Drawer, RailNav, ResizeHandle, SessionList, toSessions } from "./sessions.js";
+import { Drawer, envLight, RailNav, ResizeHandle, SessionList, toSessions } from "./sessions.js";
 import { SessionTabs } from "./session-tabs.js";
 // Loaded for what it does: it gives replies' Markdown the component for pages, images, and diffs in code blocks.
 import "./rich.js";
 import { takeShare } from "./share.js";
+import { startAtmosphere } from "./atmosphere.js";
 import { QuoteReplyButton } from "./quote-reply.js";
 import { Sheets } from "./sheets.js";
 import { defineItem, slotItems } from "./slots.js";
 import { branchAvailable, headLabel } from "./sheets/branch.js";
 import { SignIn } from "./signin.js";
 import { openSubagents } from "./subagents.js";
+import { RouterEditor } from "./routers.js";
 import { RunningBoard } from "./running-board.js";
 import { SubagentsBoard } from "./subagents-board.js";
 import {
@@ -91,7 +93,7 @@ import { toggleDictation } from "./voice.js";
 /** What changed in the session's folder: lines added and removed, and how many files. It opens Changes. */
 function ChangesButton() {
     const { changes } = useChanges();
-    // Outside a repository Pi's edits are all there is to review (in one, they are what was committed since).
+    // Outside a repository HADAL's edits are all there is to review (in one, they are what was committed since).
     const files = [...(changes?.files ?? []), ...(changes?.repo ? [] : (changes?.piOnly ?? []))];
 
     if (files.length === 0) {
@@ -206,18 +208,18 @@ defineItem("topbar", {
         </button>`,
 });
 
-// PiP opened as a board (Appearance → PiP → Board): its × closes it, back to what was in the session's place.
+// Lantern opened as a board (Appearance → Lantern → Board): its × closes it, back to what was in the session's place.
 defineItem("topbar", {
     id: "core:pip-close",
-    label: "Close PiP",
+    label: "Close Lantern",
     order: 1100,
     fixed: true,
     render: () =>
         pipBoard() &&
         html`<button
             class="icon-button"
-            aria-label="Close PiP"
-            title="Close PiP"
+            aria-label="Close Lantern"
+            title="Close Lantern"
             onClick=${closePip}
         >
             <${Icon} name="close" />
@@ -247,7 +249,33 @@ function Topbar() {
         [sessions, conversationId],
     );
     const title = conversation?.title ?? listed ?? (store.state.missing ? "Not found" : "Loading…");
-    // How far down it reaches: PiP's window on a short wide screen stops below its buttons.
+
+    // The readout rail: the same figures the status line under the message box shows, read across the top like a
+    // control room. Desk only; on a phone the status line is the readout. Every value is the store's own, so the rail
+    // is always what the session is.
+    const agent = view.agent;
+    const ctxWindow = agent?.contextWindow;
+    const ctxUsed = view.stats?.contextTokens ?? 0;
+    const ctxPercent = ctxWindow ? Math.min(100, Math.round((ctxUsed / ctxWindow) * 100)) : null;
+    const ctxSteps = ctxPercent === null ? 0 : Math.round(ctxPercent / 10);
+    const railModel = agent ? modelLabel(agent) : null;
+    const railThink =
+        agent?.thinkingLevel && agent.thinkingLevel !== "off" ? agent.thinkingLevel : null;
+    const railSpend = conversation?.spend?.spent ?? view.stats?.cost ?? 0;
+    const here = store.state.presence.length || view.viewers?.length || 1;
+    const current = sessions.find((session) => session.id === conversationId);
+    // The same light the navigator's environment row shows: every live session in this folder, not this one alone.
+    const envState = current
+        ? envLight(sessions.filter((session) => session.cwd === current.cwd && !session.archived))
+        : "idle";
+    const envTitle =
+        envState === "warn"
+            ? "A session in this environment is waiting for you"
+            : envState === "busy"
+              ? "HADAL is working in this environment"
+              : "Nothing here needs you";
+
+    // How far down it reaches: Lantern's window on a short wide screen stops below its buttons.
     const edge = useEdge("--topbar-h", (rect) => rect.bottom);
 
     return html`<header class="topbar" data-part="topbar" ref=${edge}>
@@ -315,6 +343,29 @@ function Topbar() {
                               html`<span class="title-worktree" aria-hidden="true">worktree</span>`
                           }`
                 }
+            </span>
+        </div>
+        <div class="rail-readout" data-part="rail-readout">
+            <span class=${`rail-env rail-env--${envState}`} title=${envTitle} aria-hidden="true"></span>
+            ${railModel && html`<span class="rail-seg"><span class="lab">model</span><b>${railModel}</b></span>`}
+            ${current?.sealed && html`<span class="rail-seg rail-seg--seal" title="This session is locked to local models: its folder is locked"><span class="lab">seal</span><b>local</b></span>`}
+            ${railThink && html`<span class="rail-seg rail-seg--think"><span class="lab">think</span><b>${railThink}</b></span>`}
+            ${
+                ctxPercent !== null &&
+                html`<span class="rail-seg" title=${`${ctxUsed} of ${ctxWindow} tokens in context`}>
+                    <span class="lab">ctx</span>
+                    <span class="meter" aria-hidden="true"
+                        >${Array.from(
+                            { length: 10 },
+                            (_, i) => html`<i class=${i < ctxSteps ? "on" : ""}></i>`,
+                        )}</span
+                    ><b>${ctxPercent}%</b>
+                </span>`
+            }
+            ${railSpend > 0 && html`<span class="rail-seg"><span class="lab">spend</span><b>$${railSpend.toFixed(2)}</b></span>`}
+            ${current?.busy && html`<span class="rail-seg rail-seg--now"><span class="lab">now</span><b class="signal">working…</b></span>`}
+            <span class="rail-right">
+                <span class="rail-seg" title=${`${here} here`}><span class="lab">who</span><b>${here}</b></span>
             </span>
         </div>
         ${slotItems("topbar").map(({ node }) => node)}
@@ -512,8 +563,8 @@ function App() {
 
     useEffect(() => {
         document.title = state.view.conversation?.title
-            ? `${state.view.conversation.title} · Pi Pocket`
-            : "Pi Pocket";
+            ? `${state.view.conversation.title} · HADAL`
+            : "HADAL";
     }, [state.view.conversation?.title]);
 
     if (state.me === undefined) {
@@ -532,9 +583,9 @@ function App() {
     // The sidebar and the splash show only on wide screens (style.css): narrower, they are not drawn at all. A phone
     // drew the sidebar's session list beside its own, hidden, on each change and each Back.
     const sidebar = WIDE.matches;
-    // The subagents board, or an extension's page, takes the conversation's place, and the panels beside it give it
-    // their room.
-    const board = state.board;
+    // The subagents board, the router editor, or an extension's page takes the conversation's place, and the panels
+    // beside it give it their room.
+    const board = state.board || state.routersOpen;
     const page = !board && state.page !== null;
     const placed = board || page;
     const browsing =
@@ -565,14 +616,16 @@ function App() {
         </aside>
         <div class=${`pane window ${placed ? "boarded" : ""}`} data-part="pane">
             ${
-                board === "running"
-                    ? html`<${RunningBoard} />`
-                    : board
-                      ? html`<${SubagentsBoard} />`
-                      : page
-                        ? html`<${ExtensionPage} key=${`${state.page.module}:${state.page.id}`} />`
-                        : inConversation
-                          ? html`${prefs().sessionTabs && html`<${SessionTabs} />`}<${Topbar} />
+                state.routersOpen
+                    ? html`<${RouterEditor} />`
+                    : board === "running"
+                      ? html`<${RunningBoard} />`
+                      : board
+                        ? html`<${SubagentsBoard} />`
+                        : page
+                          ? html`<${ExtensionPage} key=${`${state.page.module}:${state.page.id}`} />`
+                          : inConversation
+                            ? html`${prefs().sessionTabs && html`<${SessionTabs} />`}<${Topbar} />
                     ${
                         peeking &&
                         tiles.length > 0 &&
@@ -583,12 +636,12 @@ function App() {
                     ${
                         state.view.conversation &&
                         !state.missing &&
-                        // PiP's conversation as a board has PiP's own box, the one its panel has.
+                        // Lantern's conversation as a board has Lantern's own box, the one its panel has.
                         (pipBoard()
                             ? html`<${PipBoardBox}><${StatusLine} /><//>`
                             : html`<${Composer} key=${state.conversationId} />`)
                     }`
-                          : html`<div class="home-list" data-part="home-list">
+                            : html`<div class="home-list" data-part="home-list">
                           <${RailNav} />
                           <${SessionList} />
                       </div>
@@ -807,7 +860,7 @@ addEventListener("keydown", (event) => {
             return;
         }
 
-        // PiP, the assistant over every screen; not under a sheet, where it would open unseen.
+        // Lantern, the assistant over every screen; not under a sheet, where it would open unseen.
         if (event.code === "KeyA" && pipAvailable() && !store.state.sheet) {
             event.preventDefault();
             togglePip();
@@ -815,7 +868,7 @@ addEventListener("keydown", (event) => {
             return;
         }
 
-        // Dictation into the message box in view: PiP's while it is open, else the session's.
+        // Dictation into the message box in view: Lantern's while it is open, else the session's.
         if (
             event.code === "KeyV" &&
             !store.state.sheet &&
@@ -828,7 +881,7 @@ addEventListener("keydown", (event) => {
         }
     }
 
-    // Esc closes PiP first, unless a sheet or the launcher is over it: those close first.
+    // Esc closes Lantern first, unless a sheet or the launcher is over it: those close first.
     if (
         event.key === "Escape" &&
         !event.defaultPrevented &&
@@ -883,13 +936,13 @@ addEventListener("keydown", (event) => {
         openSheet({ type: "shortcuts" });
     }
 });
-/** When Esc was last pressed while Pi worked: a second press soon after stops it. */
+/** When Esc was last pressed while HADAL worked: a second press soon after stops it. */
 let escapedAt = 0;
 /** The notice the first press shows. */
 let escapeNotice = null;
 const ESCAPE_TWICE_MS = 1500;
 
-/** Esc twice stops Pi, as Esc does in other agents' terminals. Twice, since Esc also closes things and leaves fields. */
+/** Esc twice stops HADAL, as Esc does in other agents' terminals. Twice, since Esc also closes things and leaves fields. */
 function stopOnSecondEscape() {
     const { view, sheet, launcher, board, page, drawer } = store.state;
 
@@ -908,9 +961,9 @@ function stopOnSecondEscape() {
     }
 
     escapedAt = Date.now();
-    const notice = (escapeNotice = notify("info", "Press Esc again to stop Pi."));
+    const notice = (escapeNotice = notify("info", "Press Esc again to stop HADAL."));
 
-    // Up only while a second press stops Pi.
+    // Up only while a second press stops HADAL.
     setTimeout(() => dismiss(notice), ESCAPE_TWICE_MS);
 }
 
@@ -974,6 +1027,7 @@ store.subscribe(() => {
     });
 });
 render(html`<${App} />`, root);
+startAtmosphere();
 
 // A notification's link can ask for the chat: `/s/12?chat=1`.
 if (new URLSearchParams(location.search).has("chat")) {
@@ -981,7 +1035,7 @@ if (new URLSearchParams(location.search).has("chat")) {
     openSheet({ type: "chat" });
 }
 
-// PiP's notifications open its panel, over whatever was open: `/?pip=1`. Opened once the server says PiP is here.
+// Lantern's notifications open its panel, over whatever was open: `/?pip=1`. Opened once the server says Lantern is here.
 if (new URLSearchParams(location.search).has("pip")) {
     replaceAddress(location.pathname);
     const stop = store.subscribe(() => {

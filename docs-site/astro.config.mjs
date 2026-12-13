@@ -1,4 +1,4 @@
-// Pi Pocket's docs: Starlight, at https://tannermidd.github.io/pi-pocket/docs/, beside the product site (site/).
+// HADAL's docs: Starlight, at https://github.com/T-Crypt/hadal, beside the product site (site/).
 import { copyFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { defineConfig } from "astro/config";
@@ -33,21 +33,21 @@ const sidebar = SIDEBAR.map(({ label, collapsed, items }) => ({
 }));
 
 export default defineConfig({
-    site: "https://tannermidd.github.io",
-    base: "/pi-pocket/docs",
+    site: "https://github.com/T-Crypt/hadal",
+    base: "/hadal/docs",
     trailingSlash: "always",
     devToolbar: { enabled: false },
     markdown: {
         processor: satteri({ mdastPlugins: [repoMarkdown] }),
     },
     vite: {
-        // Pages and components get Pi Pocket's version this way: what they import is bundled, away from the repo.
+        // Pages and components get HADAL's version this way: what they import is bundled, away from the repo.
         define: { __POCKET_VERSION__: JSON.stringify(VERSION) },
         server: { fs: { allow: [REPO] } },
     },
     integrations: [
         {
-            // A copy of the public types beside the docs, for editors outside a Pi Pocket: /pi-pocket/docs/pocket.d.ts.
+            // A copy of the public types beside the docs, for editors outside a HADAL: /hadal/docs/pocket.d.ts.
             name: "pocket-types",
             hooks: {
                 "astro:build:done": ({ dir }) => {
@@ -60,16 +60,16 @@ export default defineConfig({
             },
         },
         starlight({
-            title: "Pi Pocket docs",
+            title: "HADAL docs",
             description:
-                "Extend Pi Pocket: give Pi tools, rules, and checks, and add pages, buttons, and commands to the app.",
+                "Extend HADAL: give Pi tools, rules, and checks, and add pages, buttons, and commands to the app.",
             logo: { src: "./public/icon.svg", alt: "" },
             favicon: "/icon.svg",
             social: [
                 {
                     icon: "github",
                     label: "GitHub",
-                    href: "https://github.com/TannerMidd/pi-pocket",
+                    href: "https://github.com/T-Crypt/hadal",
                 },
             ],
             components: {

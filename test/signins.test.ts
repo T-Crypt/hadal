@@ -91,7 +91,8 @@ after(async () => {
 });
 
 const listed = () => app.providers.list(true).find((provider) => provider.id === "expiring");
-const marked = () => modelList(app.models, app.signInNeeded).find((model) => model.id === "exp-1");
+const marked = () =>
+    modelList(app.models, undefined, app.signInNeeded).find((model) => model.id === "exp-1");
 
 test("a sign-in that cannot be renewed needs sign-in: the sheet, the models, and the owner say so", async () => {
     // A network that fails on the way changes nothing.
@@ -160,7 +161,7 @@ test("a run that fails on it marks it, and a sign-in that works again clears the
         false,
     );
 
-    // Signed in again outside the app (Pi's terminal app, say): the next answer from it clears the mark.
+    // Signed in again outside the app (HADAL's terminal app, say): the next answer from it clears the mark.
     refusal = undefined;
     await say(app, id, "hello again");
     await until(() => listed()?.needsSignIn === undefined, "the mark cleared by an answer");

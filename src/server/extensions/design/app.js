@@ -235,7 +235,7 @@ export function createApp(pocket, store, shell) {
     const stopApp = app.subscribe((state) => {
         const list = state.view.artifacts;
 
-        // The app tells this on every change while Pi writes: most leave the list as it was.
+        // The app tells this on every change while HADAL writes: most leave the list as it was.
         if (!list || list === seen || state.conversationId !== store.get().conversation) {
             return;
         }

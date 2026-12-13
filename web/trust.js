@@ -5,7 +5,7 @@ import { useEffect } from "preact/hooks";
 import { actions, attempt, closeSheet, notify, openSheet, store } from "./store.js";
 import { html, Icon, Loader, Sheet, shortPath } from "./ui.js";
 
-/** Only the owner decides which projects Pi trusts: the answer goes into Pi's own settings. */
+/** Only the owner decides which projects HADAL trusts: the answer goes into HADAL's own settings. */
 export const trustAvailable = () => store.state.me?.role === "owner";
 
 /** The folders whose question the owner put off in this tab ("Not now"): the sheet and `/trust` still answer it. */
@@ -33,7 +33,7 @@ export function currentTrust() {
         : null;
 }
 
-/** Fetch whether Pi trusts the open conversation's project, unless that is known for its folder (or `force`). */
+/** Fetch whether HADAL trusts the open conversation's project, unless that is known for its folder (or `force`). */
 export function loadTrust({ force = false } = {}) {
     const { conversationId, view, trust } = store.state;
     const cwd = view.agent?.cwd;
@@ -103,7 +103,9 @@ async function decide(choice) {
             ? `${shortPath(info.parent, server?.home)} and the folders in it`
             : "this project";
     const skills =
-        info.skills.length > 0 ? ` Pi has its skills from now on: ${skillNames(info.skills)}.` : "";
+        info.skills.length > 0
+            ? ` HADAL has its skills from now on: ${skillNames(info.skills)}.`
+            : "";
 
     const defaults = info.settings
         ? " Project model defaults apply only to later new sessions; this session will not change."
@@ -134,7 +136,7 @@ export function TrustBar() {
             <strong>Trust this project?</strong>${" "}${
                 info.settings
                     ? `Its .pi/settings.json can set the model and thinking level of later new sessions. This session will not change.${info.skills.length > 0 ? ` Its skills in .agents/skills (${skillNames(info.skills)}) also need trust.` : ""}`
-                    : `Its skills in .agents/skills (${skillNames(info.skills)}) load only in a project Pi trusts.`
+                    : `Its skills in .agents/skills (${skillNames(info.skills)}) load only in a project HADAL trusts.`
             }
         </span>
         <span class="trust-actions">
@@ -169,7 +171,7 @@ function Choice({ label, detail, current, onClick }) {
 }
 
 /**
- * Whether Pi was told not to trust the project: a saved "no", or its setting for undecided projects. A trust store that
+ * Whether HADAL was told not to trust the project: a saved "no", or its setting for undecided projects. A trust store that
  * cannot be read decides nothing (as on the server, `skills.ts`), so the project's .pi/skills load.
  */
 const distrusted = (info) =>
@@ -185,7 +187,7 @@ function ownSkillsText(info) {
 
     if (info.skills.length > 0) {
         texts.push(
-            `In .agents/skills: ${list(info.skills)}. ${info.trusted ? "Pi has them." : "They load once you trust it."}`,
+            `In .agents/skills: ${list(info.skills)}. ${info.trusted ? "HADAL has them." : "They load once you trust it."}`,
         );
     }
 
@@ -200,7 +202,7 @@ function ownSkillsText(info) {
         : [
               info.settings
                   ? "It has no skills of its own."
-                  : "It has no skills of its own, so this changes nothing in Pi Pocket here.",
+                  : "It has no skills of its own, so this changes nothing in HADAL here.",
           ];
 }
 
@@ -220,7 +222,7 @@ function status(info, short) {
         }
 
         return info.skills.length > 0
-            ? "No decision yet. Until there is one, Pi Pocket leaves its skills in .agents/skills off."
+            ? "No decision yet. Until there is one, HADAL leaves its skills in .agents/skills off."
             : "No decision yet.";
     }
 
@@ -231,7 +233,7 @@ function status(info, short) {
         : `${what}, as the folder it is in: ${short(info.saved.path)}.`;
 }
 
-/** The project's trust, and the three answers Pi's `/trust` offers. */
+/** The project's trust, and the three answers HADAL's `/trust` offers. */
 export function TrustSheet() {
     const { server } = store.state;
     const short = (path) => shortPath(path, server?.home);

@@ -47,7 +47,7 @@ export async function stageNpmUpdate(
                 "--no-audit",
                 "--no-fund",
                 "--",
-                options.spec ?? `pi-pocket@${version}`,
+                options.spec ?? `hadal@${version}`,
             ];
             const child = spawn(
                 command.shell ? `"${command.file}"` : command.file,
@@ -86,7 +86,7 @@ export async function stageNpmUpdate(
             await readFile(`${stagedPackagePath(appRoot)}/package.json`, "utf8"),
         ) as { name?: unknown; version?: unknown };
 
-        if (manifest.name !== "pi-pocket" || manifest.version !== version) {
+        if (manifest.name !== "hadal" || manifest.version !== version) {
             throw new Error(
                 "The staged npm package does not match the requested name and version.",
             );

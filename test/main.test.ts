@@ -1,4 +1,4 @@
-// The server process: how it starts and stops. Each test runs `src/server/main.ts` with its own data and Pi folders.
+// The server process: how it starts and stops. Each test runs `src/server/main.ts` with its own data and HADAL folders.
 import assert from "node:assert/strict";
 import { type ChildProcess, spawn } from "node:child_process";
 import { once } from "node:events";
@@ -89,7 +89,7 @@ test("a taken port stops the server before it opens the database", async () => {
         assert.deepEqual(await exit(proc), { code: 78, signal: null });
         assert.match(output(), /already in use/);
         assert.equal(
-            existsSync(join(data, "pocket.sqlite")),
+            existsSync(join(data, "hadal.sqlite")),
             false,
             "no database was opened, so no work resumed",
         );
@@ -106,8 +106,8 @@ test("a keep-alive time out of range stops the server before it opens the databa
         });
 
         assert.notEqual((await exit(proc)).code, 0, value);
-        assert.match(output(), /PI_POCKET_KEEPALIVE_SECONDS must be/, value);
-        assert.equal(existsSync(join(data, "pocket.sqlite")), false, value);
+        assert.match(output(), /HADAL_KEEPALIVE_SECONDS must be/, value);
+        assert.equal(existsSync(join(data, "hadal.sqlite")), false, value);
     }
 });
 
@@ -160,7 +160,7 @@ test(
         const port = await freePort();
         const { proc, data, output } = server("hup", port, { PI_POCKET_KEEPALIVE_SECONDS: "125" });
 
-        await until(() => output().includes("Pi Pocket is running."), "the server to start");
+        await until(() => output().includes("HADAL is running."), "the server to start");
         const response = await fetch(`http://127.0.0.1:${port}/`);
 
         assert.equal(response.status, 200);

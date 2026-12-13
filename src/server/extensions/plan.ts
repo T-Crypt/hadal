@@ -1,8 +1,8 @@
 /**
- * Plan mode lets Pi read and explore but change nothing, so it proposes a plan for people to approve first. While a
- * session is in plan mode, Pi may read files, run read-only shell commands, publish artifacts, look at pages in the
+ * Plan mode lets HADAL read and explore but change nothing, so it proposes a plan for people to approve first. While a
+ * session is in plan mode, HADAL may read files, run read-only shell commands, publish artifacts, look at pages in the
  * browser, run codemode scripts (whose calls get the same checks), and call tools their extension marks read-only;
- * everything else is blocked with a note saying why. This keeps Pi to planning; it is not a security boundary: Lancet
+ * everything else is blocked with a note saying why. This keeps HADAL to planning; it is not a security boundary: Lancet
  * Guard is. Programs that people configured to run on their own, such as a git diff driver or file system monitor, run
  * as they would for anyone.
  */
@@ -18,7 +18,7 @@ import { PlanDoc } from "../docs.ts";
 import type { PocketHost } from "../host.ts";
 import { BUILT_IN_TOOLS } from "../reload.ts";
 
-const PLANNING = `Plan mode is on. Read and explore, then propose a plan; change nothing yet. You can use read, artifact, the browser to look at pages (not to click, type, or run scripts in them), and bash for simple read-only commands such as ls, cat, grep, find, and git status/log/diff/show, without redirects, globs, variables, or command substitution, and tools marked read-only. Subagents inherit plan mode and can explore under the same restrictions. Writing, editing, and other commands are blocked until a person approves the plan. End your answer with the plan as a short numbered list.`;
+const PLANNING = `Plan mode is on. Read and explore, then propose a plan; change nothing yet. You can use read, artifact, the browser to look at pages (not to click, type, or run scripts in them), and bash for simple read-only commands such as ls, cat, grep, find, and git status/log/diff/show/branch (also with -C <folder>), without redirects other than to /dev/null, globs, variables, or command substitution, and tools marked read-only (listing or reading a board, say). Subagents inherit plan mode and can explore under the same restrictions. Writing, editing, and other commands are blocked until a person approves the plan. End your answer with the plan as a short numbered list.`;
 
 /** Tools that change nothing, or whose own calls are checked in plan mode (codemode's, and a subagent's in its own plan mode). */
 const ALWAYS_ALLOWED = new Set([
@@ -79,12 +79,34 @@ const GIT_READS = new Set([
     "grep",
 ]);
 
-/** Git commands that only read, without options that write a file or run a program (a pager, an external diff). */
+/** What `git branch` may be given in plan mode: options that only list. A name would create a branch. */
+const BRANCH_LISTS = new Set([
+    "-a",
+    "--all",
+    "-r",
+    "--remotes",
+    "-l",
+    "--list",
+    "-v",
+    "-vv",
+    "--verbose",
+    "--show-current",
+    "--no-color",
+]);
+
+/**
+ * Git commands that only read, without options that write a file or run a program (a pager, an external diff). Before
+ * the command, `--no-pager` and `-C <folder>` may come in any order; `-c` may not, as it can set a pager.
+ */
 const gitReads: ArgsCheck = (args) => {
     let at = 0;
 
-    while (args[at] === "--no-pager") {
-        at++;
+    while (args[at] === "--no-pager" || (args[at] === "-C" && args[at + 1] !== undefined)) {
+        at += args[at] === "-C" ? 2 : 1;
+    }
+
+    if (args[at] === "branch") {
+        return args.slice(at + 1).every((arg) => BRANCH_LISTS.has(arg));
     }
 
     if (!GIT_READS.has(args[at] ?? "")) {
@@ -160,10 +182,14 @@ const READERS: Readonly<Record<string, ArgsCheck>> = {
     whoami: anyArgs,
 };
 
+/** Redirects that write nothing: output thrown away, or errors sent where the output goes. */
+const DISCARDS = /^(?:[12]?>\s*\/dev\/null|2>&1)(?=$|[\s;|&])/;
+
 /**
  * The simple commands of a command line, as words: split at `|`, `||`, `&&`, `;`, and new lines, with quotes and
- * backslashes resolved the way bash does. Undefined for anything that is more than plain words: redirects,
- * substitutions, variables, globs, subshells, background jobs, line continuations, or an unfinished quote.
+ * backslashes resolved the way bash does. Redirects to /dev/null and `2>&1` are dropped, as they write nothing.
+ * Undefined for anything that is more than plain words: other redirects, substitutions, variables, globs, subshells,
+ * background jobs, line continuations, or an unfinished quote.
  */
 export function commandWords(command: string): string[][] | undefined {
     const commands: string[][] = [[]];
@@ -213,6 +239,8 @@ export function commandWords(command: string): string[][] | undefined {
             } else {
                 add(char);
             }
+        } else if (word === undefined && DISCARDS.test(command.slice(at))) {
+            at += DISCARDS.exec(command.slice(at))![0].length - 1;
         } else if (char === "'" || char === '"') {
             quote = char;
             add("");
@@ -267,15 +295,21 @@ export function readOnlyCommand(command: string): boolean {
 }
 
 /**
- * Why a call may not run in plan mode, or undefined when it may. `readOnly`: the tool's extension marks it read-only
- * (`annotations: { readOnlyHint: true }`, as in Pi's tool definitions).
+ * Why a call may not run in plan mode, or undefined when it may. `reads`: tools from extensions that say which of their
+ * calls only read (`PocketHost.readOnlyCalls`). `readOnly`: the tool's extension marks it read-only
+ * (`annotations: { readOnlyHint: true }`, as in the terminal app's tool definitions).
  */
 export function blockedInPlanMode(
     tool: string,
     args: Record<string, unknown>,
     readOnly = false,
+    reads?: ReadonlyMap<string, (args: Record<string, unknown>) => boolean>,
 ): string | undefined {
     if (ALWAYS_ALLOWED.has(tool) || readOnly) {
+        return undefined;
+    }
+
+    if (reads?.get(tool)?.(args) === true) {
         return undefined;
     }
 
@@ -284,7 +318,7 @@ export function blockedInPlanMode(
         return undefined;
     }
 
-    // A data: page is a page Pi writes, scripts and all: looking at pages means pages that exist.
+    // A data: page is a page HADAL writes, scripts and all: looking at pages means pages that exist.
     const scripted =
         tool === "browser" &&
         args.action === "navigate" &&
@@ -308,7 +342,7 @@ export function blockedInPlanMode(
     return `Plan mode is on: ${what}, so it is blocked. Keep exploring with read and read-only commands, then propose your plan; a person approves it before anything changes.`;
 }
 
-export default function createPlan(_host: PocketHost) {
+export default function createPlan(host: PocketHost) {
     return defineExtension({
         name: "pocket-plan",
         sections: [
@@ -338,6 +372,7 @@ export default function createPlan(_host: PocketHost) {
                         call.name,
                         call.arguments as Record<string, unknown>,
                         !BUILT_IN_TOOLS.has(call.name) && tool?.annotations?.readOnlyHint === true,
+                        host.readOnlyCalls,
                     );
 
                     return reason === undefined ? undefined : { block: reason };

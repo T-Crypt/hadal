@@ -134,7 +134,7 @@ const idsIn = (name: string) =>
     );
 
 test(
-    "a browser that kept no choice starts on Recent, with Priority first and Archived an icon",
+    "a browser that kept no choice starts on Folders, with Priority first and Archived an icon",
     real,
     async () => {
         const tabs = await inPage<{ name: string; label: string | null; selected: boolean }[]>(`
@@ -149,7 +149,7 @@ test(
             tabs.map((tab) => tab.name),
             ["priority", "recent", "folders", "archived"],
         );
-        assert.equal(tabs.find((tab) => tab.selected)?.name, "recent");
+        assert.equal(tabs.find((tab) => tab.selected)?.name, "folders");
         assert.equal(tabs.find((tab) => tab.name === "archived")?.label, "Archived");
     },
 );

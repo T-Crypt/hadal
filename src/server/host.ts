@@ -10,14 +10,19 @@ import type {
     TaskId,
     Tx,
 } from "@earendil-works/pi-durable";
+import type { ExecutionEnv } from "@earendil-works/pi-durable/env";
+import type { Hosts } from "./hosts.ts";
 import type { Browsers } from "./browser.ts";
 import type { Gallery } from "./gallery.ts";
 import type { Role, User } from "./config.ts";
 import type { Goals } from "./goals.ts";
 import type { LancetGuard } from "./lancet.ts";
+import type { LoopGuard } from "./loop-guard.ts";
 import type { Memory } from "./memory.ts";
+import type { RouterConfig } from "./routers.ts";
 import type { Pip } from "./pip.ts";
 import type { PipCompaction } from "./pip-compact.ts";
+import type { Pruner } from "./pruner.ts";
 import type { Schedules } from "./schedules.ts";
 import type { BackgroundTasks } from "./background.ts";
 import type { Updates } from "./updates.ts";
@@ -27,7 +32,6 @@ import type { FetchPublic } from "./public-fetch.ts";
 import type { BrowserControl } from "./browser/page.ts";
 import type { CommandEnvProvider, HiddenValue } from "./hidden.ts";
 import type { AppEventName, AppEvents } from "./app-events.ts";
-import type { ExecutionEnv } from "@earendil-works/pi-durable/env";
 import type { SettingField, SettingValue } from "./extension-settings.ts";
 
 export type { SettingField, SettingValue } from "./extension-settings.ts";
@@ -54,7 +58,7 @@ export interface LinkedSession {
 }
 
 /**
- * Sessions that a session starts and messages (`linked-sessions.ts`). Each acts as the person Pi works for in `source`,
+ * Sessions that a session starts and messages (`linked-sessions.ts`). Each acts as the person HADAL works for in `source`,
  * with their checks; a call made again with the same `key` acts once, and returns what the first did.
  */
 export interface LinkedSessionsApi {
@@ -97,18 +101,18 @@ export interface LinkedSessionsApi {
         request: { to: string; archived?: boolean },
         key: string,
     ): Promise<{ archived: boolean; repeating: number }>;
-    /** The sessions linked to `source`, at any distance, that the person Pi works for there sees. */
+    /** The sessions linked to `source`, at any distance, that the person HADAL works for there sees. */
     list(source: ConversationId): Promise<LinkedSession[]>;
 }
 
 /**
- * Ordinary sessions that an extension starts (`extension-sessions.ts`). Each call acts as the person Pi works for in
+ * Ordinary sessions that an extension starts (`extension-sessions.ts`). Each call acts as the person HADAL works for in
  * `source`, with their checks. A call again with the same `key` returns the session the first made, and sends its
  * message once.
  */
 export interface SessionsApi {
     /**
-     * Start an ordinary session for the person Pi works for in `source`, like New session.
+     * Start an ordinary session for the person HADAL works for in `source`, like New session.
      *
      * @experimental In 0.28.
      */
@@ -155,11 +159,11 @@ export interface ApprovalRequest {
     reason: string;
     score?: number;
     createdAt: number;
-    /** Who Pi was working for when the call asked: set by `Approvals`, not by the asker. */
+    /** Who HADAL was working for when the call asked: set by `Approvals`, not by the asker. */
     requestedBy?: string;
     /**
      * A question for a person instead of a call to allow (`host.ask`): what the card asks, and its fields. Only the
-     * person Pi works for answers it; anyone who can steer can decline it. Its values go to the asker, never here.
+     * person HADAL works for answers it; anyone who can steer can decline it. Its values go to the asker, never here.
      */
     form?: AskForm;
 }
@@ -203,7 +207,7 @@ export interface AskField {
     autocomplete?: string;
 }
 
-/** A question for the person Pi works for, on a card in the session (`host.ask`). */
+/** A question for the person HADAL works for, on a card in the session (`host.ask`). */
 export interface AskRequest {
     readonly conversationId: ConversationId;
     /** Unique while it waits, and the same when the call asks again: `${api.taskId}:${api.callId}`. */
@@ -245,7 +249,7 @@ export interface BrowserPageHandle {
     /** The page's address and title now. */
     readonly url: string;
     readonly title: string;
-    /** The page as Pi reads it (`text`, with refs such as `[e12]`) and its controls as data. Refs last until the next. */
+    /** The page as HADAL reads it (`text`, with refs such as `[e12]`) and its controls as data. Refs last until the next. */
     snapshot(): Promise<{
         text: string;
         controls: BrowserControl[];
@@ -259,7 +263,7 @@ export interface BrowserPageHandle {
     ): Promise<{ label: string; kind: string; editable: boolean; password: boolean }>;
     navigate(url: string): Promise<void>;
     click(target: BrowserTarget): Promise<{ label: string; navigated: boolean }>;
-    /** Type as Pi types: what is typed can be seen in the page. */
+    /** Type as HADAL types: what is typed can be seen in the page. */
     type(target: BrowserTarget, text: string, options?: { submit?: boolean }): Promise<string>;
     /** Put a person's value into a field, such as a password: core never shows it, and it is not in what comes back. */
     fill(target: BrowserTarget, value: string): Promise<string>;
@@ -282,13 +286,13 @@ export class Approvals {
     readonly #listeners = new Set<(conversationId: ConversationId) => void>();
     readonly #requesterOf: (conversationId: ConversationId) => string | undefined;
 
-    /** `requesterOf`: who Pi works for in a conversation right now. */
+    /** `requesterOf`: who HADAL works for in a conversation right now. */
     constructor(requesterOf: (conversationId: ConversationId) => string | undefined) {
         this.#requesterOf = requesterOf;
     }
 
     request(asked: ApprovalRequest, context: Context): Promise<ApprovalAnswer> {
-        // Who asked is fixed now: someone writing to Pi while the call waits does not become its requester.
+        // Who asked is fixed now: someone writing to HADAL while the call waits does not become its requester.
         const { requestedBy: _ignored, ...rest } = asked;
         const requestedBy = this.#requesterOf(asked.conversationId);
         const request: ApprovalRequest =
@@ -368,7 +372,7 @@ export interface CommandContext {
 }
 
 /**
- * A command people run from the message box (`web.command(name, command)`), without asking Pi. `scope` says who may run
+ * A command people run from the message box (`web.command(name, command)`), without asking HADAL. `scope` says who may run
  * it: `"conversation"`, whoever may drive the session; `"global"`, the owner alone. Either way it runs in the session it
  * was typed in, and its card goes there.
  */
@@ -383,7 +387,7 @@ export interface ExtensionCommand {
 export type CommandInfo = Omit<ExtensionCommand, "handler"> & { id: string; name: string };
 
 /**
- * Shapes one model request: the payload Pi built and the model. Returns a replacement payload, or undefined to keep
+ * Shapes one model request: the payload HADAL built and the model. Returns a replacement payload, or undefined to keep
  * it.
  */
 export type ModelRequestShaper = (payload: unknown, model: Model<Api>) => unknown | undefined;
@@ -400,7 +404,7 @@ export interface PocketHost {
     readonly approvals: Approvals;
     readonly agentDir: string;
     readonly dataDir: string;
-    /** The running server's Pi Pocket package version, not the extension API level. */
+    /** The running server's HADAL package version, not the extension API level. */
     readonly pocketVersion: string;
     /** Local metadata for an exact provider/modelId; no sign-in check or network request. */
     modelInfo(spec: string):
@@ -412,9 +416,9 @@ export interface PocketHost {
               cost?: { input: number; output: number };
           }
         | undefined;
-    /** Pi's configured extra skill paths, from its settings. */
+    /** HADAL's configured extra skill paths, from its settings. */
     skillPaths(): string[];
-    /** Pi's skills for a session working in `cwd`, from the places Pi looks (`skills.ts`). */
+    /** HADAL's skills for a session working in `cwd`, from the places HADAL looks (`skills.ts`). */
     skills(cwd: string): Skill[];
     /**
      * `provider/modelId` (or a bare model id) to a signed-in model whose sign-in has not expired, or an error that says
@@ -422,17 +426,24 @@ export interface PocketHost {
      */
     resolveModel(spec: string): ModelRef;
     /**
-     * The models Pi may start subagents on, as the owner allowed them (`provider/modelId`).
+     * The models HADAL may start subagents on, as the owner allowed them (`provider/modelId`).
      * Empty, the default: none.
      */
     subagentModels(): readonly string[];
     /**
-     * Why Pi may not use a model now, in words for Pi to pass on (not known here, its provider not signed in, or its
+     * The router a conversation runs as (`routers.ts`), or undefined for a plain session: its prompt, its model, and
+     * the model each stage role runs on. Read when asked, so a change applies to the next request.
+     */
+    routerFor?(conversationId: ConversationId): Promise<RouterConfig | undefined>;
+    /**
+     * Why HADAL may not use a model now, in words for HADAL to pass on (not known here, its provider not signed in, or its
      * sign-in expired), or undefined when it may. `fresh` asks the provider's sign-in again first.
      */
     modelProblem(ref: ModelRef, fresh?: boolean): Promise<string | undefined>;
+    /** The file system a conversation works in: its environment, rooted at the conversation's working directory. */
+    envFor(conversationId: ConversationId): ExecutionEnv;
     /**
-     * Register a model provider with Pi's model runtime, as a Pi extension does: `config` is Pi's own provider
+     * Register a model provider with HADAL's model runtime, as a HADAL extension does: `config` is HADAL's own provider
      * configuration, including the models it starts with and how it refreshes them. The last registration of a name
      * wins. Returns how to remove it again, which puts back the registration before it; a removal of a registration
      * that is not the last one changes nothing.
@@ -442,7 +453,7 @@ export interface PocketHost {
     registerWorkspaceProvider(scheme: string, provider: WorkspaceProvider): () => void;
     /**
      * Shape the request every model call sends: `shape` returns a replacement payload, or undefined to keep it. It runs
-     * after Pi and the caller shaped the request, closest to the wire. Returns how to stop shaping. Only the modules
+     * after HADAL and the caller shaped the request, closest to the wire. Returns how to stop shaping. Only the modules
      * the owner turned on shape requests.
      */
     shapeModelRequests(shape: ModelRequestShaper): () => void;
@@ -453,8 +464,10 @@ export interface PocketHost {
      * @experimental In 0.20: it can change in a minor release (docs/extensions/policies/api-stability.md).
      */
     readonly fetchPublic: FetchPublic;
-    /** Who Pi works for in a conversation now: whose message led to its current work. */
+    /** Who HADAL works for in a conversation now: whose message led to its current work. */
     requesterOf(conversationId: ConversationId): string | undefined;
+    /** Why a tool call that repeats one that already failed (or a third identical one) should not run. */
+    readonly loopGuard: Pick<LoopGuard, "onRequest" | "noteCall" | "blocked">;
     /**
      * The role of a person by id, as core decides it; undefined for an id that is not a person here.
      *
@@ -462,35 +475,35 @@ export interface PocketHost {
      */
     roleOf(personId: string): Role | undefined;
     /**
-     * Listen to what happens in the app: sessions made, renamed, and archived, messages people send to Pi, and
-     * runs that start and end. Returns how to stop; pass that to `web.onDispose`. PiP's conversations send none.
+     * Listen to what happens in the app: sessions made, renamed, and archived, messages people send to HADAL, and
+     * runs that start and end. Returns how to stop; pass that to `web.onDispose`. Lantern's conversations send none.
      *
      * @experimental In 0.22: it can change in a minor release (docs/extensions/policies/api-stability.md).
      */
     on<E extends AppEventName>(event: E, listener: (data: AppEvents[E]) => unknown): () => void;
     /**
-     * Ask the person Pi works for on a card in the session, as an approval asks: their answer, with the values they
-     * typed, goes to the extension, never to Pi or into the transcript. Do not keep the values in a memo or a document.
+     * Ask the person HADAL works for on a card in the session, as an approval asks: their answer, with the values they
+     * typed, goes to the extension, never to HADAL or into the transcript. Do not keep the values in a memo or a document.
      *
      * @experimental In 0.22: it can change in a minor release (docs/extensions/policies/api-stability.md).
      */
     ask(request: AskRequest, context: Context): Promise<AskAnswer>;
     /**
-     * Hide a value from what Pi and people read: command output as it streams, every tool's result, and people's
-     * messages to Pi. It shows as `[label]`. Returns how to stop; pass that to `web.onDispose`.
+     * Hide a value from what HADAL and people read: command output as it streams, every tool's result, and people's
+     * messages to HADAL. It shows as `[label]`. Returns how to stop; pass that to `web.onDispose`.
      *
      * @experimental In 0.22: it can change in a minor release (docs/extensions/policies/api-stability.md).
      */
     hide(value: HiddenValue): () => void;
     /**
-     * Add environment variables to the commands Pi and people run in sessions (bash, `!` commands, checks), chosen for
+     * Add environment variables to the commands HADAL and people run in sessions (bash, `!` commands, checks), chosen for
      * each command. Returns how to stop; pass that to `web.onDispose`.
      *
      * @experimental In 0.22: it can change in a minor release (docs/extensions/policies/api-stability.md).
      */
     commandEnv(provider: CommandEnvProvider): () => void;
     /**
-     * A session's browser page, the one Pi and people use: opened when `open` is true, else only when it is open
+     * A session's browser page, the one HADAL and people use: opened when `open` is true, else only when it is open
      * already. Undefined while the Browser module is off, or with no page.
      *
      * @experimental In 0.22: it can change in a minor release (docs/extensions/policies/api-stability.md).
@@ -506,7 +519,7 @@ export interface PocketHost {
         conversationId?: ConversationId,
     ): void;
     /**
-     * Why work Pi would start in a conversation with nobody asking (a subagent's report, say) may not start now: the
+     * Why work HADAL would start in a conversation with nobody asking (a subagent's report, say) may not start now: the
      * spend limit its session or whoever pays there reached. Undefined when it may.
      */
     heldBack(conversationId: ConversationId): string | undefined;
@@ -514,14 +527,14 @@ export interface PocketHost {
     onLimitsChanged(listener: () => void): () => void;
     /**
      * Sessions that a session starts and messages (`linked-sessions.ts`): each one is an ordinary session, linked to the
-     * one that started it. The checks of the person Pi works for apply, and a call repeated with its key acts once.
+     * one that started it. The checks of the person HADAL works for apply, and a call repeated with its key acts once.
      *
      * @experimental In 0.14: it can change in a minor release (docs/extensions/policies/api-stability.md).
      */
     readonly linkedSessions: LinkedSessionsApi;
     /**
      * Ordinary sessions an extension starts (`extension-sessions.ts`): a top-level session, like New session, for the
-     * person Pi works for in the source. A call repeated with its key returns the first session and sends its message
+     * person HADAL works for in the source. A call repeated with its key returns the first session and sends its message
      * once.
      *
      * @experimental In 0.28: it can change in a minor release (docs/extensions/policies/api-stability.md).
@@ -529,9 +542,9 @@ export interface PocketHost {
     readonly sessions: SessionsApi;
     /** The conversation's current working folder or workspace URI. @experimental @since 0.28.0 */
     cwdOf(conversationId: ConversationId): string;
-    /** Messages to Pi for later: the schedule tool sets up Pi's own. */
+    /** Messages to HADAL for later: the schedule tool sets up HADAL's own. */
     readonly schedules: Pick<Schedules, "add" | "cancel" | "limits" | "list" | "task">;
-    /** Commands Pi runs in the background: the background tool starts, reads, and stops them. */
+    /** Commands HADAL runs in the background: the background tool starts, reads, and stops them. */
     readonly background: Pick<
         BackgroundTasks,
         "start" | "read" | "stop" | "list" | "limits" | "task" | "describe"
@@ -540,7 +553,7 @@ export interface PocketHost {
     readonly goals: Pick<Goals, "get" | "run" | "record" | "mayContinue">;
     /** The built-in browser: a page per conversation, which the people in it watch and use too. */
     readonly browsers: Pick<Browsers, "open">;
-    /** PiP, the owner's assistant: what its tools do, each as PiP's person (`pip.ts`). */
+    /** Lantern, the owner's assistant: what its tools do, each as Lantern's person (`pip.ts`). */
     readonly pip: Pick<
         Pip,
         | "ownerOf"
@@ -566,18 +579,27 @@ export interface PocketHost {
         | "repoWatches"
         | "removeRepoWatch"
     >;
-    /** PiP's compactions: its extension's hook has PiP write its own summaries. */
+    /** Lantern's compactions: its extension's hook has Lantern write its own summaries. */
     readonly pipCompaction: Pick<PipCompaction, "summarize">;
-    /** Sessions' watches of their pull requests: Pi's watch_pr tool starts and stops them. */
+    /** Sessions' compactions pruned before they are summarised (`pruner.ts`): its extension's hook takes the note. */
+    readonly pruner: Pick<Pruner, "summarize">;
+    /** Sessions' watches of their pull requests: HADAL's watch_pr tool starts and stops them. */
     readonly watches: Pick<Watches, "task" | "start" | "stop" | "get">;
-    /** Repository watches: the triggers extension runs their task; PiP's repo_watch tool sets them up. */
+    /** Repository watches: the triggers extension runs their task; Lantern's repo_watch tool sets them up. */
     readonly repoWatches: Pick<RepoWatches, "task">;
-    /** Lessons Pi keeps across sessions (`memory.ts`): the memory tool saves them, and its section lists them. */
+    /** Lessons HADAL keeps across sessions (`memory.ts`): the memory tool saves them, and its section lists them. */
     readonly memory: Pick<Memory, "project" | "applying" | "inForce" | "add" | "change">;
     /**
-     * Text from elsewhere made safe for Pi to read (`fence.ts`): `quoted` gives one line, cut to `max`, without
+     * Tools whose calls only read for some arguments, by tool name: plan mode lets those calls through. An extension
+     * sets its tools here when it loads; a reload sets them again.
+     */
+    readonly readOnlyCalls: Map<string, (args: Record<string, unknown>) => boolean>;
+    /** Load a built-in module's file again (`reload.ts`), as an edit does: for a module whose settings shape it. */
+    reloadModule(file: string): Promise<void>;
+    /**
+     * Text from elsewhere made safe for HADAL to read (`fence.ts`): `quoted` gives one line, cut to `max`, without
      * invisible characters or any tag, in quotes it cannot close; `defang` keeps the lines, but no closing tag survives,
-     * for text put between tags of your own. Tell Pi in the same place that it is data.
+     * for text put between tags of your own. Tell HADAL in the same place that it is data.
      */
     readonly text: { quoted(text: string, max?: number): string; defang(text: string): string };
     /** The thinking levels, lowest first, as a model and a session name them. */
@@ -600,13 +622,18 @@ export interface PocketHost {
         | "shareTheme"
         | "reach"
     >;
-    /** Updates of Pi Pocket itself (`updates.ts`): its extension's routes are the owner's way to them. */
+    /** Updates of HADAL itself (`updates.ts`): its extension's routes are the owner's way to them. */
     readonly updates: Pick<
         Updates,
         "status" | "check" | "apply" | "subscribe" | "setBeta" | "beta"
     >;
     /** The names of the tools that the modules that are on install now, built-in and drop-in. */
     toolNames(): string[];
+    /**
+     * Other machines HADAL may work on over SSH (`hosts.ts`): the ones it is offered, one by name, and the environment a
+     * call with `host` runs in. Optional: a module reloaded into a server older than it works without it.
+     */
+    readonly hosts?: Pick<Hosts, "usable" | "get" | "envFor">;
 }
 
 /**

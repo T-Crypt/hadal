@@ -92,7 +92,7 @@ export interface DesignSystem {
     tokens: ResolvedToken[];
     overrides?: Record<string, string[]>;
     tailwindReset?: string[];
-    /** The DTCG draft of the per-mode files, from `$extensions["com.pi-pocket"].format`: `"2021"` (the default) or `"2025.10"`. */
+    /** The DTCG draft of the per-mode files, from `$extensions["com.hadal"].format`: `"2021"` (the default) or `"2025.10"`. */
     dtcgFormat?: "2021" | "2025.10";
     components: ComponentSpec[];
     /** `guidelines.md`, bounded. Untrusted project text. */
@@ -115,7 +115,7 @@ export interface SystemChange {
     guidelines?: string;
     /**
      * Where the code's tokens came from (a resync), kept on the root of `tokens.json` as
-     * `$extensions["com.pi-pocket"].source`: the folder that was scanned, when, and how many tokens it found. The rest of
+     * `$extensions["com.hadal"].source`: the folder that was scanned, when, and how many tokens it found. The rest of
      * the block stays as it is.
      */
     source?: { path: string; scannedAt: string; tokens: number };

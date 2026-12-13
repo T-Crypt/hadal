@@ -12,7 +12,7 @@ const dirs: string[] = [];
 after(() => dirs.forEach((dir) => rmSync(dir, { recursive: true, force: true })));
 
 function project(files: Record<string, string>): string {
-    const dir = mkdtempSync(join(tmpdir(), "pi-pocket-scan-"));
+    const dir = mkdtempSync(join(tmpdir(), "hadal-scan-"));
 
     dirs.push(dir);
 

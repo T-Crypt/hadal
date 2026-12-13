@@ -1,6 +1,6 @@
 /**
  * Server status: a page on the rail with this machine's load, memory, and uptime, which stays live while it shows.
- * An example drop-in extension with a web part: copy it and `server-status.js` into `~/.pi-pocket/extensions/`, then
+ * An example drop-in extension with a web part: copy it and `server-status.js` into `~/.hadal/extensions/`, then
  * turn it on in Menu → Extensions.
  */
 import { cpus, freemem, hostname, loadavg, totalmem, uptime } from "node:os";
@@ -31,5 +31,5 @@ export default function createServerStatus(_host: unknown, web: Web) {
     timer.unref();
     web.onDispose(() => clearInterval(timer));
 
-    // No tools or hooks for Pi: this module only adds to the app.
+    // No tools or hooks for HADAL: this module only adds to the app.
 }

@@ -1,4 +1,4 @@
-// Publishing Pi Pocket on the tailnet: the version gate, what `tailscale status --json` must say before anything is
+// Publishing HADAL on the tailnet: the version gate, what `tailscale status --json` must say before anything is
 // served, who already holds 443, and the mount itself. The mount runs against a fake tailscale that a test writes into
 // a temp dir: no real tailscale is run and nothing here touches the network.
 import assert from "node:assert/strict";
@@ -226,7 +226,7 @@ interface Fake {
 
 /** A tailscale on PATH that answers from files, so a test can see exactly which commands ran. */
 function fakeTailscale(options: FakeOptions = {}): Fake {
-    const dir = mkdtempSync(join(tmpdir(), "pi-pocket-serve-"));
+    const dir = mkdtempSync(join(tmpdir(), "hadal-serve-"));
     const binary = join(dir, "tailscale");
     const previous = process.env.PATH;
     const files: Record<string, string> = {
@@ -302,7 +302,7 @@ interface Run {
 function withFake(name: string, options: FakeOptions, body: (run: Run) => void | Promise<void>) {
     test(name, { skip: process.platform === "win32" && SKIP_WINDOWS }, async () => {
         const fake = fakeTailscale(options);
-        const data = mkdtempSync(join(tmpdir(), "pi-pocket-launcher-data-"));
+        const data = mkdtempSync(join(tmpdir(), "hadal-launcher-data-"));
         const problems: string[] = [];
         const lifecycle: string[] = [];
         const events: ServeEvents = {
@@ -590,7 +590,7 @@ withFake("a probe that hangs is abandoned and says so", { hang: true }, (run) =>
  */
 async function launchLocal(data: string, port: number, access = "local"): Promise<boolean> {
     const repo = fileURLToPath(new URL("..", import.meta.url));
-    const root = mkdtempSync(join(tmpdir(), "pi-pocket-launcher-"));
+    const root = mkdtempSync(join(tmpdir(), "hadal-launcher-"));
     const started = join(root, "started");
     let launcher: ReturnType<typeof spawn> | undefined;
     let exited: Promise<unknown> | undefined;
@@ -603,7 +603,7 @@ async function launchLocal(data: string, port: number, access = "local"): Promis
             copyFileSync(join(repo, "src", "launcher", file), join(root, "src", "launcher", file));
         }
 
-        for (const file of ["lock.ts", "update-state.ts"]) {
+        for (const file of ["env.ts", "lock.ts", "update-state.ts"]) {
             copyFileSync(join(repo, "src", "server", file), join(root, "src", "server", file));
         }
 

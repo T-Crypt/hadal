@@ -93,8 +93,8 @@ test("discovery asks GET /models with the key", async () => {
     );
 });
 
-test("adding one makes Pi's folder and models.json, keeps the key in auth.json, and Pi has its models", async () => {
-    // Pi's folder as on a machine where Pi never ran.
+test("adding one makes HADAL's folder and models.json, keeps the key in auth.json, and Pi has its models", async () => {
+    // HADAL's folder as on a machine where HADAL never ran.
     rmSync(agentDir, { recursive: true, force: true });
     assert.equal(existsSync(agentDir), false);
 
@@ -142,7 +142,7 @@ test("adding one makes Pi's folder and models.json, keeps the key in auth.json, 
     assert.equal(seenAuth, "Bearer sk-moved");
     await app.customProviders.update("home-llm", { baseUrl, apiKey: "sk-secret" });
 
-    // A move that Pi's check refuses keeps the sign-in it had.
+    // A move that HADAL's check refuses keeps the sign-in it had.
     await assert.rejects(
         app.customProviders.update("home-llm", {
             baseUrl: moved,
@@ -238,7 +238,7 @@ test("an edit keeps what it does not change; no key uses the placeholder; removi
     assert.equal(app.models.getModel("home-llm", "qwen-big"), undefined);
 });
 
-test("a hand-made file with comments, or one Pi refuses, is left alone", async () => {
+test("a hand-made file with comments, or one HADAL refuses, is left alone", async () => {
     const commented = '{\n  // mine\n  "providers": {}\n}\n';
 
     writeFileSync(modelsFile, commented);
@@ -258,7 +258,7 @@ test("a hand-made file with comments, or one Pi refuses, is left alone", async (
     );
     assert.equal(readFileSync(modelsFile, "utf8"), refused);
 
-    // Nor does Pi Pocket write one Pi would refuse (a context window floored to 0).
+    // Nor does HADAL write one HADAL would refuse (a context window floored to 0).
     const empty = '{"providers":{}}';
 
     writeFileSync(modelsFile, empty);
@@ -316,9 +316,9 @@ test("a new endpoint does not take a key that auth.json keeps for its id", async
     assert.deepEqual([made.id, made.key], ["gone-2", "none"]);
 });
 
-test("a key that Pi stored for an endpoint without one does not move with it", async () => {
+test("a key that HADAL stored for an endpoint without one does not move with it", async () => {
     await app.customProviders.create({ name: "Term", baseUrl, noKey: true, models: [] });
-    // Pi in a terminal: /login term.
+    // HADAL in a terminal: /login term.
     const auth = JSON.parse(readFileSync(authFile, "utf8"));
 
     writeFileSync(authFile, JSON.stringify({ ...auth, term: { type: "api_key", key: "sk-term" } }));
@@ -355,7 +355,7 @@ test("a refused move puts the old key back only when no sign-in or sign-out came
         writeFileSync(modelsFile, JSON.stringify({ ...readModels(), x: undefined }));
     };
 
-    // Pi in a terminal stores a newer key.
+    // HADAL in a terminal stores a newer key.
     await refused(() =>
         writeFileSync(
             authFile,
@@ -383,7 +383,7 @@ test("a move with a new key takes a hand-made key out of models.json", async () 
     assert.equal(readModels().providers.hand.apiKey, undefined);
 });
 
-test("an endpoint takes its key in its form, not in a sign-in that holds Pi's queue open", async () => {
+test("an endpoint takes its key in its form, not in a sign-in that holds HADAL's queue open", async () => {
     await app.customProviders.create({ name: "Form", baseUrl, noKey: true, models: [] });
     assert.throws(
         () => app.providers.startLogin(owner(app), "form", "api_key"),

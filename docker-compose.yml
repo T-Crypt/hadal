@@ -1,4 +1,4 @@
-# Pi Pocket in Docker or Podman.
+# HADAL in Docker or Podman.
 #
 #   cp .env.example .env       # optional: change ports and external folders
 #   docker compose up -d --build
@@ -9,52 +9,52 @@
 # Set the variables in .env (or the shell) to use folders anywhere else on the host.
 #
 # Sign in at the link the launcher prints:
-#   docker compose logs pi-pocket | grep '/login?token='
-#   podman logs pi-pocket | grep '/login?token='
+#   docker compose logs hadal | grep '/login?token='
+#   podman logs hadal | grep '/login?token='
 # and change its address (the container's) to the host's, such as localhost.
 
-name: pi-pocket
+name: hadal
 
 services:
-    pi-pocket:
+    hadal:
         build:
             context: .
             dockerfile: docker/Dockerfile
-        image: pi-pocket:local
-        container_name: pi-pocket
+        image: hadal:local
+        container_name: hadal
         restart: unless-stopped
         stop_grace_period: 30s
 
         ports:
-            - "${PI_POCKET_BIND:-0.0.0.0}:${PI_POCKET_PORT:-8787}:${PI_POCKET_PORT:-8787}"
+            - "${HADAL_BIND:-0.0.0.0}:${HADAL_PORT:-8787}:${HADAL_PORT:-8787}"
 
         environment:
             HOME: /home/node
-            PI_POCKET_ACCESS: ${PI_POCKET_ACCESS:-lan}
-            PI_POCKET_PORT: ${PI_POCKET_PORT:-8787}
+            HADAL_ACCESS: ${HADAL_ACCESS:-lan}
+            HADAL_PORT: ${HADAL_PORT:-8787}
             # Chromium runs without its sandbox inside a container; /dev/shm is small there.
-            PI_POCKET_BROWSER: /usr/bin/chromium
-            PI_POCKET_BROWSER_ARGS: ${PI_POCKET_BROWSER_ARGS:---no-sandbox --disable-dev-shm-usage}
+            HADAL_BROWSER: /usr/bin/chromium
+            HADAL_BROWSER_ARGS: ${HADAL_BROWSER_ARGS:---no-sandbox --disable-dev-shm-usage}
             # Uncomment to make Lancet Guard unavailable:
-            # PI_POCKET_GUARD: off
+            # HADAL_GUARD: off
             #
             # Provider keys can go here instead of signing in from the app, for example:
             # ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
             # OPENAI_API_KEY: ${OPENAI_API_KEY:-}
 
         volumes:
-            # Pi Pocket's database, people, settings, uploads, worktrees, and themes.
-            - ${PI_POCKET_DATA:-./data}:/data
+            # HADAL's database, people, settings, uploads, worktrees, and themes.
+            - ${HADAL_DATA:-./data}:/data
             # The owner's drop-in extensions, loaded from this external folder.
-            - ${PI_POCKET_EXTENSIONS:-./data/extensions}:/data/extensions
+            - ${HADAL_EXTENSIONS:-./data/extensions}:/data/extensions
             # The owner's themes, loaded from this external folder.
-            - ${PI_POCKET_THEMES:-./data/themes}:/data/themes
+            - ${HADAL_THEMES:-./data/themes}:/data/themes
             # Pi's own folder: auth.json, settings.json, AGENTS.md, skills, prompts,
             # trust.json, and sessions. Keeping it here lets a fresh database reuse the
             # same sign-ins, and lets a Pi CLI on the host share the folder.
-            - ${PI_POCKET_PI_DIR:-./data/pi}:/home/node/.pi
+            - ${HADAL_PI_DIR:-./data/pi}:/home/node/.pi
             # Projects Pi works on. This is also where new sessions start.
-            - ${PI_POCKET_WORKSPACE:-./data/workspace}:/workspace
+            - ${HADAL_WORKSPACE:-./data/workspace}:/workspace
 
         working_dir: /workspace
 
@@ -75,7 +75,7 @@ services:
                     "CMD",
                     "node",
                     "-e",
-                    "fetch('http://127.0.0.1:'+(process.env.PI_POCKET_PORT||8787)+'/style.css').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))",
+                    "fetch('http://127.0.0.1:'+(process.env.HADAL_PORT||8787)+'/style.css').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))",
                 ]
             interval: 30s
             timeout: 5s

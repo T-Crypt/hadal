@@ -9,7 +9,7 @@
  * The phones use a mobile viewport with safe-area insets (the site draws the status bar and the home bar over them);
  * the desktop shot is 1440×900 at 2×.
  */
-// helpers.ts first: it points Pi's folder at a temporary one before anything from src/ loads.
+// helpers.ts first: it points HADAL's folder at a temporary one before anything from src/ loads.
 import {
     type App,
     cleanUp,
@@ -162,7 +162,7 @@ const call = (words: string, name: string, args: Parameters<typeof fauxToolCall>
         stopReason: "toolUse",
     });
 
-/** What Pi says in answer to a message that contains `match`: one step per model request, the last one a reply. */
+/** What HADAL says in answer to a message that contains `match`: one step per model request, the last one a reply. */
 const scripts: { match: RegExp; steps: Step[] }[] = [];
 const script = (match: RegExp, ...steps: Step[]) => scripts.push({ match, steps });
 
@@ -300,7 +300,7 @@ function lastUser(request: { messages: { role: string; content: unknown }[] }) {
     };
 }
 
-/** PiP: start the session Riley asks for, say so, then say what the report said. */
+/** Lantern: start the session Riley asks for, say so, then say what the report said. */
 const pipRoute = (request: unknown): AssistantMessage => {
     const { words } = lastUser(request as never);
     const messages = (request as { messages: { role: string; content: unknown }[] }).messages;
@@ -308,7 +308,7 @@ const pipRoute = (request: unknown): AssistantMessage => {
 
     if (words.startsWith("[report]")) {
         return text(
-            "Pi added a regression test for the Safari redirect. All 4 tests pass in its worktree, and nothing needs you there.",
+            "HADAL added a regression test for the Safari redirect. All 4 tests pass in its worktree, and nothing needs you there.",
         );
     }
 
@@ -333,7 +333,7 @@ const pipRoute = (request: unknown): AssistantMessage => {
 const route: FauxResponseStep = (request) => {
     const messages = (request as { messages: { role: string; content: unknown }[] }).messages;
 
-    if (JSON.stringify(messages).includes("You are PiP")) {
+    if (JSON.stringify(messages).includes("You are Lantern")) {
         return pipRoute(request);
     }
 
@@ -441,7 +441,7 @@ const DESKTOP: Look = { width: 1440, height: 900, mobile: false };
 let SHOP = "";
 
 async function stage() {
-    // The scripted model, under a neutral name: the message box and PiP's panel show it.
+    // The scripted model, under a neutral name: the message box and Lantern's panel show it.
     const model = fauxProvider({
         tokensPerSecond: 2000,
         models: [{ id: "faux-1", name: "Demo" }],
@@ -457,7 +457,7 @@ async function stage() {
 
     // Lancet Guard is off in tests. Turn its module on, make it "on", and make it ask about a push.
     await app.setExtensionEnabled(riley, "guard.ts", true);
-    // PiP's panel would show a "Pending memories" row.
+    // Lantern's panel would show a "Pending memories" row.
     await app.setExtensionEnabled(riley, "memory.ts", false);
 
     app.guard.status = async () => ({
@@ -525,7 +525,7 @@ async function stage() {
         alex,
         "Safari users get stuck in a redirect loop after signing in. Can you find out why? I think it's the cookie.",
     );
-    // Committed, so the worktree that PiP's session gets starts from the fix.
+    // Committed, so the worktree that Lantern's session gets starts from the fix.
     git(SHOP, "commit", "-q", "-am", "Fix the Safari sign-in redirect loop");
 
     await start(
@@ -579,11 +579,11 @@ async function stage() {
         await recordCost(app, id, dollars);
     }
 
-    // Riley asks Pi to push. The guard asks, and the call waits for an answer.
+    // Riley asks HADAL to push. The guard asks, and the call waits for an answer.
     void send(app, ids.login, riley, "Looks good. Push the branch, and I'll open the PR.", false);
     await until(() => app.approvals.forConversation(ids.login).length > 0, "the push to wait");
 
-    // PiP starts a session in a worktree, follows it, and reports.
+    // Lantern starts a session in a worktree, follows it, and reports.
     const pip = await app.pip.ensure(riley);
 
     await app.commands.configure(pip, riley, {
@@ -606,7 +606,7 @@ async function stage() {
                     (block) => block.type === "text" && block.text.includes("nothing needs you"),
                 ),
         );
-    }, "PiP's report");
+    }, "Lantern's report");
 
     ids.tests = app
         .sessions()
@@ -634,7 +634,7 @@ async function stage() {
     return { app, riley, alex, sam, ids, pip, tabs };
 }
 
-/** Send a message as `user`; wait for Pi's answer unless `wait` is false. */
+/** Send a message as `user`; wait for HADAL's answer unless `wait` is false. */
 async function send(app: App, id: ConversationId, user: User, words: string, wait = true) {
     const { submissionId } = await app.commands.submit(id, user, {
         text: words,
@@ -780,12 +780,12 @@ try {
         "sign-in",
     );
 
-    // PiP, over the session Riley is in. Closing it marks what it said as seen, so its corner mark stays away later.
+    // Lantern, over the session Riley is in. Closing it marks what it said as seen, so its corner mark stays away later.
     await frame(PIXEL, `/s/${ids.login}?pip=1`);
-    await seen(`return document.querySelector(".pip-panel") !== null`, "PiP's panel");
+    await seen(`return document.querySelector(".pip-panel") !== null`, "Lantern's panel");
     await seen(
         `return /nothing needs you/.test(document.querySelector(".pip-panel").textContent)`,
-        "PiP's report",
+        "Lantern's report",
     );
     await toEnd();
     await shoot("pip-phone");
@@ -819,7 +819,7 @@ try {
         `localStorage.setItem("pocket.peekSeen." + ${ids.dark}, String(Date.now() + 60000))`,
     );
 
-    // The desktop: a session where Pi edited a test, and the other sessions' peek tiles.
+    // The desktop: a session where HADAL edited a test, and the other sessions' peek tiles.
     await frame(DESKTOP, `/s/${ids.tests}`);
     await seen(`return /4 passed/.test(document.body.textContent)`, "the test result");
     await pause(1000);

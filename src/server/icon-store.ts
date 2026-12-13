@@ -34,7 +34,7 @@ export function storedIconColors(dataDir: string): string[] | null {
             colors = isIconColors(stored) ? stored.split(".") : null;
         } catch (error) {
             console.warn(
-                "Pi Pocket: app-icon.json could not be read; the app's own icon is used.",
+                "HADAL: app-icon.json could not be read; the app's own icon is used.",
                 error,
             );
         }

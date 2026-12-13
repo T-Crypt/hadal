@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { test } from "node:test";
+import { after, test } from "node:test";
 import {
     type Api,
     createAssistantMessageEventStream,
@@ -11,6 +11,15 @@ import {
     type SimpleStreamOptions,
 } from "@earendil-works/pi-ai";
 import { LimitGate, type LimitTuning } from "../src/server/limit-gate.ts";
+
+// LimitGate unrefs its wait timers on purpose: a server may shut down while a gate still waits. In a test an
+// awaited gate can then be the only work left, and Node 22.19 ends the event loop with the promise still pending
+// ("Promise resolution is still pending but the event loop has already resolved": every 22.19 leg so far, the
+// 24 leg passes because its test runner holds a handle of its own). A ref'd heartbeat keeps the loop open until
+// each test has its answer; the after hook lets the process end.
+const heartbeat = setInterval(() => {}, 50);
+
+after(() => clearInterval(heartbeat));
 
 const TUNING: Partial<LimitTuning> = {
     ...{ minWaitMs: 5, resetJitterMs: [0, 0], backoffMs: [30], spacingMs: [30, 30] },

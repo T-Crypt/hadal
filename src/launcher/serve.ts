@@ -1,4 +1,4 @@
-// Publishing Pi Pocket on the tailnet: tailscaled terminates HTTPS on 443 and proxies to the server on loopback, so the
+// Publishing HADAL on the tailnet: tailscaled terminates HTTPS on 443 and proxies to the server on loopback, so the
 // server keeps speaking plain http and every request arrives with X-Forwarded-Proto: https and the original Host.
 import { spawnSync } from "node:child_process";
 
@@ -25,9 +25,9 @@ const NOT_NAMED =
     'Tailscale has not given this machine a name in the tailnet yet. Check "tailscale status", then try again.';
 // An empty CertDomains is also what a netmap that has not arrived yet looks like, so this asks rather than asserts.
 const NO_CERTIFICATES =
-    "Pi Pocket could not confirm an HTTPS name for this machine yet. If HTTPS certificates are off in this tailnet, open DNS in the admin console, enable MagicDNS and HTTPS certificates, then try again.";
+    "HADAL could not confirm an HTTPS name for this machine yet. If HTTPS certificates are off in this tailnet, open DNS in the admin console, enable MagicDNS and HTTPS certificates, then try again.";
 const UNREADABLE =
-    'Pi Pocket could not read the "tailscale serve status" output. Update Tailscale, then try again.';
+    'HADAL could not read the "tailscale serve status" output. Update Tailscale, then try again.';
 
 /** What one run of the CLI said; `message` is set instead of the output when it failed. */
 type Run = { ok: true; out: string; err: string } | { ok: false; message: string };
@@ -134,7 +134,7 @@ export function certificateProblem(status: unknown): string | undefined {
 }
 
 /**
- * Who holds `port` on this node, and whether that is this Pi Pocket's own mount at `/`. `localPort` is the server's own
+ * Who holds `port` on this node, and whether that is this HADAL's own mount at `/`. `localPort` is the server's own
  * port on loopback, which is what a mount of ours proxies to. A `taken` state carries the command that frees the port:
  * what frees a web mount does not free a TCP forward, and tailscaled refuses the web form while one is there.
  */
@@ -229,8 +229,8 @@ export function sameLocalTarget(proxy: unknown, port: number): boolean {
 }
 
 /**
- * Pi Pocket's address on the tailnet, served by tailscaled itself: one CLI command mounts it, and no process of ours
- * keeps running afterwards. A mount that is already ours is adopted rather than mounted again, so restarting Pi Pocket
+ * HADAL's address on the tailnet, served by tailscaled itself: one CLI command mounts it, and no process of ours
+ * keeps running afterwards. A mount that is already ours is adopted rather than mounted again, so restarting HADAL
  * leaves the address someone is using where it is.
  */
 export class TailscaleServe {
@@ -273,7 +273,7 @@ export class TailscaleServe {
         if (version === undefined) {
             return {
                 ok: false,
-                message: `Pi Pocket could not tell which Tailscale is installed. Version ${MINIMUM} or newer is needed; update Tailscale.`,
+                message: `HADAL could not tell which Tailscale is installed. Version ${MINIMUM} or newer is needed; update Tailscale.`,
             };
         }
 
@@ -323,17 +323,17 @@ export class TailscaleServe {
         }
 
         if (state.kind === "funnel") {
-            // Mounting `/` under Funnel would put Pi Pocket on the internet, not just on the tailnet the menu promises.
+            // Mounting `/` under Funnel would put HADAL on the internet, not just on the tailnet the menu promises.
             return {
                 ok: false,
-                message: `Tailscale Funnel is on for ${state.detail ?? servedName}, which would publish Pi Pocket to the internet. Turn it off with "tailscale funnel --https=${SERVE_PORT} off", which takes every handler on ${SERVE_PORT} with it, then try again. If ${SERVE_PORT} is a TCP forward rather than a web handler, only "tailscale serve reset" clears its Funnel.`,
+                message: `Tailscale Funnel is on for ${state.detail ?? servedName}, which would publish HADAL to the internet. Turn it off with "tailscale funnel --https=${SERVE_PORT} off", which takes every handler on ${SERVE_PORT} with it, then try again. If ${SERVE_PORT} is a TCP forward rather than a web handler, only "tailscale serve reset" clears its Funnel.`,
             };
         }
 
         if (state.kind === "taken") {
             return {
                 ok: false,
-                message: `Port ${SERVE_PORT} is already served by ${state.detail}. Pi Pocket will not replace it. Free it with "${state.command}", or pick another access mode.`,
+                message: `Port ${SERVE_PORT} is already served by ${state.detail}. HADAL will not replace it. Free it with "${state.command}", or pick another access mode.`,
             };
         }
 
@@ -401,7 +401,7 @@ export class TailscaleServe {
 
         if (!now.ok) {
             this.#events.mountAttempt?.();
-            this.#events.problem(`${now.message} Pi Pocket left the Serve mount as it is.`);
+            this.#events.problem(`${now.message} HADAL left the Serve mount as it is.`);
 
             return false;
         }
@@ -519,7 +519,7 @@ function loopback(port: number): string {
 }
 
 /**
- * One CLI command, bounded by `timeout` so a hung daemon cannot hang Pi Pocket with it. `timedOutHint` replaces the
+ * One CLI command, bounded by `timeout` so a hung daemon cannot hang HADAL with it. `timedOutHint` replaces the
  * generic "it may be hung" advice for a command that legitimately waits on something outside this machine.
  */
 function runTailscale(
@@ -606,7 +606,7 @@ function lastSaid(text: string): string {
 /** Why the CLI refused, in terms someone can act on, or its own last word. */
 function complaint(err: string, out: string, args: string[]): string {
     if (err.includes("serve config denied")) {
-        return 'Run "sudo tailscale set --operator=$USER" once, so Pi Pocket may configure serve.';
+        return 'Run "sudo tailscale set --operator=$USER" once, so HADAL may configure serve.';
     }
 
     // Tailscale has reworded this more than once, and says it either way when nothing is listening on the socket.

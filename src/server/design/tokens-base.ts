@@ -1,6 +1,48 @@
 import type { SystemProblem, TokenType } from "./system-types.ts";
 
-export const EXT = "com.pi-pocket";
+export const EXT = "com.hadal";
+/** The namespace design systems were written with before HADAL's name: read as `EXT`, so those load unchanged. */
+export const LEGACY_EXT = "com.pi-pocket";
+
+/**
+ * A token file as read, with each `$extensions["com.pi-pocket"]` also under `EXT` (where that is not set already),
+ * in place. Written back, the file carries the new name.
+ */
+export function legacyNamespace<T>(value: T, depth = 0): T {
+    if (depth > 64 || value === null || typeof value !== "object") {
+        return value;
+    }
+
+    if (Array.isArray(value)) {
+        value.forEach((item) => legacyNamespace(item, depth + 1));
+
+        return value;
+    }
+
+    const node = value as Record<string, unknown>;
+    const extensions = node.$extensions;
+
+    if (
+        extensions !== null &&
+        typeof extensions === "object" &&
+        !Array.isArray(extensions) &&
+        LEGACY_EXT in extensions
+    ) {
+        const named = extensions as Record<string, unknown>;
+
+        if (!(EXT in named)) {
+            named[EXT] = named[LEGACY_EXT];
+        }
+
+        delete named[LEGACY_EXT];
+    }
+
+    for (const child of Object.values(node)) {
+        legacyNamespace(child, depth + 1);
+    }
+
+    return value;
+}
 
 export const TOKEN_TYPES: readonly TokenType[] = [
     "color",

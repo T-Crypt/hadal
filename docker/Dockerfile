@@ -1,12 +1,12 @@
 # syntax=docker/dockerfile:1
 #
-# Pi Pocket in a container. The app runs straight from its source (Node strips the
+# HADAL in a container. The app runs straight from its source (Node strips the
 # TypeScript), so this image only installs the runtime packages and the tools Pi's
 # built-in extensions use: git, GitHub's gh, ripgrep, fd, Chromium, and cloudflared.
 #
 # Build from the repository root:
-#   podman build -f docker/Dockerfile -t pi-pocket .
-#   docker build -f docker/Dockerfile -t pi-pocket .
+#   podman build -f docker/Dockerfile -t hadal .
+#   docker build -f docker/Dockerfile -t hadal .
 
 FROM node:24-bookworm-slim AS deps
 
@@ -70,14 +70,14 @@ COPY types ./types
 COPY test ./test
 COPY README.md AGENTS.md SECURITY.md LICENSE ./
 
-# Pi's folder (sign-ins, settings, skills, sessions) and Pi Pocket's data folder
+# Pi's folder (sign-ins, settings, skills, sessions) and HADAL's data folder
 # are bind mounts in docker-compose.yml. These are the fallbacks for `docker run`.
 ENV HOME=/home/node \
-    PI_POCKET_DIR=/data \
-    PI_POCKET_ACCESS=lan \
-    PI_POCKET_PORT=8787 \
-    PI_POCKET_BROWSER=/usr/bin/chromium \
-    PI_POCKET_BROWSER_ARGS="--no-sandbox --disable-dev-shm-usage" \
+    HADAL_DIR=/data \
+    HADAL_ACCESS=lan \
+    HADAL_PORT=8787 \
+    HADAL_BROWSER=/usr/bin/chromium \
+    HADAL_BROWSER_ARGS="--no-sandbox --disable-dev-shm-usage" \
     NODE_OPTIONS=--disable-warning=ExperimentalWarning
 
 RUN mkdir -p /data /workspace /home/node/.pi \
@@ -88,14 +88,14 @@ WORKDIR /workspace
 EXPOSE 8787
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
-    CMD node -e "fetch('http://127.0.0.1:'+(process.env.PI_POCKET_PORT||8787)+'/style.css').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"
+    CMD node -e "fetch('http://127.0.0.1:'+(process.env.HADAL_PORT||8787)+'/style.css').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"
 
 # tini reaps Chromium's children and forwards signals to the launcher. The
 # entrypoint clears Chromium's stale profile locks before the app starts.
-COPY docker/entrypoint.sh /usr/local/bin/pi-pocket-entrypoint
-RUN chmod 0755 /usr/local/bin/pi-pocket-entrypoint
+COPY docker/entrypoint.sh /usr/local/bin/hadal-entrypoint
+RUN chmod 0755 /usr/local/bin/hadal-entrypoint
 
-# No arguments by default: an --access argument would override PI_POCKET_ACCESS, and
+# No arguments by default: an --access argument would override HADAL_ACCESS, and
 # the base image's CMD (node) is not one of the launcher's options.
-ENTRYPOINT ["/usr/bin/tini", "--", "/usr/local/bin/pi-pocket-entrypoint"]
+ENTRYPOINT ["/usr/bin/tini", "--", "/usr/local/bin/hadal-entrypoint"]
 CMD []

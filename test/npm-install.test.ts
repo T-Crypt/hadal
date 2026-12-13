@@ -16,16 +16,16 @@ import { npmRelease, Updates } from "../src/server/updates.ts";
 
 // The npm beside Node reads this prefix too. No global package outside this temporary folder changes.
 test("only the exact global npm root can update; local and npx installs show their own command", async () => {
-    const root = mkdtempSync(join(tmpdir(), "pi-pocket-install-kinds-"));
+    const root = mkdtempSync(join(tmpdir(), "hadal-install-kinds-"));
     const before = process.env.npm_config_prefix;
     const global = join(
         root,
         "prefix",
         process.platform === "win32" ? "node_modules" : "lib/node_modules",
-        "pi-pocket",
+        "hadal",
     );
-    const local = join(root, "project", "node_modules", "pi-pocket");
-    const npx = join(root, "cache", "_npx", "abc", "node_modules", "pi-pocket");
+    const local = join(root, "project", "node_modules", "hadal");
+    const npx = join(root, "cache", "_npx", "abc", "node_modules", "hadal");
 
     process.env.npm_config_prefix = join(root, "prefix");
 
@@ -45,8 +45,8 @@ test("only the exact global npm root can update; local and npx installs show the
 
         for (const [path, kind, command] of [
             [global, "npm-global", undefined],
-            [local, "npm-local", "npm install pi-pocket@latest"],
-            [npx, "npx", "npx pi-pocket@latest"],
+            [local, "npm-local", "npm install hadal@latest"],
+            [npx, "npx", "npx hadal@latest"],
         ] as const) {
             const makeUpdates = (npmRollback = true) =>
                 new Updates({
@@ -78,7 +78,7 @@ test("only the exact global npm root can update; local and npx installs show the
                 const blocked = await oldLauncher.check();
 
                 assert.equal(blocked.rollback, false);
-                assert.match(blocked.blockers.join("\n"), /Quit Pi Pocket and start it again/);
+                assert.match(blocked.blockers.join("\n"), /Quit HADAL and start it again/);
                 await assert.rejects(oldLauncher.apply(), { status: 409 });
             } else {
                 assert.ok(status.blockers.some((line) => line.includes(command)));
@@ -181,8 +181,8 @@ test("npm latest chooses the version; GitHub supplies that tag's notes, or an un
 
 test("an update state folder that the server cannot write stops an npm update before it starts", async (t) => {
     const dir = mkdtempSync(join(tmpdir(), "pocket-npm-writable-"));
-    const root = join(dir, "lib", "node_modules", "pi-pocket");
-    const state = join(dir, "lib", "node_modules", ".pi-pocket-update");
+    const root = join(dir, "lib", "node_modules", "hadal");
+    const state = join(dir, "lib", "node_modules", ".hadal-update");
 
     t.after(() => {
         chmodSync(state, 0o755);

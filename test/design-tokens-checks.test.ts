@@ -11,7 +11,7 @@ const dirs: string[] = [];
 after(() => dirs.forEach((dir) => rmSync(dir, { recursive: true, force: true })));
 
 function project(): string {
-    const dir = mkdtempSync(join(tmpdir(), "pi-pocket-ds-checks-"));
+    const dir = mkdtempSync(join(tmpdir(), "hadal-ds-checks-"));
 
     dirs.push(dir);
 
@@ -86,11 +86,11 @@ const textTokens = (disabled: unknown) => ({
         text: {
             primary: {
                 $value: "#111111",
-                $extensions: { "com.pi-pocket": { contrast: { on: "{color.bg.page}", min: 4.5 } } },
+                $extensions: { "com.hadal": { contrast: { on: "{color.bg.page}", min: 4.5 } } },
             },
             disabled: {
                 $value: "#b8bac8",
-                $extensions: { "com.pi-pocket": { contrast: disabled } },
+                $extensions: { "com.hadal": { contrast: disabled } },
             },
         },
     },
@@ -153,7 +153,7 @@ test("a token with several contrast pairs lists all of them", () => {
                 primary: {
                     $value: "#111111",
                     $extensions: {
-                        "com.pi-pocket": {
+                        "com.hadal": {
                             contrast: [
                                 { on: "{color.bg.page}", min: 7 },
                                 { on: "{color.bg.card}", min: 4.5 },

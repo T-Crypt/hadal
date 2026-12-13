@@ -1,6 +1,6 @@
 /**
  * A clock tool, and a /clock-zone command that sets the time zone it uses in a session. An example drop-in extension:
- * copy it into `~/.pi-pocket/extensions/`, then turn it on in Menu → Extensions.
+ * copy it into `~/.hadal/extensions/`, then turn it on in Menu → Extensions.
  */
 import { obj, opt, str } from "@earendil-works/pi-schema";
 import { defineDoc, defineExtension, defineTool } from "@earendil-works/pi-durable";
@@ -60,11 +60,11 @@ function known(zone: string): boolean {
     }
 }
 
-// It returns `output`, so it needs version 2 of the extension API: Pi Pocket 0.18 says so, and does not load it.
+// It returns `output`, so it needs version 2 of the extension API: an older HADAL says so, and does not load it.
 export const pocketApi = 2;
 
 export default function createClock(_host: unknown, web: Web) {
-    // `/clock-zone` shows the session's time zone, and `/clock-zone Europe/Berlin` sets it, without asking Pi.
+    // `/clock-zone` shows the session's time zone, and `/clock-zone Europe/Berlin` sets it, without asking HADAL.
     web.command("clock-zone", {
         description: "Show or set this session's time zone for the clock",
         args: "[zone]",

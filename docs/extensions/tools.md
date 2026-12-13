@@ -1,6 +1,6 @@
 # Tools
 
-A tool is a function that Pi can call. Pi gets the name, the description, and the parameters of each tool with each request, and calls a tool when its task needs it.
+A tool is a function that HADAL can call. HADAL gets the name, the description, and the parameters of each tool with each request, and calls a tool when its task needs it.
 
 ## Define a tool
 
@@ -17,7 +17,7 @@ const wordCount = defineTool({
     }),
 });
 
-// It returns `output`, so it needs version 2 of the extension API: Pi Pocket 0.18 says so, and does not load it.
+// It returns `output`, so it needs version 2 of the extension API: HADAL 0.18 says so, and does not load it.
 export const pocketApi = 2;
 
 export default function createMyWords() {
@@ -27,14 +27,14 @@ export default function createMyWords() {
 
 - `name` must be different from the name of each other tool ([Names](reference/names.md)). Use a prefix of your own.
 - `description` and `parameters` go to the model with each request. Keep them short and exact.
-- `deferred: true` keeps a tool out of the requests until Pi loads it with `tool_search`, which only the Tool search module offers: while it is off, Pi cannot load the tool. Use it for a tool that few conversations need, or for a large set of tools. `test/prompt-budget.test.ts` keeps Pi Pocket's own prompt and tools under 14,000 characters (about 5,000 tokens) in a plain session, a guard against growth by accident: a rule that makes the work better is worth its tokens.
-- `parameters` is a JSON Schema object. Build it with the builders of `@earendil-works/pi-schema`: `obj`, `str`, `num`, `int`, `bool`, `arr`, `union`, and `opt` for a property that can be left out. `obj` makes a closed object (`additionalProperties: false`); `obj(properties, { open: true })` lets other properties through. Pi Durable checks the arguments against the schema before `execute` runs. Since Pi 1.5 (Pi Pocket 0.28.0), pi-schema does the check, and the model gets its messages, such as `- path: missing`. A drop-in written before can keep TypeBox's `Type` from `@earendil-works/pi-ai` ([API versions](reference/api-versions.md)).
+- `deferred: true` keeps a tool out of the requests until HADAL loads it with `tool_search`, which only the Tool search module offers: while it is off, HADAL cannot load the tool. Use it for a tool that few conversations need, or for a large set of tools. `test/prompt-budget.test.ts` keeps HADAL's own prompt and tools under 14,000 characters (about 5,000 tokens) in a plain session, a guard against growth by accident: a rule that makes the work better is worth its tokens.
+- `parameters` is a JSON Schema object. Build it with the builders of `@earendil-works/pi-schema`: `obj`, `str`, `num`, `int`, `bool`, `arr`, `union`, and `opt` for a property that can be left out. `obj` makes a closed object (`additionalProperties: false`); `obj(properties, { open: true })` lets other properties through. Pi Durable checks the arguments against the schema before `execute` runs. Since HADAL 1.5 (HADAL 0.28.0), pi-schema does the check, and the model gets its messages, such as `- path: missing`. A drop-in written before can keep TypeBox's `Type` from `@earendil-works/pi-ai` ([API versions](reference/api-versions.md)).
 - `execute(args, api, context)` does the work.
 
 ## Return a result
 
 - Return `{ output: [{ type: "text", text }] }`. The model reads the text.
-- Pi Durable 1.2 renamed the result field `content` to `output`. Pi Pocket still reads `content` from what `execute` of a drop-in's tool returns, but new code must use `output`. A hook (`afterTool`) or a wrap (`wrapTool`) that reads or returns a result must use `output` too. A module that returns `output` exports `pocketApi = 2` ([API versions](reference/api-versions.md)): Pi Pocket 0.18 then refuses it with a clear message.
+- Pi Durable 1.2 renamed the result field `content` to `output`. HADAL still reads `content` from what `execute` of a drop-in's tool returns, but new code must use `output`. A hook (`afterTool`) or a wrap (`wrapTool`) that reads or returns a result must use `output` too. A module that returns `output` exports `pocketApi = 2` ([API versions](reference/api-versions.md)): HADAL 0.18 then refuses it with a clear message.
 - To give the model an error, throw an `Error`. The model gets its message as an error result.
 - `api.output(text)` streams output while the tool runs. When `execute` returns no `output`, this output becomes the result.
 
@@ -49,7 +49,7 @@ A restart of the server can stop a tool call while it runs. Then the call is rep
 
 ## Plan mode
 
-`annotations: { readOnlyHint: true }`, as in Pi's tool definitions, says that the tool does not change files or other state. Plan mode lets such a tool run. Pi Pocket does not check this: it is your promise. A tool that only changes the conversation, such as context management, can also use it. Plan mode ignores the hint on a built-in tool, so a wrap cannot let a built-in tool run in plan mode.
+`annotations: { readOnlyHint: true }`, as in the terminal app's tool definitions, says that the tool does not change files or other state. Plan mode lets such a tool run. HADAL does not check this: it is your promise. A tool that only changes the conversation, such as context management, can also use it. Plan mode ignores the hint on a built-in tool, so a wrap cannot let a built-in tool run in plan mode.
 
 Pi Durable's type for `defineTool` does not have `annotations` yet. TypeScript reports it as an unknown property, but the module loads and works, because Node does not check types. To keep the type checker quiet, add it after `defineTool`:
 
@@ -59,8 +59,8 @@ const lookup = Object.assign(defineTool({ … }), { annotations: { readOnlyHint:
 
 ## Files, documents, and the session
 
-- `api.env` gives the files and the shell of the session's folder. `(await api.agent(context)).cwd` is the folder.
-- `api.snapshot(Doc, api.conversationId, context)` reads a document, for example one of Pi Pocket's in `src/server/docs.ts`.
+- `api.env` gives the files and the shell of the call: the session's folder, or an SSH host's when the call named one. Use it, not `node:fs` or `host.envFor`, for anything about the file a call names, so the tool works on a host too. `(await api.agent(context)).cwd` is the folder.
+- `api.snapshot(Doc, api.conversationId, context)` reads a document, for example one of HADAL's in `src/server/docs.ts`.
 
 ## Call a model
 
@@ -85,9 +85,9 @@ const reply = await api.models.completeSimple(model, {
 });
 ```
 
-- The provider's request limits apply, as to Pi's own requests.
-- The session's spend does not count this reply by itself. Add `reply.usage` to Pi Durable's `UsageDoc` for the session, in a `commit`, as Pi Pocket's titles do ([titles.ts](../../src/server/titles.ts)). Check `host.heldBack` before each call, so a spend limit stops your tool too.
-- Say in your tool's result what the model decided, so Pi and the people can follow it.
+- The provider's request limits apply, as to HADAL's own requests.
+- The session's spend does not count this reply by itself. Add `reply.usage` to Pi Durable's `UsageDoc` for the session, in a `commit`, as HADAL's titles do ([titles.ts](../../src/server/titles.ts)). Check `host.heldBack` before each call, so a spend limit stops your tool too.
+- Say in your tool's result what the model decided, so HADAL and the people can follow it.
 
 ## See also
 

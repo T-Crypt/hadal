@@ -85,7 +85,7 @@ const FENCE_LANG = /^[\w+#.-]{1,24}$/;
 const OPENS = ["page", "sheet", "panel"];
 /** The event core sends a module's tabs when the owner changes its settings (`app.setExtensionSettings`). */
 const SETTINGS_EVENT = "pocket:settings";
-/** The most text `pocket.insertText` puts into the message box at once, and `pocket.pip.ask` gives PiP. */
+/** The most text `pocket.insertText` puts into the message box at once, and `pocket.pip.ask` gives Lantern. */
 const INSERT_MAX = 100_000;
 /** The most of a message's text `pocket.messages` gives, and the most messages in a page. */
 const MESSAGE_TEXT = 1000;
@@ -1258,7 +1258,7 @@ function pocketFor(record) {
             }
         },
         pip: Object.freeze({
-            /** Give PiP text as the person's message: in its box to review, or sent after a tap (`askPipFrom`). */
+            /** Give Lantern text as the person's message: in its box to review, or sent after a tap (`askPipFrom`). */
             ask(text, options) {
                 tick(record);
 
@@ -1465,7 +1465,7 @@ function pocketFor(record) {
 /**
  * A copy of what `pocket.toolCall` was given, once it holds; null from a server that does not say which tools are the
  * module's, where calls keep the default display. A module describes only the tools its own module installs, by the
- * very names Pi runs them by, so it never changes how another's calls show (a command shown as something else).
+ * very names HADAL runs them by, so it never changes how another's calls show (a command shown as something else).
  */
 function toolCallOf(record, spec) {
     if (typeof spec !== "object" || spec === null) {
@@ -2362,7 +2362,7 @@ function composerItems() {
 }
 
 /**
- * The actions that extensions added under Pi's answers, before More. Each gets the answer as `{ id, text,
+ * The actions that extensions added under HADAL's answers, before More. Each gets the answer as `{ id, text,
  * conversationId }`: its run as an argument, its sheet as the prop `reply`.
  */
 function replyItems() {

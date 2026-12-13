@@ -20,7 +20,7 @@ const byName = (tokens: ResolvedToken[]) => new Map(tokens.map((token) => [token
 test("the flagship has what a complete system has: tiers, modes, scales, components, guidelines", () => {
     const loaded = system();
 
-    assert.equal(loaded.name, "Pi Pocket");
+    assert.equal(loaded.name, "HADAL");
     assert.deepEqual(loaded.modes, ["light", "dark", "high-contrast"]);
     assert.deepEqual(loaded.problems, [], "no validation error and no warning");
 

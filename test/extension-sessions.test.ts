@@ -1,5 +1,5 @@
 // Ordinary sessions an extension starts (`extension-sessions.ts`): a top-level session, like New session, made once
-// for a key, with the checks of the person Pi works for applied before anything is made.
+// for a key, with the checks of the person HADAL works for applied before anything is made.
 import {
     type App,
     cleanUp,
@@ -39,7 +39,7 @@ after(async () => {
     cleanUp();
 });
 
-/** A session with someone Pi works for: the start acts as them. */
+/** A session with someone HADAL works for: the start acts as them. */
 async function source() {
     const id = await newSession(app);
 
@@ -48,7 +48,7 @@ async function source() {
     return id;
 }
 
-/** `person` writes in `id`, and Pi answers: Pi then works for them there. */
+/** `person` writes in `id`, and HADAL answers: HADAL then works for them there. */
 async function writes(id: ConversationId, person: User, text: string) {
     const { submissionId } = await app.commands.submit(id, person, {
         text,
@@ -118,7 +118,7 @@ test("a repeat returns the first session, as the first person, though a check no
     const count = app.sessions().length;
 
     await until(async () => (await told(session, "only once")).length > 0, "the first");
-    // Someone else is now the person Pi works for there, and the source is past its spend limit.
+    // Someone else is now the person HADAL works for there, and the source is past its spend limit.
     await writes(id, app.config.addUser("Later", "guest").user, "mine now");
     await recordCost(app, id, 0.02);
     await until(() => app.spend.sessionSpent(id) === 0.02, "the spend");
@@ -184,7 +184,7 @@ test("an unknown model, a missing folder, or a first message submit refuses leav
     assert.equal(app.sessions().length, count);
 });
 
-test("a source past its spend limit, an invited person, and a PiP source are refused", async () => {
+test("a source past its spend limit, an invited person, and a Lantern source are refused", async () => {
     const id = await source();
     const count = app.sessions().length;
     const invited = app.config.addUser("Invited", "guest", [String(id)]).user;
@@ -206,11 +206,11 @@ test("a source past its spend limit, an invited person, and a PiP source are ref
 
     const pip = await app.pip.ensure(owner(app));
 
-    // Its person wrote there, so Pi works for someone: PiP itself is refused.
-    await writes(pip, owner(app), "from my PiP");
+    // Its person wrote there, so HADAL works for someone: Lantern itself is refused.
+    await writes(pip, owner(app), "from my Lantern");
     await assert.rejects(
         app.extensionSessions.start(pip, { title: "No" }, "pip"),
-        /Pi works for someone/,
+        /HADAL works for someone/,
     );
     assert.equal(app.sessions().length, count);
 });

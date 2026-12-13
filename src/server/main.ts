@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 /**
- * Pi Pocket server. Run it through `bin/pi-pocket.js`, which restarts it when the app asks to (exit code 75).
+ * HADAL server. Run it through `bin/hadal.js`, which restarts it when the app asks to (exit code 75).
  *
- *   node bin/pi-pocket.js [--host 127.0.0.1] [--port 8787] [--cwd DIR] [--data DIR] [--rotate-token]
+ *   node bin/hadal.js [--host 127.0.0.1] [--port 8787] [--cwd DIR] [--data DIR] [--rotate-token]
  *
- * Under the launcher (PI_POCKET_LAUNCHER=1 with an IPC channel) the server reports `ready` instead of printing its
+ * Under the launcher (HADAL_LAUNCHER=1 with an IPC channel) the server reports `ready` instead of printing its
  * sign-in links, and takes `access` messages that say how other devices reach it (a tunnel's public URL).
  */
 import { chmodSync, mkdirSync } from "node:fs";
@@ -16,6 +16,8 @@ import type { AccessInfo, PocketApp } from "./app.ts";
 import { APP_ROOT, dataDir } from "./config.ts";
 import type { createHandler } from "./http.ts";
 import { restoreMissingNpmPackage } from "./update-state.ts";
+import { env, migrateDataDir, resolveDataDir } from "./env.ts";
+import { NAME } from "./brand.ts";
 
 // A resident process can reach recovery even when a stopped package switch left no live folder.
 restoreMissingNpmPackage(APP_ROOT);
@@ -26,16 +28,16 @@ const RESTART_CODE = 75;
  * the server has run, it keeps trying, since the port may still be closing or the address may come back.
  */
 const CONFIG_ERROR_CODE = 78;
-const launcher = process.env.PI_POCKET_LAUNCHER === "1" && typeof process.send === "function";
+const launcher = env("LAUNCHER") === "1" && typeof process.send === "function";
 
 function parseArgs(argv: string[]) {
     const options = {
-        host: process.env.PI_POCKET_HOST ?? "127.0.0.1",
-        port: Number(process.env.PI_POCKET_PORT ?? 8787),
+        host: env("HOST") ?? "127.0.0.1",
+        port: Number(env("PORT") ?? 8787),
         cwd: process.cwd(),
         data: dataDir(),
         rotateToken: false,
-        keepAliveSeconds: Number(process.env.PI_POCKET_KEEPALIVE_SECONDS?.trim() || 5),
+        keepAliveSeconds: Number(env("KEEPALIVE_SECONDS")?.trim() || 5),
     };
 
     for (let index = 0; index < argv.length; index++) {
@@ -63,7 +65,7 @@ function parseArgs(argv: string[]) {
             options.rotateToken = true;
         } else if (arg === "--help" || arg === "-h") {
             console.log(
-                "pi-pocket [--host 127.0.0.1] [--port 8787] [--cwd DIR] [--data DIR] [--rotate-token]",
+                "hadal [--host 127.0.0.1] [--port 8787] [--cwd DIR] [--data DIR] [--rotate-token]",
             );
             process.exit(0);
         } else {
@@ -80,9 +82,7 @@ function parseArgs(argv: string[]) {
         options.keepAliveSeconds < 1 ||
         options.keepAliveSeconds > 3600
     ) {
-        throw new Error(
-            "PI_POCKET_KEEPALIVE_SECONDS must be a whole number of seconds from 1 to 3600",
-        );
+        throw new Error("HADAL_KEEPALIVE_SECONDS must be a whole number of seconds from 1 to 3600");
     }
 
     return options;
@@ -90,6 +90,16 @@ function parseArgs(argv: string[]) {
 
 const options = parseArgs(process.argv.slice(2));
 
+// After the options, so --help and a bad argument touch nothing. A folder named with --data is the one asked for.
+const moved = process.argv.includes("--data") ? undefined : migrateDataDir();
+
+if (moved) {
+    options.data = resolveDataDir();
+    console.log(moved);
+}
+
+process.env.HADAL_DIR = options.data;
+// Drop-ins written for Pi Pocket read the old name.
 process.env.PI_POCKET_DIR = options.data;
 // The data folder holds the database, sign-in tokens, push keys, and uploads: only this user may open it, also when
 // --data named a folder that already existed.
@@ -167,7 +177,7 @@ const server = createServer((request, response) => {
         "retry-after": "2",
         "cache-control": "no-store",
     });
-    response.end("Pi Pocket is starting…");
+    response.end(`${NAME} is starting…`);
 });
 
 // The whole request must arrive within this: long enough for a 50 MB upload on a slow phone connection. Event streams
@@ -194,7 +204,7 @@ try {
 
     console.error(
         code === "EADDRINUSE"
-            ? `Port ${options.port} is already in use on ${options.host}. Is Pi Pocket already running? Pick another with --port.`
+            ? `Port ${options.port} is already in use on ${options.host}. Is ${NAME} already running? Pick another with --port.`
             : `Could not listen on ${options.host}:${options.port}: ${(error as Error).message}`,
     );
     process.exit(CONFIG_ERROR_CODE);
@@ -210,8 +220,8 @@ const [{ PocketApp: App }, { createHandler: makeHandler }, { watchTree }] = awai
 const opened = await App.open({
     dataDir: options.data,
     defaultCwd: options.cwd,
-    supervised: process.env.PI_POCKET_SUPERVISED === "1",
-    // For updates of Pi Pocket itself, which restart the server once the new version is in place.
+    supervised: env("SUPERVISED") === "1",
+    // For updates of HADAL itself, which restart the server once the new version is in place.
     restart: () => void stop(RESTART_CODE),
 });
 
@@ -250,7 +260,7 @@ const token = encodeURIComponent(opened.config.ownerToken);
 // An update this process started for is done only now: a start that fails before here, the launcher undoes. One that
 // stopped part way is put back, and the server restarts on the files before.
 await opened.updates.recover().catch((error: unknown) => {
-    console.error(`Pi Pocket could not finish its update: ${(error as Error).message}`);
+    console.error(`${NAME} could not finish its update: ${(error as Error).message}`);
 });
 
 if (launcher) {
@@ -275,7 +285,7 @@ if (launcher) {
         }
     }
 
-    console.log("\nPi Pocket is running.");
+    console.log(`\n${NAME} is running.`);
     console.log(`  data:     ${options.data}`);
     console.log(`  sessions: new sessions start in ${options.cwd}`);
     console.log(

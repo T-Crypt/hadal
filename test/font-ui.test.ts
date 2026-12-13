@@ -185,7 +185,7 @@ after(async () => {
 });
 
 test(
-    "the default look keeps its fonts, with JetBrains Mono's own italic for comments",
+    "the default look keeps its fonts, with IBM Plex Mono's own italic for comments",
     real,
     async () => {
         await page.evaluate(`localStorage.clear()`);
@@ -195,7 +195,10 @@ test(
         assert.equal(shown.prose, "Pocket Sans");
         assert.equal(shown.code, "Pocket Mono");
         assert.equal(shown.ligatures, "none");
-        assert.deepEqual(shown.preloads, ["/fonts/Geist.woff2", "/fonts/JetBrainsMono.woff2"]);
+        assert.deepEqual(shown.preloads, [
+            "/fonts/Geist.woff2",
+            "/fonts/IBMPlexMono-Variable.woff2",
+        ]);
         assert.deepEqual(shown.italics, ["Pocket Mono"], "the comment from its italic file");
         assert.ok(
             !shown.loaded.includes("Pocket Inter") && !shown.loaded.includes("Pocket Fira Code"),
@@ -330,7 +333,7 @@ test(
         await see(
             `const tools = document.querySelector(".font-tools");
 
-            return JSON.stringify(tools?.querySelector(".font-title").textContent === "Fonts for Pocket" && tools.querySelector("select") === null && tools.textContent.includes("Geist") && tools.textContent.includes("JetBrains Mono") && tools.textContent.includes("Duplicate to change"))`,
+            return JSON.stringify(tools?.querySelector(".font-title").textContent === "Fonts for Pocket" && tools.querySelector("select") === null && tools.textContent.includes("Geist") && tools.textContent.includes("IBM Plex Mono") && tools.textContent.includes("Duplicate to change"))`,
             "Pocket's fonts, to duplicate",
         );
         await sheet(null);

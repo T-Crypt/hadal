@@ -65,7 +65,7 @@ async function started(limits?: Partial<LimitTuning>): Promise<App> {
     return app;
 }
 
-/** A session with someone Pi works for: a linked session acts as them. */
+/** A session with someone HADAL works for: a linked session acts as them. */
 async function source(app: App): Promise<ConversationId> {
     const id = await newSession(app);
 

@@ -8,7 +8,7 @@ import { parseColors } from "../omarchy.ts";
 import { atLeast } from "../versions.ts";
 import { THEME_API } from "../../../web/theme-surface.js";
 
-/** The version of the theme surface (tokens, parts, states) this Pi Pocket offers, from `web/theme-surface.js`. */
+/** The version of the theme surface (tokens, parts, states) this HADAL offers, from `web/theme-surface.js`. */
 export { THEME_API };
 
 /** A theme's id: its folder's name. */
@@ -96,7 +96,7 @@ export function parseManifest(text: string, pocketVersion: string): Manifest {
     }
 
     if (api > THEME_API) {
-        throw new ThemeProblem(`it needs theme API ${api}: this Pi Pocket has ${THEME_API}`);
+        throw new ThemeProblem(`it needs theme API ${api}: this HADAL has ${THEME_API}`);
     }
 
     const manifest: Manifest = { themeApi: api, name: plainLine(fields.name, "Its name", 60) };
@@ -120,7 +120,7 @@ export function parseManifest(text: string, pocketVersion: string): Manifest {
     }
 
     if (manifest.minPocket !== undefined && !atLeast(pocketVersion, manifest.minPocket)) {
-        throw new ThemeProblem(`it needs Pi Pocket ${manifest.minPocket} or newer`);
+        throw new ThemeProblem(`it needs HADAL ${manifest.minPocket} or newer`);
     }
 
     return manifest;

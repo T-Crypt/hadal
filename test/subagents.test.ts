@@ -69,6 +69,20 @@ const route: FauxResponseStep = (request) => {
         );
     }
 
+    if (text === "orchestrate and wait") {
+        return fauxAssistantMessage(
+            plan.spawn.map((name) =>
+                call("subagent", {
+                    action: "spawn",
+                    name,
+                    message: `Check ${name}, please.`,
+                    wait: true,
+                }),
+            ),
+            { stopReason: "toolUse" },
+        );
+    }
+
     const nudge = /^nudge (\S+)$/.exec(text);
 
     if (nudge !== null) {
@@ -197,6 +211,96 @@ test("a report reaches an idle parent at once, and the parent answers it", async
         .messages;
 
     assert.match(JSON.stringify(messages.at(-1)), /noted/);
+});
+
+/** The text of the parent's tool results, as one text. */
+const toolResults = async (id: ConversationId, on = app) =>
+    JSON.stringify(
+        (await (await on.harness.conversation(id, context))!.context(context)).messages.filter(
+            (message) => message.role === "toolResult",
+        ),
+    );
+
+test("a spawn that waits returns the answer as its result: no report, and no turn of the parent's meanwhile", async () => {
+    slow = { waited: 0.3 };
+    plan = { spawn: ["waited"], rounds: 0, sleep: 0 };
+    rounds = 0;
+    parentCalls = 0;
+    const id = await newSession(app);
+
+    await app.commands.submit(id, owner(app), {
+        text: "orchestrate and wait",
+        requestId: `wait-${id}`,
+    });
+    await until(
+        async () =>
+            !app.isBusy(id) &&
+            /done working/.test(
+                JSON.stringify(
+                    (
+                        await (await app.harness.conversation(id, context))!.context(context)
+                    ).messages.at(-1),
+                ),
+            ),
+        "the parent's answer",
+    );
+
+    assert.match(await toolResults(id), /result of waited/);
+    assert.equal((await delivered(id)).waited, undefined, "no report as a message");
+    assert.equal(parentCalls, 2, "the spawn, then the answer after its result");
+});
+
+test("an answer whose waiting call was stopped still comes back, as a report", async () => {
+    slow = { stranded: 1 };
+    plan = { spawn: ["stranded"], rounds: 0, sleep: 0 };
+    rounds = 0;
+    const id = await newSession(app);
+
+    await app.commands.submit(id, owner(app), {
+        text: "orchestrate and wait",
+        requestId: `strand-${id}`,
+    });
+    await until(
+        async () =>
+            (await app.harness.snapshot(SubagentsDoc, id, context))?.agents.stranded !== undefined,
+        "the spawn",
+    );
+    await (await app.harness.conversation(id, context))!.abort(context);
+    await until(async () => (await delivered(id)).stranded === 1, "the report");
+});
+
+test("a person who withdraws waiting reports does not hold back later ones", async () => {
+    slow = { later: 1 };
+    const id = await orchestrate({ spawn: ["first", "later"], rounds: 1, sleep: 2.5 });
+
+    // The first report waits in the queue while the parent sleeps; withdraw it.
+    await until(async () => (await queued(id)) === 1, "the first report waiting");
+    const item = (await app.harness.snapshot(InboxDoc, id, context))!.items[0]!;
+
+    await app.commands.withdraw(id, owner(app), Number(item.id));
+    await until(
+        async () => (await delivered(id)).later === 1 && !app.isBusy(id),
+        "the later report",
+        15_000,
+    );
+    assert.equal((await delivered(id)).first, undefined);
+    slow = {};
+});
+
+test("a courier that is gone does not strand reports: the next report starts another", async () => {
+    const id = await newSession(app);
+
+    await app.harness.commit(async (tx) => {
+        (await tx.doc(SubagentsDoc, id)).courier = 999_999 as never;
+    }, context);
+    plan = { spawn: ["x", "y"], rounds: 0, sleep: 0 };
+    rounds = 0;
+    await app.commands.submit(id, owner(app), { text: "orchestrate", requestId: "stale" });
+    await until(async () => {
+        const got = await delivered(id);
+
+        return got.x === 1 && got.y === 1 && !app.isBusy(id);
+    }, "both reports");
 });
 
 test("reports waiting in the parent's queue across a restart arrive once", async () => {
@@ -453,14 +557,14 @@ test("past its spend limit, an idle parent starts no turn for a report: it waits
     await until(() => app.spend.heldBack(id) !== undefined, "the limit reached");
     await until(async () => (await held(id)).why !== undefined, "the report held back", 15_000);
     assert.match(String((await held(id)).why), /this session reached its \$1\.00 spend limit/);
-    // Longer than a courier gathers for an idle parent: still nothing reached Pi, and Pi did not start.
+    // Longer than a courier gathers for an idle parent: still nothing reached HADAL, and HADAL did not start.
     await new Promise((resolve) => setTimeout(resolve, 2500));
     assert.deepEqual(await delivered(id), {});
     assert.equal(app.isBusy(id), false);
     assert.equal(await queued(id), 0);
     assert.equal((await held(id)).waiting, 1);
 
-    // Raised: it goes at once, once, and Pi answers it.
+    // Raised: it goes at once, once, and HADAL answers it.
     await app.spend.setSessionBudget(owner(app), id, null);
     await until(
         async () => (await delivered(id)).paid === 1 && !app.isBusy(id),
@@ -471,7 +575,7 @@ test("past its spend limit, an idle parent starts no turn for a report: it waits
     slow = {};
 });
 
-test("reports taken out of the queue by something other than a person go again, and reach Pi once", async () => {
+test("reports taken out of the queue by something other than a person go again, and reach HADAL once", async () => {
     const id = await orchestrate({ spawn: ["again-a", "again-b"], rounds: 1, sleep: 8 });
 
     await until(
@@ -480,7 +584,7 @@ test("reports taken out of the queue by something other than a person go again, 
         15_000,
     );
     // Not Stop: the run ends as Pi Durable ends it, which withdraws what waits. The courier sends them again; as
-    // anything queued while a run ends, they go to Pi with the next message.
+    // anything queued while a run ends, they go to HADAL with the next message.
     await (await app.harness.conversation(id, context))!.abort(context);
     await until(
         async () => !app.isBusy(id) && (await queued(id)) === 1 && (await held(id)).waiting === 2,

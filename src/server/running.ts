@@ -42,7 +42,7 @@ export type RunningSession = {
 export type BoardSession = RunningSession & {
     cwd?: string;
     model?: string;
-    /** What Pi spent in it, its subagents included. */
+    /** What HADAL spent in it, its subagents included. */
     spent: number;
     /** The oldest call waiting for approval there, as the session list shows it. */
     approval?: { tool: string; subject: string; since: number };
@@ -72,9 +72,9 @@ export type BoardSchedule = {
     /** Its repeat in words: "every 2 hours", "weekdays at 08:00"; absent for one that goes out once. */
     repeat?: string;
     zone: string;
-    /** Who set it; absent when Pi did. */
+    /** Who set it; absent when HADAL did. */
     by?: string;
-    /** For one Pi set up: whom Pi worked for then. */
+    /** For one HADAL set up: whom HADAL worked for then. */
     requestedBy?: string;
     createdAt: number;
     runs: number;
@@ -164,7 +164,7 @@ async function describeTask(
             return {
                 label:
                     held === undefined
-                        ? "taking subagents' reports to Pi at its next pause"
+                        ? "taking subagents' reports to HADAL at its next pause"
                         : `holding subagents' reports: ${held}`,
             };
         }
@@ -216,7 +216,7 @@ async function describeTask(
             return { label: command === undefined ? "running a command" : `running ${command}` };
         }
 
-        // PiP waiting for a session's run to end, from its list of follows.
+        // Lantern waiting for a session's run to end, from its list of follows.
         case "pocket.pip-follow": {
             const follow = Object.values(
                 (await app.harness.snapshot(FollowsDoc, id, context))?.items ?? {},
@@ -241,7 +241,7 @@ async function describeTask(
             };
         }
 
-        // PiP's (or a session's) standing order on a repository.
+        // Lantern's (or a session's) standing order on a repository.
         case "pocket.repo-watch": {
             const watch = Object.values(
                 (await app.harness.snapshot(RepoWatchesDoc, context))?.items ?? {},
@@ -481,7 +481,7 @@ export async function runningBoard(app: PocketApp, user: User): Promise<RunningB
 
         return {
             ...session,
-            ...(pip ? { title: "PiP" } : {}),
+            ...(pip ? { title: "Lantern" } : {}),
             ...(meta?.cwd === undefined ? {} : { cwd: meta.cwd }),
             ...(meta?.model === undefined ? {} : { model: meta.model }),
             spent: app.spend.sessionSpent(id),
@@ -505,7 +505,7 @@ export async function runningBoard(app: PocketApp, user: User): Promise<RunningB
             continue;
         }
 
-        const title = meta.pip === undefined ? (meta.title ?? "New session") : "PiP";
+        const title = meta.pip === undefined ? (meta.title ?? "New session") : "Lantern";
 
         for (const schedule of await app.schedules.list(id)) {
             const held = app.schedules.held(id, schedule);

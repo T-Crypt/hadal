@@ -116,7 +116,7 @@ test("a registered kind projects as a user row and clips until a full read", () 
     assert.ok(live.text.length < text.length);
     assert.equal(full.text, text);
     assert.equal(full.presentation?.clipped, undefined);
-    // Stored as the module's own kind: not a message that can go to Pi again.
+    // Stored as the module's own kind: not a message that can go to HADAL again.
     assert.equal(live.presentation?.prefixed, undefined);
     assert.deepEqual(peekLines([live], { busy: false }), [
         { kind: "presented", label: "Note", summary: "saved" },

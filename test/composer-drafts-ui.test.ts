@@ -87,6 +87,8 @@ const front = (into: Tab) => chromium.connection.send("Page.bringToFront", {}, i
 async function login(into: Tab, token: string, person: string): Promise<void> {
     await front(into);
     await into.page.navigate(`${base}/login?token=${encodeURIComponent(token)}&next=/s/${session}`);
+    // The head read, the import map with it, before anything imports a module (issue #4).
+    await into.sees(`document.readyState !== "loading"`, "the page's head");
 
     if (await into.run<boolean>(`return JSON.stringify(location.pathname === "/login")`)) {
         await into.page.click({ selector: 'form button[type="submit"]' });

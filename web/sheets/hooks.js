@@ -1,5 +1,5 @@
-// Webhooks and watches: addresses other services post to, each turning every post into a message to Pi in a session or
-// to PiP; and the repository watches PiP set up, which need no address.
+// Webhooks and watches: addresses other services post to, each turning every post into a message to HADAL in a session or
+// to Lantern; and the repository watches Lantern set up, which need no address.
 import { useEffect, useRef, useState } from "preact/hooks";
 import { pipAvailable } from "../pip.js";
 import { api, attempt, closeSheet, navigate, notify, store } from "../store.js";
@@ -16,7 +16,7 @@ function copy(text, what) {
 }
 
 /**
- * One hook: where it sends, what Pi is told to do, how it has been used; its address (and a signed one's secret), a new
+ * One hook: where it sends, what HADAL is told to do, how it has been used; its address (and a signed one's secret), a new
  * secret, and removing it.
  */
 function HookRow({ hook, base, fresh, editable, onSaved, onRemove, onRotate }) {
@@ -78,13 +78,13 @@ function HookRow({ hook, base, fresh, editable, onSaved, onRemove, onRotate }) {
         <div class="hook-head">
             <strong class="grow">${hook.name}</strong>
             <span class="muted small">
-                to ${hook.pip ? "PiP" : html`<a href=${`/s/${hook.target}`} onClick=${open}>${hook.targetTitle}</a>`}
+                to ${hook.pip ? "Lantern" : html`<a href=${`/s/${hook.target}`} onClick=${open}>${hook.targetTitle}</a>`}
             </span>
         </div>
         ${
             editing
                 ? html`<div class="field">
-                    <div class="label">What Pi should do with each post</div>
+                    <div class="label">What HADAL should do with each post</div>
                     <textarea
                         aria-label=${`Edit the prompt of ${hook.name}`}
                         rows="4"
@@ -132,7 +132,7 @@ function HookRow({ hook, base, fresh, editable, onSaved, onRemove, onRotate }) {
             <span class="muted small grow hook-status">${status}</span>
             <button
                 class="button small"
-                onClick=${() => copy(addressOf(base, hook), hook.signed ? "Address copied: GitHub's Payload URL." : "Address copied. Keep it secret: anyone with it can message Pi.")}
+                onClick=${() => copy(addressOf(base, hook), hook.signed ? "Address copied: GitHub's Payload URL." : "Address copied. Keep it secret: anyone with it can message HADAL.")}
             >
                 Copy address
             </button>
@@ -167,8 +167,8 @@ function HookRow({ hook, base, fresh, editable, onSaved, onRemove, onRotate }) {
 }
 
 /**
- * A repository watch PiP set up: the repository, what it looks for, where it sends; whether strangers' issues and PRs
- * reach it (only a person turns that on, never PiP), and removing it.
+ * A repository watch Lantern set up: the repository, what it looks for, where it sends; whether strangers' issues and PRs
+ * reach it (only a person turns that on, never Lantern), and removing it.
  */
 function WatchRow({ watch, onRemove, onAnyone }) {
     const open = (event) => {
@@ -187,7 +187,7 @@ function WatchRow({ watch, onRemove, onAnyone }) {
         <div class="hook-head">
             <strong class="grow">${watch.repo}</strong>
             <span class="muted small">
-                to ${watch.pip ? "PiP" : html`<a href=${`/s/${watch.target}`} onClick=${open}>${watch.targetTitle}</a>`}
+                to ${watch.pip ? "Lantern" : html`<a href=${`/s/${watch.target}`} onClick=${open}>${watch.targetTitle}</a>`}
             </span>
         </div>
         <div class="muted small">${watch.events.join(", ")}${narrowed.length > 0 ? ` · ${narrowed.join(", ")}` : ""}</div>
@@ -205,7 +205,7 @@ function WatchRow({ watch, onRemove, onAnyone }) {
     </div>`;
 }
 
-/** The person's webhooks (every one, for the owner), and a form to make one for this session or for PiP. */
+/** The person's webhooks (every one, for the owner), and a form to make one for this session or for Lantern. */
 export function HooksSheet() {
     const { view, me } = store.state;
     const here =
@@ -221,7 +221,7 @@ export function HooksSheet() {
     const [fresh, setFresh] = useState(null);
     const steer = me?.role !== "viewer";
     const load = () => attempt(async () => setList(await api("hooks")));
-    const targets = [here && ["here", "This session"], pipAvailable() && ["pip", "PiP"]].filter(
+    const targets = [here && ["here", "This session"], pipAvailable() && ["pip", "Lantern"]].filter(
         Boolean,
     );
 
@@ -259,7 +259,7 @@ export function HooksSheet() {
         attempt(async () => {
             if (
                 !confirm(
-                    `Remove the webhook “${hook.name}”? Posts to its address stop reaching Pi.`,
+                    `Remove the webhook “${hook.name}”? Posts to its address stop reaching HADAL.`,
                 )
             ) {
                 return;
@@ -304,7 +304,7 @@ export function HooksSheet() {
             if (
                 on &&
                 !confirm(
-                    `Let anyone's issues and PRs on ${watch.repo} reach ${watch.pip ? "PiP" : "Pi"}? Strangers' words then come with your instructions.`,
+                    `Let anyone's issues and PRs on ${watch.repo} reach ${watch.pip ? "Lantern" : "HADAL"}? Strangers' words then come with your instructions.`,
                 )
             ) {
                 return;
@@ -316,7 +316,7 @@ export function HooksSheet() {
 
     return html`<${Sheet} title="Webhooks and watches" onClose=${closeSheet} wide=${true}>
         <p class="muted small">
-            Other services (GitHub, a deploy, a monitor) post to a webhook's address, and each post becomes a message to Pi in a session, or to PiP: your instructions, then what came.
+            Other services (GitHub, a deploy, a monitor) post to a webhook's address, and each post becomes a message to HADAL in a session, or to Lantern: your instructions, then what came.
         </p>
         ${
             steer &&
@@ -333,9 +333,9 @@ export function HooksSheet() {
                     />
                 </div>
                 <div class="field">
-                    <div class="label">What Pi should do with each post</div>
+                    <div class="label">What HADAL should do with each post</div>
                     <textarea
-                        aria-label="What Pi should do with each post"
+                        aria-label="What HADAL should do with each post"
                         rows="3"
                         maxlength="2000"
                         placeholder="When a deploy fails, find out why and fix it. Ignore the ones that pass."
@@ -362,7 +362,7 @@ export function HooksSheet() {
                         </button>
                     </div>
                     <div class="muted small">
-                        ${github ? "Signed: GitHub gets the address and, separately, a secret; the address alone lets nothing in." : "The secret is in the address: anyone who has it can message Pi as you."}
+                        ${github ? "Signed: GitHub gets the address and, separately, a secret; the address alone lets nothing in." : "The secret is in the address: anyone who has it can message HADAL as you."}
                     </div>
                 </div>
                 ${
@@ -376,7 +376,7 @@ export function HooksSheet() {
                         From anyone: issues, PRs, and comments by people outside the repository too
                     </label>
                     <div class="muted small">
-                        ${anyone ? "Strangers' words reach Pi too, fenced as data." : "Off: posts about issues, PRs, and comments by people who cannot write to the repository are dropped (a 202 says so), and their words in other posts are left out. GitHub is asked who can write: gh must be able to push there."}
+                        ${anyone ? "Strangers' words reach HADAL too, fenced as data." : "Off: posts about issues, PRs, and comments by people who cannot write to the repository are dropped (a 202 says so), and their words in other posts are left out. GitHub is asked who can write: gh must be able to push there."}
                     </div>`
                 }
                 ${
@@ -395,7 +395,7 @@ export function HooksSheet() {
                             )}
                         </div>
                         <div class="muted small">
-                            ${target === "pip" ? "PiP decides what to do: start a session, message one, or tell you." : `Pi in “${here?.title}” gets each post.`}
+                            ${target === "pip" ? "Lantern decides what to do: start a session, message one, or tell you." : `HADAL in “${here?.title}” gets each post.`}
                         </div>
                     </div>`
                 }
@@ -447,7 +447,7 @@ export function HooksSheet() {
         ${
             list &&
             html`<p class="muted small">
-                Ask PiP to watch a repository, such as “watch acme/api: when CI fails on main, fix it”. It needs no address.
+                Ask Lantern to watch a repository, such as “watch acme/api: when CI fails on main, fix it”. It needs no address.
             </p>
             <p class="muted small">
                 ${list.base ? "" : `Services post to ${location.origin}, so they must be able to reach it: a tunnel's address works for GitHub. `}For GitHub: the repository's Settings → Webhooks → Add webhook; paste the address as the Payload URL and the secret as the Secret, choose application/json, and pick the events.

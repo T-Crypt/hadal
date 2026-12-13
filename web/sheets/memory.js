@@ -1,4 +1,4 @@
-// Memory: the lessons Pi keeps across sessions, for this session's project and for everywhere.
+// Memory: the lessons HADAL keeps across sessions, for this session's project and for everywhere.
 import { useEffect, useState } from "preact/hooks";
 import { api, attempt, closeSheet, navigate, notify, openSheet, store } from "../store.js";
 import { html, Sheet, timeAgo } from "../ui.js";
@@ -15,7 +15,7 @@ const path = (id, rest = "", pendingOnly = false) =>
 let last = null;
 /**
  * The fetch under way for each conversation, `{ rev, promise }`: the sheet, the menu, and each memory call ask once
- * together, PiP's calls and the open session's too.
+ * together, Lantern's calls and the open session's too.
  */
 const asking = new Map();
 
@@ -122,7 +122,7 @@ export function memoryHint(data) {
 }
 
 /**
- * The owner's review queue across every project, not just the lessons that apply here: PiP's strip, in its
+ * The owner's review queue across every project, not just the lessons that apply here: Lantern's strip, in its
  * floating panel and above its box as a board. It shows only while something waits for approval (or the server must
  * restart to list them): with none, nothing. `before` runs ahead of the sheet opening (the panel closes first).
  */
@@ -182,7 +182,7 @@ function approval(lesson) {
 /** Who saved a lesson, and where it came from, in a line. */
 function Source({ lesson }) {
     const { me } = store.state;
-    const who = lesson.byPi ? "Pi" : lesson.by === me?.id ? "you" : lesson.byName;
+    const who = lesson.byPi ? "HADAL" : lesson.by === me?.id ? "you" : lesson.byName;
 
     const open = (event) => {
         event.preventDefault();
@@ -202,10 +202,10 @@ function Source({ lesson }) {
     </div>`;
 }
 
-/** Where a lesson applies, said where it waits: everywhere's reach every session and PiP. */
+/** Where a lesson applies, said where it waits: everywhere's reach every session and Lantern. */
 const reach = (lesson) =>
     lesson.scope === "everywhere"
-        ? "everywhere: every session, and PiP"
+        ? "everywhere: every session, and Lantern"
         : (lesson.projectName ?? "this project");
 
 /** One lesson: its text, where it came from, and what this person may do with it. */
@@ -260,7 +260,7 @@ function Lesson({ lesson, data, conversationId, pendingOnly = false }) {
             lesson.proposal &&
             html`<div class="lesson-proposal">
                 <span class="muted small">
-                    ${lesson.proposal.byPi ? "Pi" : lesson.proposal.mine ? "You" : lesson.proposal.byName} ${lesson.proposal.forget ? "proposes forgetting it." : "proposes:"}
+                    ${lesson.proposal.byPi ? "HADAL" : lesson.proposal.mine ? "You" : lesson.proposal.byName} ${lesson.proposal.forget ? "proposes forgetting it." : "proposes:"}
                 </span>
                 ${lesson.proposal.text && html`<div class="lesson-text">${lesson.proposal.text}</div>`}
             </div>`
@@ -268,7 +268,7 @@ function Lesson({ lesson, data, conversationId, pendingOnly = false }) {
         ${
             (lesson.pending || lesson.proposal) &&
             !data.owner &&
-            html`<div class="muted small">Waits for the owner's approval; until then Pi goes on as before.</div>`
+            html`<div class="muted small">Waits for the owner's approval; until then HADAL goes on as before.</div>`
         }
         <div class="lesson-foot">
             <${Source} lesson=${lesson} />
@@ -283,7 +283,7 @@ function Lesson({ lesson, data, conversationId, pendingOnly = false }) {
                                 act(
                                     "/approve",
                                     approval(lesson),
-                                    "Approved: Pi goes by it from its next message.",
+                                    "Approved: HADAL goes by it from its next message.",
                                 )}
                         >
                             Approve
@@ -343,7 +343,7 @@ function Group({ title, lessons, data, empty, conversationId, pendingOnly = fals
     </div>`;
 }
 
-/** The lessons Pi keeps: what waits for approval, this project's, and everywhere's; and one added by hand. */
+/** The lessons HADAL keeps: what waits for approval, this project's, and everywhere's; and one added by hand. */
 export function MemorySheet({ draft: initial = "", conversationId, pendingOnly = false }) {
     const id = conversationId ?? store.state.conversationId;
     const data = useMemory(id, pendingOnly);
@@ -393,8 +393,8 @@ export function MemorySheet({ draft: initial = "", conversationId, pendingOnly =
             notify(
                 "info",
                 lesson.pending
-                    ? "Saved. Pi uses it once the owner approves it."
-                    : "Saved. Pi gets it from its next message.",
+                    ? "Saved. HADAL uses it once the owner approves it."
+                    : "Saved. HADAL gets it from its next message.",
             );
         }).finally(() => setBusy(false));
     };
@@ -403,7 +403,7 @@ export function MemorySheet({ draft: initial = "", conversationId, pendingOnly =
         return html`<${Sheet} title=${title} onClose=${closeSheet} className="pending-memories">
             <p class="muted small">
                 Memories waiting for your approval, across every project and everywhere.
-                Approve only what you want Pi to keep; until then Pi goes on as before.
+                Approve only what you want HADAL to keep; until then HADAL goes on as before.
             </p>
             <${Group}
                 title=${`To approve · ${waiting.length}`}
@@ -418,7 +418,7 @@ export function MemorySheet({ draft: initial = "", conversationId, pendingOnly =
 
     return html`<${Sheet} title=${title} onClose=${closeSheet}>
         <p class="muted small">
-            Short lessons Pi keeps across sessions: how to build and test, gotchas, conventions, preferences. ${project ? html`Those for <b>${project.name}</b> go to every session in it, worktrees too; the rest go everywhere.` : "PiP keeps lessons for everywhere."} Pi proposes one only when asked, or when sure it will help in many later sessions, and the owner approves; yours count at once.
+            Short lessons HADAL keeps across sessions: how to build and test, gotchas, conventions, preferences. ${project ? html`Those for <b>${project.name}</b> go to every session in it, worktrees too; the rest go everywhere.` : "Lantern keeps lessons for everywhere."} HADAL proposes one only when asked, or when sure it will help in many later sessions, and the owner approves; yours count at once.
         </p>
         ${
             data.canWrite &&
@@ -498,7 +498,7 @@ export function MemorySheet({ draft: initial = "", conversationId, pendingOnly =
 }
 
 /**
- * Under Pi's memory call: what became of the lesson it saved, changed, or forgot, in conversation `conversationId` (the
+ * Under HADAL's memory call: what became of the lesson it saved, changed, or forgot, in conversation `conversationId` (the
  * one open when absent). While it waits, the owner reads it and approves or discards it right here, without opening
  * the sheet.
  */
@@ -531,7 +531,7 @@ export function LessonCall({ lessonId, conversationId }) {
     }
 
     if (!lesson.pending && !lesson.proposal) {
-        return html`<div class="lesson-call muted small">In memory: Pi goes by it.</div>`;
+        return html`<div class="lesson-call muted small">In memory: HADAL goes by it.</div>`;
     }
 
     const what = lesson.pending
@@ -554,7 +554,7 @@ export function LessonCall({ lessonId, conversationId }) {
                         act(
                             "/approve",
                             approval(lesson),
-                            "Approved: Pi goes by it from its next message.",
+                            "Approved: HADAL goes by it from its next message.",
                         )}
                 >
                     Approve

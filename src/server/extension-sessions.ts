@@ -40,7 +40,7 @@ export class ExtensionSessions implements SessionsApi {
     }
 
     /**
-     * Start an ordinary session for the person Pi works for in `source`, like New session.
+     * Start an ordinary session for the person HADAL works for in `source`, like New session.
      *
      * @experimental In 0.28.
      */
@@ -72,7 +72,7 @@ export class ExtensionSessions implements SessionsApi {
         const user = requester === undefined ? undefined : app.config.userById(requester);
 
         if (meta === undefined || meta.pip !== undefined || user === undefined) {
-            throw new HttpError(403, "A session starts only where Pi works for someone.");
+            throw new HttpError(403, "A session starts only where HADAL works for someone.");
         }
 
         app.requireSee(user, source);

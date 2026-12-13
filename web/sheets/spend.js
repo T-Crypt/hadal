@@ -86,7 +86,7 @@ function Usage({ row, max }) {
     ><span></span></span>`;
 }
 
-/** What Pi spent, by person and by session, with the owner's limits. */
+/** What HADAL spent, by person and by session, with the owner's limits. */
 export function SpendSheet() {
     const owner = store.state.me?.role === "owner";
     const [data, setData] = useState(null);
@@ -103,11 +103,11 @@ export function SpendSheet() {
         ${
             data?.total !== undefined &&
             html`<p class="spend-total">
-                <span>Pi spent</span> <strong>${money(data.total)}</strong> <span>on this server so far.</span>
+                <span>HADAL spent</span> <strong>${money(data.total)}</strong> <span>on this server so far.</span>
             </p>`
         }
         <p class="muted small">
-            Spend goes to whoever asked for the work. Past a limit, Pi takes no new messages there, a run that crosses it stops, and subagents' reports wait until it is raised.
+            Spend goes to whoever asked for the work. Past a limit, HADAL takes no new messages there, a run that crosses it stops, and subagents' reports wait until it is raised.
         </p>
         ${
             data &&

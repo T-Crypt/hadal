@@ -166,7 +166,7 @@ export function BackgroundSheet({ task: opened }) {
         ${
             tasks?.length === 0 &&
             html`<p class="muted">
-                No command has run in the background in this session. Pi starts one with its background tool.
+                No command has run in the background in this session. HADAL starts one with its background tool.
             </p>`
         }
         ${

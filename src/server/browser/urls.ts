@@ -1,4 +1,4 @@
-/** Addresses for the built-in browser: what people and Pi type, made into URLs, and URLs made short to show. */
+/** Addresses for the built-in browser: what people and HADAL type, made into URLs, and URLs made short to show. */
 import { homedir } from "node:os";
 import { posix, win32 } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -32,8 +32,8 @@ const POSIX_PATH = /^(\/|~\/|~$|\.\.?\/)/;
 const WINDOWS_PATH = /^(\/|\\|[a-z]:[\\/]|~[\\/]|~$|\.\.?[\\/])/i;
 
 /**
- * An address as people and Pi type it, as a URL the browser may open. `localhost:5173` and other local addresses
- * become http, other bare host names https. With `trusted` (Pi, or the owner), paths to files on this machine become
+ * An address as people and HADAL type it, as a URL the browser may open. `localhost:5173` and other local addresses
+ * become http, other bare host names https. With `trusted` (HADAL, or the owner), paths to files on this machine become
  * file URLs, and file and data URLs are allowed. Undefined for anything else, such as `javascript:` or `chrome:` URLs.
  * `windows` reads paths as Windows does (the default on Windows).
  */
@@ -140,4 +140,47 @@ export function displayUrl(url: string): string {
     }
 
     return url.replace(/^https?:\/\//, "").replace(/^([^/?#]+)\/$/, "$1");
+}
+
+/**
+ * Whether `url` belongs to the same site as the page at `pageUrl`: the same host, or the same last two labels of its
+ * name (`cdn.example.com` and `example.com`). Local names and IP addresses match only themselves. A rough site, not
+ * the public suffix list: enough to tell a page's own failed loads from its trackers'.
+ */
+export function sameSite(url: string, pageUrl: string): boolean {
+    let host: string;
+    let pageHost: string;
+
+    try {
+        host = new URL(url).hostname.toLowerCase();
+        pageHost = new URL(pageUrl).hostname.toLowerCase();
+    } catch {
+        return true;
+    }
+
+    if (host === pageHost || pageHost === "") {
+        return true;
+    }
+
+    if (localHost(host) || localHost(pageHost) || /^[\d.]+$/.test(host)) {
+        return false;
+    }
+
+    const site = (name: string) => name.split(".").slice(-2).join(".");
+
+    return site(host) === site(pageHost);
+}
+
+/** A resource's address without its query or fragment, which for beacons and trackers is mostly a request id. */
+export function bareUrl(url: string): string {
+    return url.replace(/[?#].*$/, "");
+}
+
+/** The host name of an address, or the address itself when it has none. */
+export function hostOf(url: string): string {
+    try {
+        return new URL(url).hostname || url;
+    } catch {
+        return url;
+    }
 }

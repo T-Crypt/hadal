@@ -1,5 +1,5 @@
 /**
- * One conversation's shared live view: the committed Pi Durable view plus Pi Pocket's own documents, projected into
+ * One conversation's shared live view: the committed Pi Durable view plus HADAL's own documents, projected into
  * small updates for every browser tab attached to it, and who is here and typing (memory only).
  */
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
@@ -35,7 +35,10 @@ import {
     NotesDoc,
     type Pin,
     PinsDoc,
+    BrowserUseDoc,
     PlanDoc,
+    RouterDoc,
+    SubagentPolicyDoc,
     type PrWatch,
     ReactionsDoc,
     type Schedule,
@@ -51,6 +54,7 @@ import { COMMAND_ENTRY, SHELL_ENTRY } from "./entry-format.ts";
 import { describe } from "./errors.ts";
 import { presentationOptions, queuePresentation } from "./entry-presentation.ts";
 import { agentInfo } from "./models.ts";
+import type { SubagentPolicy } from "./subagent-policy.ts";
 import {
     type ClientBlock,
     type ClientEntry,
@@ -86,6 +90,9 @@ export const ROOM_DOCS = new Set(
         TurnsDoc,
         DecisionsDoc,
         PlanDoc,
+        BrowserUseDoc,
+        SubagentPolicyDoc,
+        RouterDoc,
         ScheduleDoc,
         GoalDoc,
         WatchDoc,
@@ -198,13 +205,13 @@ export interface Client {
     /** The JSON of the session list this tab last got, so an unchanged list is not sent again. */
     sessionsSent?: string;
     /**
-     * This tab's PiP panel, while open: a view of PiP's conversation beside the one the tab shows, which reaches the tab
+     * This tab's Lantern panel, while open: a view of Lantern's conversation beside the one the tab shows, which reaches the tab
      * as `pipview` events (`PocketApp.setPip`).
      */
     pip?: Client;
-    /** The number of the last PiP panel request taken, so one that arrives late does not undo a newer one. */
+    /** The number of the last Lantern panel request taken, so one that arrives late does not undo a newer one. */
     pipSeq?: number;
-    /** The JSON of the PiP state this tab last got (`pip` events), so an unchanged one is not sent again. */
+    /** The JSON of the Lantern state this tab last got (`pip` events), so an unchanged one is not sent again. */
     pipSent?: string;
 }
 
@@ -382,6 +389,10 @@ export class Room {
     turns: Turns = { on: false, asks: [] };
     decisions: Record<string, Decision> = {};
     plan: { on: boolean; by?: string; at?: number } = { on: false };
+    /** Whether HADAL may use the browser here (`BrowserUseDoc`); the sites allowed stay on the server. */
+    browserUse = false;
+    subagentPolicy: SubagentPolicy | undefined;
+    router: string | undefined;
     schedules: Record<string, Schedule> = {};
     /** The messages a Stop held out of the queue, in their order. */
     held: HeldMessage[] = [];
@@ -462,6 +473,9 @@ export class Room {
             ...((await harness.snapshot(DecisionsDoc, this.id, context))?.calls ?? {}),
         };
         this.plan = { ...((await harness.snapshot(PlanDoc, this.id, context)) ?? { on: false }) };
+        this.browserUse = (await harness.snapshot(BrowserUseDoc, this.id, context))?.on === true;
+        this.subagentPolicy = await harness.snapshot(SubagentPolicyDoc, this.id, context);
+        this.router = (await harness.snapshot(RouterDoc, this.id, context))?.router;
         this.schedules = {
             ...((await harness.snapshot(ScheduleDoc, this.id, context))?.items ?? {}),
         };
@@ -536,6 +550,12 @@ export class Room {
             this.decisions = { ...((value?.calls as Record<string, Decision>) ?? {}) };
         } else if (kind === PlanDoc.definition.kind) {
             this.plan = { on: false, ...((value as Room["plan"] | null) ?? {}) };
+        } else if (kind === BrowserUseDoc.definition.kind) {
+            this.browserUse = value?.on === true;
+        } else if (kind === RouterDoc.definition.kind) {
+            this.router = (value?.router as string | undefined) ?? undefined;
+        } else if (kind === SubagentPolicyDoc.definition.kind) {
+            this.subagentPolicy = (value as SubagentPolicy | null) ?? undefined;
         } else if (kind === ScheduleDoc.definition.kind) {
             this.schedules = { ...((value?.items as Record<string, Schedule>) ?? {}) };
         } else if (kind === HeldDoc.definition.kind) {
@@ -724,6 +744,16 @@ export class Room {
         return projected;
     }
 
+    /** The router this session runs as, as the message box shows it; null when it runs as none. */
+    #routerView(): { id: string; label: string } | null {
+        const router =
+            this.router === undefined
+                ? undefined
+                : this.#app.routers().find((each) => each.id === this.router);
+
+        return router === undefined ? null : { id: router.id, label: router.label };
+    }
+
     /**
      * Send this client what changed since its last update, or everything with `full`. A tab of protocol 4 gets the
      * whole order but, in full, only the entries of the newest rows (`firstEntries`): it asks for earlier ones
@@ -852,6 +882,11 @@ export class Room {
             turns: this.turns,
             decisions: this.decisions,
             plan: this.plan,
+            browserUse: this.browserUse,
+            // Which models its subagents may run on besides its own: the message box's chip.
+            subagentPolicy: this.#app.subagentsView(this.subagentPolicy, agentState.model),
+            // The router it runs as, for the message box's model chip: its id and label, or null.
+            router: this.#routerView(),
             schedules: Object.values(this.schedules)
                 .sort((a, b) => a.next - b.next)
                 .map(({ id, text, next, every, by, runs, skipped, skippedAt }) => ({
@@ -870,7 +905,7 @@ export class Room {
                 ...(item.by === undefined ? {} : { by: item.by }),
                 text: cutQueued(queuedText(item.content)),
             })),
-            // The branch is read from the repository each time, so one Pi or a person switched to shows on the next update.
+            // The branch is read from the repository each time, so one HADAL or a person switched to shows on the next update.
             branch: this.#readHead(),
             goal:
                 this.goal === undefined
@@ -1114,7 +1149,7 @@ export class Room {
                     (item.entry.data as { command?: unknown } | undefined)?.command ?? "",
                 );
 
-                // A `!` command, or an extension command's card written while Pi works.
+                // A `!` command, or an extension command's card written while HADAL works.
                 return {
                     id,
                     mode: item.mode,

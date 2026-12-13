@@ -1,4 +1,4 @@
-// How other devices reach Pi Pocket: this device only, the local network, a Cloudflare quick tunnel,
+// How other devices reach HADAL: this device only, the local network, a Cloudflare quick tunnel,
 // Tailscale, or Tailscale Serve.
 import { type ChildProcess, spawn, spawnSync } from "node:child_process";
 import { once } from "node:events";
@@ -180,7 +180,7 @@ export function findCloudflared(dataDir: string): string | undefined {
 // ─── Tailscale Serve ────────────────────────────────────────────────────
 
 /**
- * tailscale from PATH. Pi Pocket neither ships nor downloads Tailscale, so it has to be installed already, and only
+ * tailscale from PATH. HADAL neither ships nor downloads Tailscale, so it has to be installed already, and only
  * PATH is searched: the data folder never holds a copy.
  */
 export function findTailscale(): string | undefined {
@@ -192,7 +192,7 @@ export const TAILSCALE_MISSING_MESSAGE =
 
 /**
  * Whether the start has to stop because `tailscale-serve` needs the missing tailscale and nobody is there to choose
- * another mode: `--access tailscale-serve` or PI_POCKET_ACCESS asked for it, or it is the saved choice and no terminal
+ * another mode: `--access tailscale-serve` or HADAL_ACCESS asked for it, or it is the saved choice and no terminal
  * can ask. It never falls back to `local` on its own, because the user would believe they are on their tailnet while
  * they are not, and it leaves the saved choice alone so the next start works once Tailscale is installed.
  */

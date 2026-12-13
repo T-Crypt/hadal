@@ -1,12 +1,12 @@
 /**
- * Model providers: which ones Pi knows, whether each is signed in, and sign-ins run from the app. A sign-in asks its
- * questions (an API key, a code, a choice) through the tabs of the person who started it. Pi Pocket shares Pi's own
+ * Model providers: which ones HADAL knows, whether each is signed in, and sign-ins run from the app. A sign-in asks its
+ * questions (an API key, a code, a choice) through the tabs of the person who started it. HADAL shares HADAL's own
  * sign-ins (`~/.pi/agent/auth.json`).
  *
  * A subscription's sign-in (OAuth) counts as signed in for as long as it is stored, even once it can no longer be
- * renewed. So each is asked afresh (the Providers sheet, a model PiP or a subagent on another model is about to use, a
+ * renewed. So each is asked afresh (the Providers sheet, a model Lantern or a subagent on another model is about to use, a
  * run that failed on it): one its provider refuses to renew is marked as needing sign-in, the model menu marks its
- * models, PiP and subagents on other models refuse them, and the owner is told, until someone signs in again. A
+ * models, Lantern and subagents on other models refuse them, and the owner is told, until someone signs in again. A
  * session's own run, a subagent on its model, and titles are not checked first: they try the model, and a run that
  * fails on it marks it.
  */
@@ -179,7 +179,7 @@ export class Providers {
     }
 
     /**
-     * Why Pi may not use a model now, in words for Pi to pass on: it is not known here, its provider is not signed in,
+     * Why HADAL may not use a model now, in words for HADAL to pass on: it is not known here, its provider is not signed in,
      * or its sign-in expired. `fresh` asks the provider's sign-in again first. Undefined when it may be used.
      */
     async problem(ref: ModelRef, fresh = false): Promise<string | undefined> {
@@ -212,7 +212,7 @@ export class Providers {
             // The owner's to fix: only they sign in.
             this.#app.ownerNotice(
                 "warning",
-                `The sign-in to ${name} expired and could not be renewed. Sign in again in Providers; until then sessions on its models fail, and PiP and subagents on other models do not use them.`,
+                `The sign-in to ${name} expired and could not be renewed. Sign in again in Providers; until then sessions on its models fail, and Lantern and subagents on other models do not use them.`,
             );
             this.#changed();
         }
@@ -252,6 +252,7 @@ export class Providers {
                     auth?: { apiKey?: unknown; oauth?: { name?: string; loginLabel?: string } };
                 }
             ).auth;
+            const catalog = models.getModels(provider.id);
 
             return {
                 id: provider.id,
@@ -264,7 +265,10 @@ export class Providers {
                     auth?.oauth === undefined
                         ? null
                         : (auth.oauth.loginLabel ?? auth.oauth.name ?? "Subscription"),
-                models: models.getModels(provider.id).length,
+                models: catalog.length,
+                // The models the pickers offer (`shown` of `models`); the owner narrows them from the sheet.
+                shown: catalog.filter((model) => this.#app.config.showsModel(provider.id, model.id))
+                    .length,
                 ...(expired === undefined
                     ? {}
                     : { needsSignIn: owner ? expired : "its provider would not renew it" }),
@@ -272,11 +276,57 @@ export class Providers {
         });
     }
 
+    /** A provider's whole catalog, by id, with whether the pickers offer each model. */
+    modelsFor(providerId: string): { id: string; name: string; shown: boolean }[] {
+        const provider = this.#provider(providerId);
+
+        return this.#app.models
+            .getModels(provider.id)
+            .map((model) => ({
+                id: model.id,
+                name: model.name,
+                shown: this.#app.config.showsModel(provider.id, model.id),
+            }))
+            .sort((a, b) => a.id.localeCompare(b.id));
+    }
+
+    /**
+     * What a provider offers the pickers from now on. `models` are ids from its catalog, or null for every one of
+     * them. Nothing else about a model changes. One that is not offered still runs in a session that has it, and
+     * `/model` still takes it by name.
+     */
+    setVisible(providerId: string, models: readonly string[] | null): void {
+        const provider = this.#provider(providerId);
+
+        if (models !== null) {
+            const known = new Set(this.#app.models.getModels(provider.id).map((each) => each.id));
+            const unknown = models.find((id) => !known.has(id));
+
+            if (unknown !== undefined) {
+                throw new HttpError(400, `No such model: ${provider.id}/${unknown}`);
+            }
+        }
+
+        this.#app.config.setVisibleModels(provider.id, models);
+        this.#sendModels();
+    }
+
+    /** A provider the model runtime knows, by id. */
+    #provider(id: string) {
+        const provider = this.#app.models.getProviders().find((each) => each.id === id);
+
+        if (provider === undefined) {
+            throw new HttpError(404, "No such provider");
+        }
+
+        return provider;
+    }
+
     startLogin(user: User, providerId: string, type: "api_key" | "oauth"): string {
         const app = this.#app;
 
         // An endpoint's key goes in its form, which keeps it to its address. A sign-in open here would
-        // also hold Pi's queue of the endpoint's sign-ins, and with it every endpoint save.
+        // also hold HADAL's queue of the endpoint's sign-ins, and with it every endpoint save.
         if (app.customProviders.list().some((each) => each.id === providerId)) {
             throw new HttpError(400, "Change an endpoint's key with its Edit button.");
         }
@@ -400,7 +450,7 @@ export class Providers {
 
     /**
      * Put back the API key that a refused save took at sign-in count `epoch`, unless a sign-in or
-     * sign-out came since or auth.json has a key again (Pi in a terminal). Checked in Pi's own queue
+     * sign-out came since or auth.json has a key again (Pi in a terminal). Checked in HADAL's own queue
      * of sign-ins, after those that came first.
      */
     async restoreApiKey(providerId: string, key: string, epoch: number): Promise<void> {
@@ -428,13 +478,13 @@ export class Providers {
         });
     }
 
-    /** Pi's sign-in, then what each sign-in here does: no mark or limit of the account before stays, and tabs know. */
+    /** HADAL's sign-in, then what each sign-in here does: no mark or limit of the account before stays, and tabs know. */
     async #signIn(
         providerId: string,
         type: "api_key" | "oauth",
         interaction: Parameters<PocketApp["models"]["login"]>[2],
     ): Promise<void> {
-        // Sign-ins that identify the installation (ChatGPT) get the ID Pi keeps for it, the same as Pi's own login.
+        // Sign-ins that identify the installation (ChatGPT) get the ID HADAL keeps for it, the same as HADAL's own login.
         await this.#app.models.login(providerId, type, interaction, {
             getDeviceId: () => this.#app.settings.getOrCreateDeviceId(),
         });

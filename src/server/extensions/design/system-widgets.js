@@ -777,7 +777,7 @@ export function createSystemWidgets(env) {
                 html`<div class="dsy-askpi">
                     <span class="muted small">
                         This kind of token is made of parts that link to other tokens. Change the
-                        tokens it uses, or ask Pi to change it.
+                        tokens it uses, or ask HADAL to change it.
                     </span>
                     ${
                         canEdit &&
@@ -786,7 +786,7 @@ export function createSystemWidgets(env) {
                             class="button small"
                             onClick=${() => env.askPiAbout(token)}
                         >
-                            <${Ico} name="sparkle" size=${14} /> Ask Pi
+                            <${Ico} name="sparkle" size=${14} /> Ask HADAL
                         </button>`
                     }
                 </div>`

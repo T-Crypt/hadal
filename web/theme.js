@@ -11,7 +11,7 @@ const KEY = "pocket.appearance";
 const CACHE = "pocket.themeCache";
 const DESKTOP_CACHE = "pocket.desktopTheme";
 const PINNED = "pocket.pinned";
-const FALLBACK = "tokyo-night";
+const FALLBACK = "hadal";
 
 /** The app's own look, which every theme builds on: it loads no stylesheet. */
 export const BASE_LOOK = "pocket";
@@ -34,10 +34,10 @@ export function textSizeOf(value) {
 
 const DEFAULTS = {
     /**
-     * The colors: "desktop" follows the Omarchy theme of the machine Pi Pocket runs on; otherwise a key of THEMES, or the
-     * id of a theme folder with a colors.toml. (Its name is from before themes were folders.)
+     * The colors: HADAL's own; "desktop" follows the Omarchy theme of the machine HADAL runs on; otherwise a key of
+     * THEMES, or the id of a theme folder with a colors.toml. (Its name is from before themes were folders.)
      */
-    theme: "desktop",
+    theme: "hadal",
     /** The theme: a theme folder's id, or "pocket", the app's own look. */
     look: BASE_LOOK,
     /** Wide screens: the sidebar and the conversation as Hyprland windows, with gaps and borders. */
@@ -68,27 +68,27 @@ const DEFAULTS = {
      */
     sessionTabs: false,
     /**
-     * Where PiP opens: "floating", a window in the corner (a sheet from the bottom on a phone), over what shows; or
+     * Where Lantern opens: "floating", a window in the corner (a sheet from the bottom on a phone), over what shows; or
      * "board", its own conversation in the session's place, as a session opens (`pip.js`).
      */
     pip: "floating",
-    /** How the session list groups: "priority" (by what needs you), "recent" (by day), or "folder". */
-    group: "recent",
+    /** How the session list groups: "priority" (by what needs you), "recent" (by day), or "folder" (the navigator's environments lead). */
+    group: "folder",
     /** Other sessions' live work as peek tiles beside the session (a strip on narrow screens). Off until turned on. */
     peeks: false,
     /** How fast the last answer came, in the status line under the message box. Off until turned on. */
     speed: false,
-    /** Pi's current thought above the live line, and its finished thoughts open. Off until turned on. */
+    /** HADAL's current thought above the live line, and its finished thoughts open. Off until turned on. */
     showThinking: false,
     /**
-     * Pi's thinking and tool calls stay folded into their one line until opened, also while they run and in the newest
+     * HADAL's thinking and tool calls stay folded into their one line until opened, also while they run and in the newest
      * turn; off, the newest turn's groups open as they come. A group opened or closed by hand keeps that choice, and a
      * thought alone in its group still follows Show thinking. Off until turned on.
      */
     foldActivity: false,
-    /** A Reply button by words selected in one of Pi's replies, which quotes them in the next message. On by default. */
+    /** A Reply button by words selected in one of HADAL's replies, which quotes them in the next message. On by default. */
     quoteReply: true,
-    /** PiP's orb by those words, beside Reply if it shows, which asks PiP about them instead. On by default. */
+    /** Lantern's orb by those words, beside Reply if it shows, which asks Lantern about them instead. On by default. */
     askPipQuote: true,
     /**
      * Going back to a session that changed while this tab was away: wait behind the loading screen until its updates
@@ -117,13 +117,27 @@ const lightQuery = matchMedia("(prefers-color-scheme: light)");
 const RAIL_KEY = "pocket.railBeside";
 /** Set once this browser's saved look has the soft tiles' text size and sidebar. */
 const SOFT_KEY = "pocket.softTiles";
+/** Set once this browser has been through the switch of the usual colors from the desktop's to HADAL's. */
+const LOOK_KEY = "pocket.hadalLook";
 
 /**
  * What this browser saved. The sidebar's usual width was 300 before the rail went beside the list, then 324, and is
  * 312 with soft tiles. The text size was the whole app's, 12 to 16; it is now the conversation's, a step larger.
  */
 function savedPrefs() {
-    const saved = readJson(KEY, {});
+    let saved = readJson(KEY, {});
+
+    // The usual colors were the desktop's; now they are HADAL's. A browser that never chose colors follows the new
+    // default; one that chose a palette on purpose keeps it.
+    if (localStorage.getItem(LOOK_KEY) === null) {
+        if (saved.theme === "desktop") {
+            saved = { ...saved };
+            delete saved.theme;
+            localStorage.setItem(KEY, JSON.stringify(saved));
+        }
+
+        localStorage.setItem(LOOK_KEY, "1");
+    }
 
     if (localStorage.getItem(SOFT_KEY) !== null) {
         return saved;
@@ -518,8 +532,8 @@ export function themeVars(palette) {
         keys
             .map((key) => c[key])
             .find((value) => typeof value === "string" && /^#[0-9a-f]{3,8}$/i.test(value));
-    const bg = pick("background") ?? "#1a1b26";
-    const fg = pick("foreground") ?? "#a9b1d6";
+    const bg = pick("background") ?? "#10181e";
+    const fg = pick("foreground") ?? "#91a9bc";
     const accent = pick("accent", "blue") ?? fg;
 
     return {

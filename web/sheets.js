@@ -26,10 +26,12 @@ import { ModelPicker } from "./sheets/model.js";
 import { InviteSheet, MyPhoto, PeopleSheet } from "./sheets/people.js";
 import { AuthDialog, ProvidersSheet } from "./sheets/providers.js";
 import { HooksSheet } from "./sheets/hooks.js";
+import { HostsSheet } from "./sheets/hosts.js";
 import { SchedulesSheet } from "./sheets/schedules.js";
 import { SessionSheet } from "./sheets/session.js";
 import { ShortcutsSheet } from "./sheets/shortcuts.js";
 import { SpendSheet } from "./sheets/spend.js";
+import { SubagentsSheet } from "./sheets/subagents.js";
 import { TextSheet } from "./sheets/text.js";
 import {
     ArtifactsSheet,
@@ -195,6 +197,9 @@ function sheetBody(sheet) {
         case "model":
             body = html`<${ModelPicker} />`;
             break;
+        case "subagents":
+            body = view.conversation ? html`<${SubagentsSheet} />` : null;
+            break;
         case "branch":
             body = view.conversation ? html`<${BranchPicker} />` : null;
             break;
@@ -219,6 +224,9 @@ function sheetBody(sheet) {
             break;
         case "providers":
             body = html`<${ProvidersSheet} />`;
+            break;
+        case "hosts":
+            body = html`<${HostsSheet} />`;
             break;
         case "extensions":
         case "gallery":
@@ -364,7 +372,7 @@ function sheetBody(sheet) {
         case "reset":
             body = html`<${TextSheet}
                 title="New context"
-                hint="Pi starts fresh: it no longer sees the messages so far, though everyone here still does."
+                hint="HADAL starts fresh: it no longer sees the messages so far, though everyone here still does."
                 label="Handoff note (optional)"
                 placeholder="e.g. We fixed the login bug; next is the signup form."
                 multiline=${true}
@@ -374,8 +382,8 @@ function sheetBody(sheet) {
             break;
         case "instructions":
             body = html`<${TextSheet}
-                title="Instructions for Pi"
-                hint="Pi gets these with every message in this session, after its own instructions. Everyone here can see them. Leave empty for none."
+                title="Instructions for HADAL"
+                hint="HADAL gets these with every message in this session, after its own instructions. Everyone here can see them. Leave empty for none."
                 label="Instructions"
                 initial=${view.agent?.instructions ?? ""}
                 placeholder="e.g. Use pnpm, not npm. Ask before adding dependencies."

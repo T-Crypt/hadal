@@ -61,7 +61,7 @@ function ThemeCard({ id, desktop = false }) {
         class=${`theme-card ${on ? "on" : ""} ${desktop ? "theme-desktop" : ""}`}
         aria-pressed=${on}
         style=${vars}
-        title=${desktop ? "Follow the Omarchy theme of the machine Pi Pocket runs on" : palette.name}
+        title=${desktop ? "Follow the Omarchy theme of the machine HADAL runs on" : palette.name}
         onMouseEnter=${() => matchMedia("(hover: hover)").matches && preview(id)}
         onMouseLeave=${() => preview(null)}
         onFocus=${() => preview(id)}
@@ -74,7 +74,7 @@ function ThemeCard({ id, desktop = false }) {
                 ? html`<div class="tc-text">
                     ${name}
                     <div class="tc-note">
-                        Follows your desktop: change the Omarchy theme and Pi Pocket changes with it.
+                        Follows your desktop: change the Omarchy theme and HADAL changes with it.
                     </div>
                     <div class="tc-dots">
                         ${dots.map((dot) => html`<i style=${`background:var(${dot})`}></i>`)}
@@ -167,7 +167,7 @@ function Duplicate({ from, label, colors = false, onDone }) {
             await listed(made.id);
             notify(
                 "info",
-                `Made “${name}”: its folder is in the data folder's themes/. Edit with Pi changes it.`,
+                `Made “${name}”: its folder is in the data folder's themes/. Edit with HADAL changes it.`,
             );
             onDone(made.id);
         }
@@ -196,7 +196,7 @@ async function editWithPi(id) {
     navigate(conversationId);
 }
 
-/** The owner's tools for the theme in use: copy it, change it with Pi, or remove it. */
+/** The owner's tools for the theme in use: copy it, change it with HADAL, or remove it. */
 function LookTools() {
     const [naming, setNaming] = useState(false);
     const id = prefs().look ?? BASE_LOOK;
@@ -232,7 +232,7 @@ function LookTools() {
         ${
             look && !look.builtIn
                 ? html`<button class="button" onClick=${() => attempt(() => editWithPi(id))}>
-                        <${Icon} name="sparkle" size=${14} /> Edit with Pi
+                        <${Icon} name="sparkle" size=${14} /> Edit with HADAL
                     </button>
                     ${
                         galleryAvailable() &&
@@ -315,9 +315,8 @@ const TEXT_FONTS = [
     ["Pocket Sans", "Geist"],
     ["Pocket Inter", "Inter"],
     ["system-ui", "System Sans"],
-    ["Pocket Mono", "JetBrains Mono"],
+    ["Pocket Mono", "IBM Plex Mono"],
     ["Pocket Fira Code", "Fira Code"],
-    ["Pocket IBM Plex Mono", "IBM Plex Mono"],
     ["Pocket Iosevka", "Iosevka"],
     ["ui-monospace", "System Mono"],
 ];
@@ -431,7 +430,7 @@ function FontTools() {
 
 /**
  * The owner's tools for the colors in use: a copy of them as a theme folder of colors, and for colors of their own, Edit
- * with Pi and Remove.
+ * with HADAL and Remove.
  */
 function ColorsTools() {
     const [naming, setNaming] = useState(false);
@@ -475,7 +474,7 @@ function ColorsTools() {
         ${
             own &&
             html`<button class="button" onClick=${() => attempt(() => editWithPi(own.id))}>
-                    <${Icon} name="sparkle" size=${14} /> Edit with Pi
+                    <${Icon} name="sparkle" size=${14} /> Edit with HADAL
                 </button>
                 <button class="button ghost" onClick=${remove}>Remove</button>`
         }
@@ -641,7 +640,7 @@ export function AppearanceSheet() {
         ${
             !desktop &&
             html`<p class="muted small">
-                Running Pi Pocket on an Omarchy desktop adds “Desktop”: the app follows the theme the desktop uses.
+                Running HADAL on an Omarchy desktop adds “Desktop”: the app follows the theme the desktop uses.
             </p>`
         }
         <div class="label">Layout and motion</div>
@@ -728,7 +727,7 @@ export function AppearanceSheet() {
             ${
                 pipAvailable() &&
                 html`<${SettingRow}
-                    title="PiP"
+                    title="Lantern"
                     detail="Floating: a window in the corner, or a sheet on a phone. Board: its conversation in the session's place, with every step and its menu"
                 >
                     <div class="segmented">
@@ -823,7 +822,7 @@ export function AppearanceSheet() {
         <div class="sheet-list">
             <${SettingRow}
                 title="Show thinking"
-                detail=${`Shows Pi's current thought above the live line as it comes, and its finished thoughts. The chevron before the line folds the live one${touch ? "" : ". Also Alt+T"}`}
+                detail=${`Shows HADAL's current thought above the live line as it comes, and its finished thoughts. The chevron before the line folds the live one${touch ? "" : ". Also Alt+T"}`}
             >
                 <${Switch}
                     on=${p.showThinking}
@@ -833,7 +832,7 @@ export function AppearanceSheet() {
             <//>
             <${SettingRow}
                 title="Keep activity folded"
-                detail="Pi's thinking and tool calls stay on their one line until you open them, also while it works and in the newest turn"
+                detail="HADAL's thinking and tool calls stay on their one line until you open them, also while it works and in the newest turn"
             >
                 <${Switch}
                     on=${p.foldActivity}
@@ -843,7 +842,7 @@ export function AppearanceSheet() {
             <//>
             <${SettingRow}
                 title="Reply to a passage"
-                detail="Select words in one of Pi's replies, and a Reply button by them quotes them in your next message"
+                detail="Select words in one of HADAL's replies, and a Reply button by them quotes them in your next message"
             >
                 <${Switch}
                     on=${p.quoteReply}
@@ -854,12 +853,12 @@ export function AppearanceSheet() {
             ${
                 pipAvailable() &&
                 html`<${SettingRow}
-                    title="Ask PiP about a passage"
-                    detail="Select words in one of Pi's replies, and PiP's orb by them asks PiP about them, and tells it which session they came from"
+                    title="Ask Lantern about a passage"
+                    detail="Select words in one of HADAL's replies, and Lantern's orb by them asks Lantern about them, and tells it which session they came from"
                 >
                     <${Switch}
                         on=${p.askPipQuote}
-                        label="Ask PiP about a passage"
+                        label="Ask Lantern about a passage"
                         onChange=${() => setPrefs({ askPipQuote: !p.askPipQuote })}
                     />
                 <//>`

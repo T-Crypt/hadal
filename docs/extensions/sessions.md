@@ -12,17 +12,17 @@ An extension can start an ordinary session, the same kind a person gets from New
 - It works in `cwd` when supplied, otherwise the server's default folder. `cwd` uses the same path rules as the folder picker, including `~`. A missing path or a file is rejected before a session is created.
 - Without `title`, the title is the folder's name, as for New session.
 - `model` is `provider/modelId`. It must be a model known here, and its provider must be usable now. Without `model`, the session starts on the model a new session would get. The owner's list of models for subagents does not apply: this is an ordinary session, not a subagent and not a linked session.
-- `thinking` is any level. Pi Pocket lowers it to the highest level the model has, or uses the model's lowest when it has none that low, as it does for a linked session. This is the named model, or the default model when `model` is not given. Without `thinking`, the session keeps the thinking level it started with.
-- With `message`, that text is the session's first message. It is an ordinary message from the person Pi works for in `source`, not a message sent for them.
+- `thinking` is any level. HADAL lowers it to the highest level the model has, or uses the model's lowest when it has none that low, as it does for a linked session. This is the named model, or the default model when `model` is not given. Without `thinking`, the session keeps the thinking level it started with.
+- With `message`, that text is the session's first message. It is an ordinary message from the person HADAL works for in `source`, not a message sent for them.
 
 ## Who it acts for
 
-The call acts for the person Pi works for in `source`. That person must be able to see the source, steer, and start sessions.
+The call acts for the person HADAL works for in `source`. That person must be able to see the source, steer, and start sessions.
 
-Pi Pocket refuses the call, and makes nothing, when:
+HADAL refuses the call, and makes nothing, when:
 
-- nobody is the person Pi works for in the source, or that person cannot see the source;
-- the source is a PiP conversation;
+- nobody is the person HADAL works for in the source, or that person cannot see the source;
+- the source is a Lantern conversation;
 - that person was invited to one session;
 - the source is past its spend limit;
 - `model` is unknown, or its provider cannot be used now;

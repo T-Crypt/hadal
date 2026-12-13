@@ -491,7 +491,7 @@ export function readInput(type, text, like) {
         }
 
         default:
-            return { error: "This kind of value is edited with Pi." };
+            return { error: "This kind of value is edited with HADAL." };
     }
 }
 

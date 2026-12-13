@@ -9,15 +9,15 @@ import { loadDesignSystem } from "../src/server/design/tokens.ts";
 const FLAGSHIP = fileURLToPath(new URL("../docs/examples/design-system/pocket", import.meta.url));
 
 const EXPECTED: Record<string, string> = {
-    "components.css": "1aec96edfeb4",
-    "names.md": "f5ee03e212e9",
-    "tailwind.css": "a15dabbbf167",
-    "tokens.css": "aa3272aea1ad",
-    "tokens.dark.resolved.json": "91a1fb8cf843",
-    "tokens.high-contrast.resolved.json": "fe19fd48ea32",
-    "tokens.light.resolved.json": "9caed47a5633",
-    "tokens.resolved.json": "4b1a8630fac9",
-    "tokens.studio.json": "4c5ff7fdc191",
+    "tokens.css": "5b59f307bddf",
+    "tailwind.css": "934bd18bfd2c",
+    "tokens.resolved.json": "954370a8d487",
+    "components.css": "2aa28a731e73",
+    "tokens.studio.json": "07ae009d8266",
+    "names.md": "4a107dcc99a2",
+    "tokens.light.resolved.json": "2d306426a6ac",
+    "tokens.dark.resolved.json": "32a46fa35115",
+    "tokens.high-contrast.resolved.json": "bd2964fa6efe",
 };
 
 function compiled(): Map<string, string> {

@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { after, before, test } from "node:test";
 
 const dataDir = join(root, "gallery-reach-data");
-const INDEX = "https://raw.githubusercontent.com/TannerMidd/pi-pocket-extensions/HEAD/index.json";
+const INDEX = "https://raw.githubusercontent.com/example/hadal-extensions/HEAD/index.json";
 
 const served = new Map<string, string>();
 let asked: string[] = [];
@@ -88,6 +88,9 @@ before(async () => {
 
         return served.has(url) ? new Response(served.get(url)) : new Response("", { status: 404 });
     };
+
+    // HADAL reads no index until the owner picks one: these tests pick theirs.
+    await app.gallery.setIndex("example/hadal-extensions");
 });
 
 after(async () => {
@@ -153,7 +156,7 @@ test("the scan names the keys the code reads", () => {
         "environment variable GITHUB_TOKEN",
         "environment variable MY_SECRET",
         "environment variable OPENAI_API_KEY",
-        "openrouter key from Pi",
+        "openrouter key from HADAL",
     ]);
     assert.deepEqual(scanCode("const x = process.env.HOME;").keys, []);
     // This template names a key prefix, not a complete secret.
@@ -199,7 +202,14 @@ test("the scan reports code that can load or run unnamed programs", () => {
     scanCode('"/'.repeat(256_000));
     scanCode("/x".repeat(128_000));
     scanCode("(/[".repeat(40_000));
-    assert.ok(performance.now() - start < 1_000);
+    // Backtracking would cost 100x this even idle; the budget only needs room for a loaded CI runner, which
+    // measured past the 1 s this held locally (run 43740537326, both legs).
+    const elapsed = performance.now() - start;
+
+    assert.ok(
+        elapsed < (process.env.CI ? 4_000 : 1_000),
+        `the adversarial scans took ${elapsed} ms`,
+    );
 });
 
 test("the scan names the files the code writes and the places it reads from", () => {

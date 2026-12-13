@@ -1,4 +1,4 @@
-// Background tasks: commands Pi starts without waiting, read later, and stops; a message when one ends; across restarts.
+// Background tasks: commands HADAL starts without waiting, read later, and stops; a message when one ends; across restarts.
 import {
     type App,
     cleanUp,
@@ -36,8 +36,8 @@ import { runningNow } from "../src/server/running.ts";
 
 const skip = existsSync("/proc/self/stat") ? false : "no /proc on this machine";
 
-/** Pi runs the background tool as the last message asks: `bg <json args>`. A message starting "hold" keeps the run
- * open for a moment, so a task can end while Pi works. */
+/** HADAL runs the background tool as the last message asks: `bg <json args>`. A message starting "hold" keeps the run
+ * open for a moment, so a task can end while HADAL works. */
 const route: FauxResponseStep = async (request) => {
     const { role, text } = lastText(request as never);
 
@@ -97,7 +97,7 @@ after(async () => {
 async function session(): Promise<ConversationId> {
     const id = await newSession(app);
 
-    // background waits for a search (`tool-search.ts`): Pi loads it first.
+    // background waits for a search (`tool-search.ts`): HADAL loads it first.
     await loadTools(app, id, "background");
     started.add(id);
 
@@ -127,7 +127,7 @@ async function entries(id: ConversationId, kind: string): Promise<string[]> {
 }
 
 const userTexts = (id: ConversationId) => entries(id, "pi.user");
-/** Pi's answers, which say what the tool said. */
+/** HADAL's answers, which say what the tool said. */
 const answers = async (id: ConversationId) => (await entries(id, "pi.assistant")).join("\n");
 
 const items = async (id: ConversationId): Promise<BackgroundTask[]> =>
@@ -187,7 +187,7 @@ function memo(): (range: ByteRange) => Promise<ByteRange> {
 }
 
 test(
-    "Pi starts a command in the background, reads it, and gets a message when it ends",
+    "HADAL starts a command in the background, reads it, and gets a message when it ends",
     { skip },
     async () => {
         const id = await session();
@@ -199,7 +199,7 @@ test(
         const item = await one(id);
 
         assert.equal(item.status, "running");
-        assert.equal(item.requestedBy, owner(app).id, "Pi works for whom asked");
+        assert.equal(item.requestedBy, owner(app).id, "HADAL works for whom asked");
 
         await until(async () => (await one(id)).status !== "running", "the command to end");
         const ended = await one(id);
@@ -209,20 +209,20 @@ test(
 
         await until(
             async () => (await userTexts(id)).some((text) => text.includes("[background] Task")),
-            "Pi's message about it",
+            "HADAL's message about it",
         );
         const message = (await userTexts(id)).find((text) => text.includes("[background] Task"))!;
 
         assert.match(message, /exited with code 3/);
         assert.match(message, /<background-output>\\none\\ntwo\\n<\/background-output>/);
 
-        await until(() => !app.isBusy(id), "Pi to answer the message");
+        await until(() => !app.isBusy(id), "HADAL to answer the message");
         assert.equal((await app.background.read(id, ended.id))?.text, "one\ntwo\n");
         assert.equal((await app.background.read(id, ended.id))?.text, "", "nothing new since");
     },
 );
 
-test("tasks that end together cost Pi one message, and a card each", { skip }, async () => {
+test("tasks that end together cost HADAL one message, and a card each", { skip }, async () => {
     const id = await session();
     const first = await app.background.start(id, { command: "echo one; exit 1" });
     const second = await app.background.start(id, { command: "echo two; exit 2" });
@@ -236,7 +236,7 @@ test("tasks that end together cost Pi one message, and a card each", { skip }, a
             messages[0]!.includes(`[background] Task ${second.id} `);
 
         return both;
-    }, "Pi's one message about both tasks");
+    }, "HADAL's one message about both tasks");
 
     const message = (await userTexts(id)).find((text) => text.includes("[background] Task"))!;
 
@@ -247,7 +247,7 @@ test("tasks that end together cost Pi one message, and a card each", { skip }, a
     assert.match(message, /exited with code 1/);
     assert.match(message, /exited with code 2/);
 
-    await until(() => !app.isBusy(id), "Pi to answer the message");
+    await until(() => !app.isBusy(id), "HADAL to answer the message");
 });
 
 test("a task in a batch a crash cut off goes in no other batch (#254)", { skip }, async () => {
@@ -257,7 +257,7 @@ test("a task in a batch a crash cut off goes in no other batch (#254)", { skip }
         (await items(id)).find((item) => item.id === taskId)?.toldAt !== undefined;
 
     await until(() => told(first.id), "the first message");
-    await until(() => !app.isBusy(id), "Pi to answer it");
+    await until(() => !app.isBusy(id), "HADAL to answer it");
     // As a crash leaves it: the batch saved and sent, the task not yet marked.
     await app.harness.commit(async (tx) => {
         const stored = (await tx.doc(BackgroundDoc, id)).items[first.id]!;
@@ -275,7 +275,7 @@ test("a task in a batch a crash cut off goes in no other batch (#254)", { skip }
             .length,
         1,
     );
-    await until(() => !app.isBusy(id), "Pi to answer it");
+    await until(() => !app.isBusy(id), "HADAL to answer it");
 });
 
 test(
@@ -295,7 +295,7 @@ test(
         assert.ok(
             (await messages()).every((text) => text.match(/\[background\] Task /g)?.length === 1),
         );
-        await until(() => !app.isBusy(id), "Pi to answer them");
+        await until(() => !app.isBusy(id), "HADAL to answer them");
         // With a second person, each message starts with whom it is from, which "hold" in the route does not expect.
         app.config.removeUser(user.id);
     },
@@ -308,7 +308,7 @@ test("a task told before 0.28 is not told again when the next one ends", { skip 
         (await items(id)).find((item) => item.id === taskId)?.toldAt !== undefined;
 
     await until(() => told(old.id), "the first message");
-    await until(() => !app.isBusy(id), "Pi to answer it");
+    await until(() => !app.isBusy(id), "HADAL to answer it");
     // As 0.27 stored a task it told: no mark either way.
     await app.harness.commit(async (tx) => {
         delete (await tx.doc(BackgroundDoc, id)).items[old.id]!.toldAt;
@@ -322,11 +322,11 @@ test("a task told before 0.28 is not told again when the next one ends", { skip 
             .length,
         1,
     );
-    await until(() => !app.isBusy(id), "Pi to answer it");
+    await until(() => !app.isBusy(id), "HADAL to answer it");
 });
 
 test(
-    "a task that ends while Pi works joins that run, rather than starting another",
+    "a task that ends while HADAL works joins that run, rather than starting another",
     { skip },
     async () => {
         const id = await session();
@@ -351,9 +351,9 @@ test(
 
         await until(
             async () => (await userTexts(id)).some((text) => text.includes(item.id)),
-            "Pi's message about it",
+            "HADAL's message about it",
         );
-        await until(() => !app.isBusy(id), "Pi to answer the message");
+        await until(() => !app.isBusy(id), "HADAL to answer the message");
     },
 );
 
@@ -460,7 +460,7 @@ test("a look from a byte inside a hidden value shows none of it", { skip }, asyn
 });
 
 test(
-    "a look in Background moves nothing Pi reads, and goes on from where the last look ended",
+    "a look in Background moves nothing HADAL reads, and goes on from where the last look ended",
     { skip },
     async () => {
         const id = await session();
@@ -474,7 +474,7 @@ test(
         assert.equal(first?.skipped, 0);
         assert.match(first!.text, /^1\n2\n/);
         assert.match(first!.text, /299\n300\n$/);
-        // A person watching takes nothing from Pi: what it reads next stays where it was.
+        // A person watching takes nothing from HADAL: what it reads next stays where it was.
         assert.equal((await one(id)).read, 0);
         assert.equal((await app.background.read(id, item.id))?.text, first!.text);
         // Then the look goes on from there, with nothing new.
@@ -579,7 +579,7 @@ test(
 
             assert.equal(output.status, 200);
             assert.equal(((await output.json()) as { text: string }).text, "hello\n");
-            // Watching is not reading: Pi still gets all of it.
+            // Watching is not reading: HADAL still gets all of it.
             assert.equal((await one(id)).read, 0);
             assert.equal((await get(viewer.token, "background/999999/output")).status, 404);
         } finally {
@@ -672,7 +672,7 @@ test(
         assert.equal((await one(id)).code, 0, "its exit code, from the wrapper's file");
         await until(
             async () => (await userTexts(id)).some((text) => text.includes("released")),
-            "Pi's message with its output",
+            "HADAL's message with its output",
         );
     },
 );
@@ -717,7 +717,7 @@ test(
         await until(async () => (await one(id)).status === "exited", "its end");
         await until(
             async () => (await userTexts(id)).some((text) => text.includes("adopted")),
-            "Pi's message",
+            "HADAL's message",
         );
     },
 );
@@ -745,7 +745,7 @@ test("a cut-off start that ran and ended is told with its exit code", { skip }, 
     assert.equal((await one(id)).code, 4);
     await until(
         async () => (await userTexts(id)).some((text) => text.includes("done early")),
-        "Pi's message, with its output",
+        "HADAL's message, with its output",
     );
 });
 
@@ -757,7 +757,7 @@ test("a cut-off start with no process and no exit code is told as unknown", { sk
     await until(async () => (await one(id)).status === "lost", "the watch to give it up");
     await until(
         async () => (await userTexts(id)).some((text) => text.includes("unknown outcome")),
-        "Pi's message",
+        "HADAL's message",
     );
 });
 
@@ -842,7 +842,7 @@ test(
         assert.equal(running(daemon), true);
         await until(
             async () => (await userTexts(id)).some((text) => text.includes(`pid ${daemon}`)),
-            "Pi told what it left",
+            "HADAL told what it left",
         );
 
         await app.background.stop(id, item.id);
@@ -881,7 +881,7 @@ test("a daemon that ended of itself is no longer said to run", { skip }, async (
 });
 
 test(
-    "a command that writes faster than its log can be kept is stopped, and Pi is told why",
+    "a command that writes faster than its log can be kept is stopped, and HADAL is told why",
     { skip },
     async () => {
         const id = await session();
@@ -903,9 +903,8 @@ test(
             assert.equal(app.background.alive(id, item), false);
             assert.match((await one(id)).why ?? "", /faster than its log can be kept/);
             await until(
-                async () =>
-                    (await userTexts(id)).some((text) => text.includes("stopped by Pi Pocket")),
-                "Pi told why",
+                async () => (await userTexts(id)).some((text) => text.includes("stopped by HADAL")),
+                "HADAL told why",
             );
         } finally {
             sizes.runaway = was;
@@ -989,7 +988,7 @@ test(
         const first = await app.background.start(id, { command: "sleep 300", notify: false });
 
         await app.background.start(id, { command: "sleep 300", notify: false });
-        // The status line and the rail show it after Pi's answer ends: the count comes from the task, not the run.
+        // The status line and the rail show it after HADAL's answer ends: the count comes from the task, not the run.
         await until(() => listed() === 2, "2 listed");
         await app.background.stop(id, first.id);
         await until(() => listed() === 1, "1 listed");
@@ -1103,7 +1102,7 @@ test("a start cut off before its process is told, also after a restart", { skip 
     await until(async () => (await one(id)).status === "lost", "the watch to give it up");
     await until(
         async () => (await userTexts(id)).some((text) => text.includes("unknown outcome")),
-        "Pi's message",
+        "HADAL's message",
     );
     assert.equal(
         (await app.background.read(id, (await one(id)).id))?.text,
@@ -1218,7 +1217,7 @@ test("a start cancelled while its environment is made runs nothing", { skip }, a
 });
 
 test(
-    "Pi's message quotes the command, and keeps tags and hidden values out",
+    "HADAL's message quotes the command, and keeps tags and hidden values out",
     { skip },
     async () => {
         const id = await session();
@@ -1271,7 +1270,7 @@ test("a log that fails is told, not hidden behind the command's code", { skip },
         assert.equal((await one(id)).logFailed, 3);
         await until(
             async () => (await userTexts(id)).some((text) => text.includes("its log failed")),
-            "Pi told the log failed",
+            "HADAL told the log failed",
         );
 
         // Without a message too: list and output say so.
@@ -1281,7 +1280,7 @@ test("a log that fails is told, not hidden behind the command's code", { skip },
             async () => (await items(id)).every((each) => each.status !== "running"),
             "end",
         );
-        await until(() => !app.isBusy(id), "Pi to answer");
+        await until(() => !app.isBusy(id), "HADAL to answer");
         await say(id, `bg ${JSON.stringify({ action: "list" })}`);
         await say(id, `bg ${JSON.stringify({ action: "output", id: quiet.id })}`);
         assert.equal(
@@ -1451,7 +1450,7 @@ test("tasks that end while their message is gathered stay until it goes", { skip
         const message = (await userTexts(id)).find((text) => text.includes("[background] Task"));
 
         assert.match(message ?? "", new RegExp(`\\[background\\] Task ${first.id} `));
-        await until(() => !app.isBusy(id), "Pi to answer it");
+        await until(() => !app.isBusy(id), "HADAL to answer it");
     } finally {
         sizes.keepEnded = was;
     }
@@ -1477,7 +1476,7 @@ test("plan mode allows reading and stopping background tasks, not starting one",
     );
 });
 
-test("Pi's tool lists, reads, and stops its tasks", { skip }, async () => {
+test("HADAL's tool lists, reads, and stops its tasks", { skip }, async () => {
     const id = await session();
 
     await say(

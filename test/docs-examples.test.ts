@@ -107,7 +107,7 @@ after(async () => {
     cleanUp();
 });
 
-/** What Pi's last answer in a session says. */
+/** What HADAL's last answer in a session says. */
 const answer = async (id: Parameters<typeof say>[1]) => (await modelTexts(app, id)).at(-1) ?? "";
 
 test("the example extensions load as drop-ins, off until the owner turns them on, and work", async () => {
@@ -158,7 +158,7 @@ test("the example extensions load as drop-ins, off until the owner turns them on
     await say(app, id, "now a plain push");
     assert.match(await answer(id), /tool said: git push origin main/);
 
-    // Server status adds to the app, not to Pi: a route, and a browser module for the owner's tabs.
+    // Server status adds to the app, not to HADAL: a route, and a browser module for the owner's tabs.
     const status = app.webs.match("server-status", "GET", ["status"], owner(app));
 
     assert.ok(status !== undefined && "route" in status, "its route is there");
@@ -214,10 +214,10 @@ test("the example extensions load as drop-ins, off until the owner turns them on
         app.releaseRoom(room);
     }
 
-    // It cannot be sent again: it is not a message a person sent to Pi.
+    // It cannot be sent again: it is not a message a person sent to HADAL.
     await assert.rejects(
         app.commands.resend(id, owner(app), { entryId: shown.id }),
-        /No such message to Pi/,
+        /No such message to HADAL/,
     );
 
     // A tab that is open as the module goes off, and comes back on, gets the row each time it shows differently.

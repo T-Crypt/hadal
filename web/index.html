@@ -7,13 +7,14 @@
             content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content"
         />
         <meta name="color-scheme" content="dark" />
-        <meta name="theme-color" content="#13141c" />
+        <meta name="theme-color" content="#0a1014" />
         <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
-        <title>Pi Pocket</title>
+        <title>HADAL</title>
         <link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials" />
         <link rel="icon" href="/icon.svg" type="image/svg+xml" />
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+        <link rel="preload" href="/tokens.css" as="style" />
         <link rel="preload" href="/style.css" as="style" />
         <!--
             The cascade layers, in the order they win: the app's own CSS and extensions' (pocket), the colors chosen in
@@ -22,6 +23,7 @@
         -->
         <style>
             @layer pocket, palette, theme;
+            @import url("/tokens.css") layer(pocket);
             @import url("/style.css") layer(pocket);
         </style>
         <!--
@@ -31,7 +33,7 @@
         -->
         <script>
             (function () {
-                var fonts = ["/fonts/Geist.woff2", "/fonts/JetBrainsMono.woff2"];
+                var fonts = ["/fonts/Geist.woff2", "/fonts/IBMPlexMono-Variable.woff2"];
                 var sheets = [];
                 try {
                     var look = JSON.parse(localStorage.getItem("pocket.themeCache") || "null");
@@ -113,7 +115,14 @@
         <!-- The same boot screen the app shows while it starts (Boot in ui.js), so nothing jumps when the script takes over. -->
         <div id="app">
             <div class="boot" data-part="boot" role="status">
-                <div class="boot-mark" data-part="brand-mark" aria-hidden="true">π</div>
+                <div class="boot-mark" data-part="brand-mark" aria-hidden="true">
+                    <svg viewBox="0 0 32 32" width="1em" height="1em" focusable="false">
+                        <path class="mark-line" d="M8 5V27" pathLength="1" />
+                        <path class="mark-line" d="M24 5V27" pathLength="1" />
+                        <path class="mark-line" d="M8 12L16 21L24 12" pathLength="1" />
+                        <circle class="mark-light" cx="16" cy="26.5" r="1.7" />
+                    </svg>
+                </div>
                 <div class="boot-bar" aria-hidden="true"><span></span></div>
                 <div class="boot-caption">starting</div>
             </div>

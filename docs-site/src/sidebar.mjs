@@ -61,11 +61,11 @@ export const SIDEBAR = [
             ["docs/extensions/policies/api-stability.md", "API stability"],
             ["docs/extensions/policies/security-model.md", "Security for authors"],
             ["docs/extensions/policies/gallery-review.md", "Gallery review"],
-            ["SECURITY.md", "Security of Pi Pocket"],
+            ["SECURITY.md", "Security of HADAL"],
         ],
     },
     {
-        label: "Pi Pocket's own code",
+        label: "HADAL's own code",
         collapsed: true,
         items: [
             ["docs/index.md", "Documentation map"],
@@ -74,6 +74,7 @@ export const SIDEBAR = [
             ["docs/systemd.md", "systemd service"],
             ["docs/embedders.md", "Embedders"],
             ["docs/self-editing.md", "Changing the code"],
+            ["docs/parity.md", "Interface parity"],
             ["docs/map.md", "Project map"],
             ["docs/architecture.md", "Architecture"],
             ["docs/features.md", "Features"],

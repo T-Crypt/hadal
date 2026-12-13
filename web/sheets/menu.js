@@ -11,6 +11,7 @@ import { peeksOn, togglePeeks } from "../peeks.js";
 import { modelRefreshAvailable, refreshModels } from "../model-refresh.js";
 import { openPip, pipAvailable, pipUnread } from "../pip.js";
 import { setArchived } from "../sessions.js";
+import { toggleRouters } from "../routers.js";
 import { openSubagent } from "../subagents.js";
 import {
     actions,
@@ -52,6 +53,12 @@ function extensionsHint() {
         .join(" · ");
 }
 
+/** The menu's word on the owner's SSH hosts: their names, or none. */
+const hostsLabel = (hosts) =>
+    (hosts ?? []).length === 0
+        ? "other machines over SSH"
+        : hosts.map((each) => each.name).join(", ");
+
 /**
  * The session's places as big tiles at the top of the menu: Files, Changes, the browser, artifacts, the chat, find,
  * the branch, and peek tiles. The top bar keeps only the buttons with something to say; these are always here, a
@@ -91,7 +98,7 @@ const PLACES = [
         id: "core:changes",
         label: "Changes",
         place({ changes }) {
-            // Match the top bar: uncommitted files in a repository, Pi's edits elsewhere, plus any unlisted files.
+            // Match the top bar: uncommitted files in a repository, HADAL's edits elsewhere, plus any unlisted files.
             const count = changes
                 ? changes.files.length +
                   (changes.repo ? 0 : changes.piOnly.length) +
@@ -108,6 +115,18 @@ const PLACES = [
                 }
             );
         },
+    },
+    {
+        // Phones have no rail inside a session: the router editor is a place too.
+        id: "core:routers",
+        label: "Routers",
+        place: () => ({
+            icon: "route",
+            run: () => {
+                closeSheet();
+                toggleRouters();
+            },
+        }),
     },
     {
         id: "core:browser",
@@ -174,7 +193,7 @@ const PLACES = [
     },
     {
         id: "core:pip",
-        label: "PiP",
+        label: "Lantern",
         place: () =>
             pipAvailable() && {
                 icon: "pip",
@@ -425,8 +444,8 @@ export function MenuSheet({ places = true }) {
                             closeSheet();
                         }),
                     turns?.on
-                        ? "anyone here can send to Pi again"
-                        : "one person drives Pi at a time",
+                        ? "anyone here can send to HADAL again"
+                        : "one person drives HADAL at a time",
                 )
             }
             ${session && steer && item("Rename", () => openSheet({ type: "rename" }))}
@@ -485,9 +504,9 @@ export function MenuSheet({ places = true }) {
             }
             ${conversation && trustAvailable() && item("Project trust", () => openSheet({ type: "trust" }), trustHint())}
             ${session && extensionMenuItems("session").map((each) => item(each.label, each.run, each.hint))}
-            ${session && steer && driving && item("Instructions for Pi", () => openSheet({ type: "instructions" }), instructions ? "on" : "none")}
+            ${session && steer && driving && item("Instructions for HADAL", () => openSheet({ type: "instructions" }), instructions ? "on" : "none")}
             ${conversation && steer && driving && item("Compact context", () => openSheet({ type: "compact" }), "summarize older messages")}
-            ${conversation && steer && driving && item("New context", () => openSheet({ type: "reset" }), "Pi starts fresh; history stays")}
+            ${conversation && steer && driving && item("New context", () => openSheet({ type: "reset" }), "HADAL starts fresh; history stays")}
             ${conversation && memoryAvailable() && item("Memory", () => openSheet({ type: "memory" }), memoryHint(memory))}
             ${schedulesAvailable() && item("Scheduled messages", () => openSheet({ type: "schedules" }), view.schedules.length === 0 ? "none" : `${view.schedules.length} coming`)}
             ${
@@ -552,17 +571,18 @@ export function MenuSheet({ places = true }) {
                     "Default model",
                     () => openSheet({ type: "model", id: "default", forDefault: true }),
                     defaultLabel(server?.defaultModel, store.state.models) ||
-                        "project, last picked, then Pi global",
+                        "project, last picked, then HADAL global",
                 )
             }
             ${item("Your name", () => openSheet({ type: "name" }), me?.name)}
             ${collab() ? item("People", () => openSheet({ type: "people" }), me?.role === "viewer" ? "you can view" : "") : item("Sign in another device", () => openSheet({ type: "invite" }))}
-            ${collab() && item("Notifications", () => openSheet({ type: "notifications" }), "Pi finished, approvals, chat")}
-            ${item("Running now", openRunning, "everything Pi is doing")}
+            ${collab() && item("Notifications", () => openSheet({ type: "notifications" }), "HADAL finished, approvals, chat")}
+            ${item("Running now", openRunning, "everything HADAL is doing")}
             ${view.conversation && item("Background", () => openSheet({ type: "background" }), "what commands print as they run")}
             ${item("Spend", () => openSheet({ type: "spend" }), me?.role === "owner" ? "by person and session, limits" : "yours")}
             ${triggersOn() && me?.role !== "viewer" && item("Webhooks and watches", () => openSheet({ type: "hooks" }), "GitHub, other services")}
             ${me?.role === "owner" && item("Providers", () => openSheet({ type: "providers" }))}
+            ${me?.role === "owner" && item("Hosts", () => openSheet({ type: "hosts" }), hostsLabel(server?.hosts))}
             ${modelRefreshAvailable() && item("Refresh models", refreshModels, store.state.modelRefresh.loading ? "refreshing…" : "models.json and providers")}
             ${extensionMenuItems().map((each) => item(each.label, each.run, each.hint))}
             ${item("Extensions", () => openSheet({ type: "extensions" }), extensionsHint())}

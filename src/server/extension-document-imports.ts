@@ -1,6 +1,6 @@
 /**
  * Native drop-in imports retain the pre-1.4 document checkpoint default without changing Pi Durable itself, and get
- * TypeBox's `Type` from `@earendil-works/pi-ai` as before Pi 1.5.
+ * TypeBox's `Type` from `@earendil-works/pi-ai` as before HADAL 1.5.
  */
 import { registerHooks } from "node:module";
 import { sep } from "node:path";
@@ -118,5 +118,5 @@ export function reportCheckpointDefault(compatModule: string, kind: string): voi
     }
 
     scope.warned.add(key);
-    scope.report(`${module}: document ${kind} has no checkpointWhen; Pi Pocket uses deltas only`);
+    scope.report(`${module}: document ${kind} has no checkpointWhen; HADAL uses deltas only`);
 }

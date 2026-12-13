@@ -9,7 +9,7 @@ import { fauxAssistantMessage, fauxText } from "@earendil-works/pi-ai/providers/
  * is worth its tokens, and the pull request that needs more raises it.
  */
 const LIMIT = 14_000;
-/** Pi's own tools, and the owner's AGENTS.md and skills: not Pi Pocket's to count. */
+/** HADAL's own tools, and the owner's AGENTS.md and skills: not HADAL's to count. */
 const NOT_OURS = new Set(["read", "bash", "edit", "write", "project_context", "skills"]);
 
 type Tool = { name: string; description: string; parameters: unknown };
@@ -50,6 +50,6 @@ test("a new session's sections and tool schemas fit the prompt budget", async ()
 
     assert.ok(
         total <= LIMIT,
-        `Pi Pocket's prompt is ${total} characters, over the budget of ${LIMIT}. Biggest: ${biggest.join(", ")}. Make it smaller, defer a tool (tool-search.ts), or raise the limit in the change that needs it.`,
+        `HADAL's prompt is ${total} characters, over the budget of ${LIMIT}. Biggest: ${biggest.join(", ")}. Make it smaller, defer a tool (tool-search.ts), or raise the limit in the change that needs it.`,
     );
 });

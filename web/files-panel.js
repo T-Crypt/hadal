@@ -27,7 +27,7 @@ const SIDE_BY_SIDE = 600;
 /** A workspace URI (`ssh://host/path`), as `workspaceScheme` in `src/server/paths.ts` reads it. */
 const isWorkspaceUri = (cwd) => /^[a-z][a-z0-9+.-]+:\/\//i.test(cwd ?? "");
 
-/** The tile is for people who can steer: the viewer reads local files as Pi would. */
+/** The tile is for people who can steer: the viewer reads local files as HADAL would. */
 export const filesAvailable = () =>
     canSteer() &&
     store.state.conversationId !== null &&
@@ -662,7 +662,7 @@ function FilesPanelContent({ leaving = false }) {
     const { filesTab, view, server } = store.state;
     const root = view.agent?.cwd ?? view.conversation?.cwd ?? "";
     const { changes } = useChanges(true);
-    // Pi's edits git does not list count too: outside a repository, they are all there is.
+    // HADAL's edits git does not list count too: outside a repository, they are all there is.
     const count = changes ? changes.files.length + changes.piOnly.length : 0;
 
     const beside = panelsBeside();

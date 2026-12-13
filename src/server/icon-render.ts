@@ -1,20 +1,23 @@
 /**
  * The app icon as a PNG in chosen colors, drawn here: a phone adds a home-screen icon from an address it fetches, and
- * the server has no rasterizer or fonts. The shapes are those of `web/icon.svg` (a frame, a rounded card with a gradient
- * ring, and the π, which comes from `icon-mask.ts` as coverage). Each pixel takes 3 × 3 samples.
+ * the server has no rasterizer or fonts. The drawing is that of `web/icon.svg`: the depth, the mark (its strokes come
+ * from `icon-mask.ts` as coverage), and the point of light. Each pixel takes 3 × 3 samples.
  */
 import { crc32, deflateSync, inflateSync } from "node:zlib";
 import { PI_MASK } from "./icon-mask.ts";
 
 export type IconColors = { frame: string; card: string; ring1: string; ring2: string; pi: string };
 
-/** The colors of `web/icon.svg`. */
+/**
+ * The colors of the icon: the depth (`frame`), the mark's strokes (`pi`), and the point of light (`card`). `ring1`
+ * and `ring2` keep the stored five-color format and are not drawn.
+ */
 export const APP_ICON: IconColors = {
-    frame: "#13141c",
-    card: "#1a1b26",
+    frame: "#050D19",
+    card: "#65D9FF",
     ring1: "#33ccff",
     ring2: "#00ff99",
-    pi: "#ff9e64",
+    pi: "#E5F1FC",
 };
 
 export const MIN_ICON = 64;
@@ -59,24 +62,23 @@ function coverage(x: number, y: number): number {
 
 /** The color at a point of the 512 × 512 drawing. */
 function sample(x: number, y: number, c: Record<keyof IconColors, Rgb>): Rgb {
-    // The card: 40 to 472, corners of radius 75, with a ring of width 12 on its edge.
-    const qx = Math.abs(x - 256) - (216 - 75);
-    const qy = Math.abs(y - 256) - (216 - 75);
-    const d = Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - 75;
     let color: Rgb = c.frame;
 
-    if (d <= -6) {
-        color = c.card;
-    } else if (d <= 6) {
-        // The gradient runs from the card's lower left to its upper right.
-        const t = Math.min(1, Math.max(0, ((x - 40) / 432 + (472 - y) / 432) / 2));
-
-        color = c.ring1.map((from, i) => from + (c.ring2[i]! - from) * t) as Rgb;
-    }
-
+    // The mark's strokes, in the ink color.
     const a = coverage(x, y);
 
-    return a === 0 ? color : (color.map((under, i) => under + (c.pi[i]! - under) * a) as Rgb);
+    if (a > 0) {
+        color = color.map((under, i) => under + (c.pi[i]! - under) * a) as Rgb;
+    }
+
+    // The point of light, on the mark: a circle at (256, 340) of radius 13.6, in the card's color.
+    const b = Math.max(0, Math.min(1, 0.5 + (13.6 - Math.hypot(x - 256, y - 340))));
+
+    if (b > 0) {
+        color = color.map((under, i) => under + (c.card[i]! - under) * b) as Rgb;
+    }
+
+    return color;
 }
 
 function chunk(type: string, data: Buffer): Buffer {

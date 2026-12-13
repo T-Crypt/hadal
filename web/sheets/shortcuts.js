@@ -4,6 +4,7 @@ import { closeSheet } from "../store.js";
 import { html, Keys, Sheet } from "../ui.js";
 
 // Each row: its keys, and what they do. An "or" between keys means either one, and a "…" a run from one to the other.
+/** @type {[string, [string, string][]][]} */
 const SHORTCUTS = [
     [
         "Sessions",
@@ -24,7 +25,7 @@ const SHORTCUTS = [
         [
             ["Alt B", "Open or close the browser"],
             ["Alt E", "Open or close the Files tile: the folder's files, and what changed"],
-            ["Alt A", "Open or close PiP, your assistant"],
+            ["Alt A", "Open or close Lantern, your assistant"],
             ["Alt P", "Show or hide peek tiles"],
             ["Alt T", "Show thinking: turn the live disclosure on or off"],
             ["Mod F", "Find in this session"],
@@ -35,12 +36,12 @@ const SHORTCUTS = [
         [
             ["/", "Commands"],
             ["@", "Mention a file or folder"],
-            ["!", "Run a command (!! keeps it from Pi)"],
+            ["!", "Run a command (!! keeps it from HADAL)"],
             ["↑", "In an empty box: what you sent before"],
             ["Mod Enter", "Send the other way: queue when Steer is chosen, steer when Queue is"],
             ["Ctrl R", "Search what you sent before"],
             ["Alt V", "Dictate into the message box, or stop (where the browser can)"],
-            ["Esc Esc", "Stop Pi while it works"],
+            ["Esc Esc", "Stop HADAL while it works"],
         ],
     ],
     [
@@ -63,11 +64,14 @@ const SHORTCUTS = [
     ],
 ];
 
-/** Keys as chips, each key of a chord in its own, with the "or" and "…" between chords left plain. */
+/**
+ * Keys as chips, each key of a chord in its own, with the "or" and "…" between chords left plain.
+ * @param {{ keys: string }} props
+ */
 function Chords({ keys }) {
     return keys
         .split(" ")
-        .map((key) =>
+        .map((/** @type {string} */ key) =>
             key === "or" || key === "…"
                 ? html`<span class="muted">${key}</span>`
                 : html`<${Keys} keys=${key} />`,
@@ -76,10 +80,17 @@ function Chords({ keys }) {
 
 export function ShortcutsSheet() {
     // Extensions' keys in the message boxes (`pocket.composerKey`), right after the box's own.
-    const keys = boxKeyRows();
+    const keys = /** @type {[string, string][]} */ (boxKeyRows());
+    /** @type {[string, [string, string][]][]} */
     const groups = SHORTCUTS.flatMap((group) =>
         group[0] === "Message box" && keys.length > 0
-            ? [group, ["Message box: from extensions", keys]]
+            ? [
+                  group,
+                  /** @type {[string, [string, string][]]} */ ([
+                      "Message box: from extensions",
+                      keys,
+                  ]),
+              ]
             : [group],
     );
 

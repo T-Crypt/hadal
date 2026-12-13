@@ -75,7 +75,7 @@ export async function pushRoutes(api: ApiRequest, action: string | undefined): P
 
     if (action === "test") {
         const test = {
-            title: "Pi Pocket",
+            title: "HADAL",
             body: `Notifications work on this device, ${user.name}.`,
             url: "/",
             tag: "test",

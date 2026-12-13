@@ -3,7 +3,7 @@
  * skill or prompt template), the session's own model writes a short title in its place, unless someone
  * renamed the session first. Never another model picked on the side, such as a cheaper one of the same provider: nobody
  * chose that one, and it may cost what nobody agreed to. A reply that is no title (the model thinking aloud, or cut off)
- * leaves the first one. What it costs counts as the session's spend, like Pi's own requests.
+ * leaves the first one. What it costs counts as the session's spend, like HADAL's own requests.
  */
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import type { Usage } from "@earendil-works/pi-ai";
@@ -44,6 +44,7 @@ export function wantsTitle(text: string): boolean {
     return words >= LONG_WORDS || text.trim().includes("\n");
 }
 
+/**
 /**
  * A model's reply as a title: its first line, without quotes or a label, and not too long. Undefined when that is
  * empty, or is a sentence rather than a title, as when a model thinks aloud in its reply. Reasoning at its start, in

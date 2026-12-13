@@ -1084,7 +1084,7 @@ export class ExtensionWebs {
         };
     }
 
-    /** While an update moves Pi Pocket's checkout, browser modules' edits reach no tab: the restart after it does. */
+    /** While an update moves HADAL's checkout, browser modules' edits reach no tab: the restart after it does. */
     #paused = false;
 
     pause(paused: boolean): void {

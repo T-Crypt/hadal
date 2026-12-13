@@ -309,7 +309,7 @@ export function designSystemTool(): ToolRegistration {
             '- guidelines: {"action":"guidelines","content":"# Voice…"}',
             '- validate: {"action":"validate"}',
             '- compile: {"action":"compile"}',
-            'Tokens: groups nest; a token is {"$value":…,"$type":…}; $type is inherited from the group; a reference is "{color.gray.900}". A mode file holds only what changes. --color-bg-surface is color.bg.surface. A text color can declare "$extensions":{"com.pi-pocket":{"contrast":{"on":"{color.bg.surface}","min":4.5}}}.',
+            'Tokens: groups nest; a token is {"$value":…,"$type":…}; $type is inherited from the group; a reference is "{color.gray.900}". A mode file holds only what changes. --color-bg-surface is color.bg.surface. A text color can declare "$extensions":{"com.hadal":{"contrast":{"on":"{color.bg.surface}","min":4.5}}}.',
         ].join("\n"),
         parameters: obj(
             {

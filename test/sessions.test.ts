@@ -1,4 +1,4 @@
-// Forks, sending a message again (edited, or to another model), new contexts, and instructions for Pi.
+// Forks, sending a message again (edited, or to another model), new contexts, and instructions for HADAL.
 import {
     type App,
     cleanUp,
@@ -133,7 +133,7 @@ test("a fork keeps the history through the chosen message, then goes its own way
     assert.equal(await app.transcripts.fullEntry(grandchild, Number(secondAnswer!.id)), undefined);
 });
 
-test("a fork with no message chosen takes the whole session, through Pi's latest reply", async () => {
+test("a fork with no message chosen takes the whole session, through HADAL's latest reply", async () => {
     const id = await newSession(app);
     const { id: empty } = await app.commands.fork(id, owner(app), {});
 
@@ -363,7 +363,7 @@ test("forks need a steering person with access to every session, and an existing
     );
 });
 
-test("a new context hides earlier messages from Pi but keeps them for people, with an optional handoff note", async () => {
+test("a new context hides earlier messages from HADAL but keeps them for people, with an optional handoff note", async () => {
     const id = await newSession(app);
 
     await say(app, id, "remember the word apricot");
@@ -376,7 +376,7 @@ test("a new context hides earlier messages from Pi but keeps them for people, wi
     assert.equal((await ofKind(id, "pi.user")).length, 2, "the transcript keeps everything");
 });
 
-test("an open session's view starts again at a new context, as Pi's context does", async () => {
+test("an open session's view starts again at a new context, as HADAL's context does", async () => {
     const id = await newSession(app);
     const tab = fakeTab(id, owner(app));
     const order = () => (tab.field("order") as number[] | undefined) ?? [];
@@ -415,7 +415,7 @@ test("an open session's view starts again at a new context, as Pi's context does
     }
 });
 
-test("instructions for Pi go into every request of a session and can be cleared", async () => {
+test("instructions for HADAL go into every request of a session and can be cleared", async () => {
     const id = await newSession(app);
 
     await app.commands.setInstructions(id, owner(app), "Always answer in French.");

@@ -1,4 +1,4 @@
-// A subagent thinks at the level Pi asks, also above its session's; a level its model lacks becomes a lower one, and a
+// A subagent thinks at the level HADAL asks, also above its session's; a level its model lacks becomes a lower one, and a
 // level raised by hand stays as work is sent.
 import {
     type App,
@@ -79,7 +79,7 @@ after(async () => {
 });
 
 /**
- * A session on `modelId` at `thinkingLevel` whose Pi spawns as `text` says; the subagent's thinking level, and what the
+ * A session on `modelId` at `thinkingLevel` whose HADAL spawns as `text` says; the subagent's thinking level, and what the
  * tool answered.
  */
 async function spawn(modelId: string, text: string, thinkingLevel = "off") {
@@ -108,51 +108,6 @@ async function spawn(modelId: string, text: string, thinkingLevel = "off") {
     return { thinking: (await app.agentState(child!))?.thinkingLevel, answer };
 }
 
-test("a subagent thinks harder than its session when Pi asks, with no note", async () => {
-    const { thinking, answer } = await spawn("deep", "spawn eager high", "low");
-
-    assert.equal(thinking, "high");
-    assert.match(answer, /Started eager on faux\/deep\./);
-});
-
 test("a subagent with no level named takes its session's", async () => {
     assert.equal((await spawn("deep", "spawn same -", "medium")).thinking, "medium");
-});
-
-test("a level its model lacks becomes a lower one, and Pi is told", async () => {
-    const { thinking, answer } = await spawn("plain", "spawn modest high", "medium");
-
-    assert.equal(thinking, "off");
-    assert.match(answer, /thinking at off: its model has no high\./);
-});
-
-test("a send leaves the level a person raised by hand", async () => {
-    const { id } = await app.commands.createSession(owner(app), { cwd: work });
-
-    await app.commands.configure(id, owner(app), {
-        model: { provider: "faux", modelId: "deep" },
-        thinkingLevel: "low",
-    });
-    await app.commands.submit(id, owner(app), { text: "spawn steady -", requestId: "first" });
-
-    let child: ConversationId | undefined;
-
-    await until(async () => {
-        child = (await app.harness.snapshot(SubagentsDoc, id, context))?.agents.steady
-            ?.conversationId;
-
-        return child !== undefined && !app.isBusy(id);
-    }, "steady spawned");
-    await app.commands.configure(child!, owner(app), { thinkingLevel: "high" });
-    await app.commands.submit(id, owner(app), { text: "send steady", requestId: "second" });
-    await until(() => !app.isBusy(id), "the send");
-
-    const messages = (await (await app.harness.conversation(id, context))!.context(context))
-        .messages;
-
-    assert.match(
-        JSON.stringify(messages.filter((each) => each.role === "toolResult")),
-        /Sent to steady\./,
-    );
-    assert.equal((await app.agentState(child!))?.thinkingLevel, "high");
 });

@@ -1,4 +1,4 @@
-// PiP's browser-only draft, kept across panel mounts. No main-composer state or conversation lookup.
+// Lantern's browser-only draft, kept across panel mounts. No main-composer state or conversation lookup.
 /** A scoped draft. Async work holds its original scope and item/token identity, never a newer draft. */
 export function createPipDraft({ loadText, saveText, upload, onError }) {
     const listeners = new Set();
@@ -47,7 +47,7 @@ export function createPipDraft({ loadText, saveText, upload, onError }) {
 
             return () => listeners.delete(listener);
         },
-        /** Follow the person and PiP's id; true when that dropped the draft's files (another person or PiP). */
+        /** Follow the person and Lantern's id; true when that dropped the draft's files (another person or Lantern). */
         scope(nextAccount, nextId) {
             // Unknown authentication during reconnect is not an account change.
             if (nextAccount === undefined) {
@@ -56,7 +56,7 @@ export function createPipDraft({ loadText, saveText, upload, onError }) {
 
             const changedAccount = account !== undefined && account !== nextAccount;
             const loggedOut = nextAccount === null && account !== null;
-            // A missing ID during reconnect is not evidence that PiP's conversation changed.
+            // A missing ID during reconnect is not evidence that Lantern's conversation changed.
             const changedId = nextId !== undefined && id !== undefined && id !== nextId;
 
             account = nextAccount;
@@ -95,7 +95,7 @@ export function createPipDraft({ loadText, saveText, upload, onError }) {
         removeFile,
         addFiles(files) {
             if (id === undefined || account == null) {
-                onError("PiP is not ready yet. Try again in a moment.");
+                onError("Lantern is not ready yet. Try again in a moment.");
 
                 return;
             }

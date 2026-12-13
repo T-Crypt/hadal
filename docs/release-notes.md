@@ -1,8 +1,8 @@
 # Release notes
 
-How to write the notes of a Pi Pocket release. They go in the release pull request's description and, unchanged, in the GitHub release.
+How to write the notes of a HADAL release. They go in the release pull request's description and, unchanged, in the GitHub release.
 
-The notes are for people who run Pi Pocket, and some of them read on a phone. Each release answers these questions in this order:
+The notes are for people who run HADAL, and some of them read on a phone. Each release answers these questions in this order:
 
 1. Must I do anything before or after I update?
 2. What is new or better for me?
@@ -17,7 +17,7 @@ The notes are for people who run Pi Pocket, and some of them read on a phone. Ea
 - **Credit at the end of the bullet**, in parentheses: `(#139, by @vitalNohj)`. For an issue that a person reported: `(#131, reported by @vitalNohj)`. Use "Fixes #N" where the release pull request should close the issue.
 - **Leave out empty sections.** A small release can be a few bullets and the update steps.
 - **Put anything one-way or risky in a `[!WARNING]` alert** at the top. Put needed steps (`npm install`, a restart) in a `[!IMPORTANT]` alert.
-- **The app reads the warning.** Menu → Update Pi Pocket asks the owner to confirm a release whose notes have a `[!WARNING]` or `[!CAUTION]` alert, never installs it by itself, and does not go back from it by itself. So put every step that a person must do by hand, or that cannot be undone, in that alert. Updates run `npm ci` (a git checkout) or `npm install -g` (a global npm install) and restart by themselves. A release must be on the npm registry's `latest` tag for an npm install to take it (a beta is on `beta`, for people who turn on beta updates), and the notes come from the GitHub release of the same version. [releases.md](releases.md) tells when releases and betas come out.
+- **The app reads the warning.** Menu → Update HADAL asks the owner to confirm a release whose notes have a `[!WARNING]` or `[!CAUTION]` alert, never installs it by itself, and does not go back from it by itself. So put every step that a person must do by hand, or that cannot be undone, in that alert. Updates run `npm ci` (a git checkout) or `npm install -g` (a global npm install) and restart by themselves. A release must be on the npm registry's `latest` tag for an npm install to take it (a beta is on `beta`, for people who turn on beta updates), and the notes come from the GitHub release of the same version. [releases.md](releases.md) tells when releases and betas come out.
 - **Keep the review story short and folded** in a `<details>` block. Always say what was not tested.
 
 ## The template
@@ -64,7 +64,7 @@ The notes are for people who run Pi Pocket, and some of them read on a phone. Ea
 
 **Thanks** to <names, with what each one did>.
 
-**Full changes:** https://github.com/TannerMidd/pi-pocket/compare/vX.Y.Z...vA.B.C
+**Full changes:** https://github.com/T-Crypt/hadal/compare/vX.Y.Z...vA.B.C
 ```
 
 ### Sections
@@ -81,4 +81,4 @@ The notes are for people who run Pi Pocket, and some of them read on a phone. Ea
 
 ### The title
 
-`Pi Pocket A.B.C: <2 to 4 headline changes, in plain words>`, under about 80 characters.
+`HADAL A.B.C: <2 to 4 headline changes, in plain words>`, under about 80 characters.

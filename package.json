@@ -1,7 +1,8 @@
 {
-    "name": "pi-pocket",
+    "name": "hadal",
+    "private": true,
     "version": "0.28.2",
-    "description": "A durable, multiplayer, mobile-first web app for Pi agents, built on Pi Durable",
+    "description": "A self-hosted agent harness, built for local models.",
     "keywords": [
         "pi",
         "ai",
@@ -13,17 +14,17 @@
     ],
     "type": "module",
     "license": "MIT",
-    "author": "Tanner Middleton",
+    "author": "T-Crypt",
     "repository": {
         "type": "git",
-        "url": "git+https://github.com/TannerMidd/pi-pocket.git"
+        "url": "git+https://github.com/T-Crypt/hadal.git"
     },
-    "homepage": "https://tannermidd.github.io/pi-pocket/",
+    "homepage": "https://github.com/T-Crypt/hadal",
     "bugs": {
-        "url": "https://github.com/TannerMidd/pi-pocket/issues"
+        "url": "https://github.com/T-Crypt/hadal/issues"
     },
     "bin": {
-        "pi-pocket": "bin/pi-pocket.js"
+        "hadal": "bin/hadal.js"
     },
     "files": [
         "bin/",
@@ -40,12 +41,14 @@
     "engines": {
         "node": ">=22.19"
     },
+    "packageManager": "npm@12.2.0",
     "scripts": {
-        "start": "node bin/pi-pocket.js",
-        "dev": "node bin/pi-pocket.js --cwd .",
+        "start": "node bin/hadal.js",
+        "dev": "node bin/hadal.js --cwd .",
         "check": "tsc --noEmit -p . && node test/types-file.ts && node docs-site/check-reference.mjs",
+        "check:web": "node scripts/check-web.mjs",
         "test": "node --test --test-concurrency=4 test/*.test.ts",
-        "site:publish": "gh workflow run pages.yml",
+        "coverage": "node --test --experimental-test-coverage --test-coverage-lines=60 test/*.test.ts",
         "format": "eslint --fix . && prettier --write .",
         "format:check": "prettier --check . && eslint .",
         "lint": "eslint .",

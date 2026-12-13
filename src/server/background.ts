@@ -1,5 +1,5 @@
 /**
- * Background tasks: commands Pi starts and does not wait for, such as a dev server, a long build, or a test run. Each
+ * Background tasks: commands HADAL starts and does not wait for, such as a dev server, a long build, or a test run. Each
  * runs detached from the server, as the leader of its own process group, with its output in a log file in the data
  * folder, so it goes on across a restart of the server. A small wrapper writes its exit code to a file next to the log,
  * which a restarted server can still read, and every process of the task carries a marker in its environment.
@@ -10,12 +10,12 @@
  * it never ran.
  *
  * The watch is a durable task: it looks every second whether any process of the group still runs (a leader that is
- * gone is no end while a child it left runs on), and when none does, tells Pi in the session, with the exit code and
+ * gone is no end while a child it left runs on), and when none does, tells HADAL in the session, with the exit code and
  * the end of the output. The tasks that ended together go as one message, steered into the run in flight as a
- * subagent's report is, so they cost Pi one turn rather than one each and the answer it was writing keeps its place.
- * Stopping the task (Pi's tool, or Running now) stops the group, and any process with its marker that left it:
+ * subagent's report is, so they cost HADAL one turn rather than one each and the answer it was writing keeps its place.
+ * Stopping the task (HADAL's tool, or Running now) stops the group, and any process with its marker that left it:
  * politely, then by force. A sweep, apart from the watches, keeps each log under its limit. The background extension
- * (`extensions/background.ts`) installs the task and gives Pi its tool; while it is off, the watches wait.
+ * (`extensions/background.ts`) installs the task and gives HADAL its tool; while it is off, the watches wait.
  */
 import { spawn, spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
@@ -44,6 +44,7 @@ import type { PocketApp } from "./app.ts";
 import { BackgroundDoc, type BackgroundTask } from "./docs.ts";
 import { HttpError } from "./errors.ts";
 import { defang, quoted } from "./fence.ts";
+import { LOCKED_PATH } from "./folder-lock.ts";
 import { requestFor } from "./requests.ts";
 
 export type { BackgroundTask } from "./docs.ts";
@@ -52,7 +53,7 @@ const context = BACKGROUND_CONTEXT;
 
 /** The extension that runs background tasks; while it is off, none can start and their watches wait. */
 export const BACKGROUND_EXTENSION = "pocket-background";
-/** How a background task's message to Pi starts, so Pi (and people reading along) know where it came from. */
+/** How a background task's message to HADAL starts, so HADAL (and people reading along) know where it came from. */
 export const BACKGROUND_PREFIX = "[background] ";
 /** The environment variable that marks each process of a task: `<data folder>#<conversation>/<id>`. */
 export const BACKGROUND_MARKER = "PI_POCKET_BACKGROUND";
@@ -65,7 +66,7 @@ export const DEFAULT_BACKGROUND_LIMITS: Readonly<BackgroundLimits> = { running: 
 export type ByteRange = { from: number; to: number };
 
 const MAX_COMMAND = 4000;
-/** How much a read gives Pi, and how much of the end of the output Pi's message holds. */
+/** How much a read gives HADAL, and how much of the end of the output HADAL's message holds. */
 const READ_CHARS = 20_000;
 const TELL_CHARS = 3000;
 /** How long a message waits, in a session that is idle, for the tasks that end a moment after its own. */
@@ -118,9 +119,9 @@ export class StartCutOff extends Error {}
 
 export type BackgroundStart = {
     command: string;
-    /** Whether Pi gets a message when it ends: true unless Pi says otherwise. */
+    /** Whether HADAL gets a message when it ends: true unless HADAL says otherwise. */
     notify?: boolean;
-    /** Whom Pi works for. */
+    /** Whom HADAL works for. */
     requestedBy?: string;
     /** The same key starts the same task once: a tool call replayed after a restart finds the one it started. */
     key?: string;
@@ -309,7 +310,7 @@ function ending(item: BackgroundTask): string {
         case "running":
             return "running";
         case "stopped":
-            return item.why === undefined ? "stopped" : `stopped by Pi Pocket: ${item.why}`;
+            return item.why === undefined ? "stopped" : `stopped by HADAL: ${item.why}`;
         case "lost":
             return item.pid === 0
                 ? "has an unknown outcome: a restart cut its start off, and no process or exit code of it was found (it may have run and ended, or never started)"
@@ -440,7 +441,7 @@ export class BackgroundTasks {
                 tell: (task, runtime, context) =>
                     this.#tell(task.input.backgroundId, runtime, context),
             },
-            // Stopped from Pi's tool or Running now: the processes go too.
+            // Stopped from HADAL's tool or Running now: the processes go too.
             abort: async (task, runtime, context) => {
                 const conversationId = runtime.conversationId;
                 const id = task.input.backgroundId;
@@ -460,7 +461,7 @@ export class BackgroundTasks {
                     if (stored?.status === "running" || stored?.status === "starting") {
                         stored.status = "stopped";
                         stored.endedAt = this.#app.now();
-                        // Stopped, not ended of itself: Pi did it, or someone here, so no message about it is needed.
+                        // Stopped, not ended of itself: HADAL did it, or someone here, so no message about it is needed.
                         stored.notify = false;
                     }
 
@@ -904,10 +905,10 @@ export class BackgroundTasks {
     }
 
     /**
-     * Tell Pi the tasks that ended, once: every task that ended and was not told goes as one message, so tasks that end
-     * together cost Pi one message and one turn rather than one each. It is a steer, as a subagent's report is: a task
+     * Tell HADAL the tasks that ended, once: every task that ended and was not told goes as one message, so tasks that end
+     * together cost HADAL one message and one turn rather than one each. It is a steer, as a subagent's report is: a task
      * is the work of the run that started it, so its end joins that run at its next pause instead of waiting to start
-     * another, and the answer Pi was writing keeps its place.
+     * another, and the answer HADAL was writing keeps its place.
      */
     async #tell(id: string, runtime: Runtime, context: Context): Promise<void> {
         const app = this.#app;
@@ -969,8 +970,8 @@ export class BackgroundTasks {
             // Read after the commit: the stored items are its transaction's proxies.
             const copies = batch.map((item) => JSON.parse(JSON.stringify(item)) as BackgroundTask);
 
-            // Not while a spend limit holds Pi back, nor for someone who can no longer steer here: those wait unread.
-            // Checked again for a saved batch: what holds Pi back now may have come since it was saved.
+            // Not while a spend limit holds HADAL back, nor for someone who can no longer steer here: those wait unread.
+            // Checked again for a saved batch: what holds HADAL back now may have come since it was saved.
             if (!this.#askable(conversationId, own)) {
                 unasked = copies;
 
@@ -1006,7 +1007,7 @@ export class BackgroundTasks {
             );
         }
 
-        // Marked once the message is sent: a crash between the two sends the saved batch again under its id, and Pi
+        // Marked once the message is sent: a crash between the two sends the saved batch again under its id, and HADAL
         // Durable places it once.
         await runtime.commit(async (tx) => {
             const doc = await tx.doc(BackgroundDoc, conversationId);
@@ -1027,8 +1028,8 @@ export class BackgroundTasks {
     }
 
     /**
-     * Whether Pi may be told about this task: it works for someone who may still steer here, and the session is not
-     * past a spend limit. One that is not is never told, as before: Pi finds out with `list`.
+     * Whether HADAL may be told about this task: it works for someone who may still steer here, and the session is not
+     * past a spend limit. One that is not is never told, as before: HADAL finds out with `list`.
      */
     #askable(conversationId: ConversationId, item: BackgroundTask): boolean {
         const app = this.#app;
@@ -1043,7 +1044,7 @@ export class BackgroundTasks {
         return mayAsk && app.spend.heldBack(conversationId, item.requestedBy) === undefined;
     }
 
-    /** Pi's message about a task that ended: how, its command quoted, and the end of its output fenced, as data. */
+    /** HADAL's message about a task that ended: how, its command quoted, and the end of its output fenced, as data. */
     #message(conversationId: ConversationId, item: BackgroundTask): string {
         const took = duration((item.endedAt ?? this.#app.now()) - item.startedAt);
         const lines = [
@@ -1067,7 +1068,7 @@ export class BackgroundTasks {
         return lines.join("\n");
     }
 
-    /** A task's command for Pi or people to read: hidden values hidden, on one line, quoted. */
+    /** A task's command for HADAL or people to read: hidden values hidden, on one line, quoted. */
     describe(conversationId: ConversationId, item: BackgroundTask, max = 120): string {
         return quoted(this.#app.hidden.replace(item.command, conversationId), max);
     }
@@ -1250,7 +1251,7 @@ export class BackgroundTasks {
         }
     }
 
-    /** Where Pi can start one: a session's own conversation, not a subagent's or PiP's. */
+    /** Where HADAL can start one: a session's own conversation, not a subagent's or Lantern's. */
     #check(conversationId: ConversationId): void {
         if (!this.running) {
             throw new HttpError(409, "Background tasks are turned off in Extensions.");
@@ -1271,12 +1272,12 @@ export class BackgroundTasks {
         }
 
         if (meta.pip !== undefined) {
-            throw new HttpError(400, "PiP does not run commands.");
+            throw new HttpError(400, "Lantern does not run commands.");
         }
     }
 
     /**
-     * Start a command in the background. Throws an HttpError Pi can act on when it may not start. A start that `signal`
+     * Start a command in the background. Throws an HttpError HADAL can act on when it may not start. A start that `signal`
      * cancels before its process starts leaves nothing behind.
      */
     async start(
@@ -1447,7 +1448,39 @@ export class BackgroundTasks {
     #spawn(conversationId: ConversationId, item: BackgroundTask, added: Record<string, string>) {
         mkdirSync(this.#dir(conversationId), { recursive: true });
 
-        const child = spawn("bash", ["-c", WRAPPER], {
+        // A folder lock is in force: the task runs in the sandbox the session's commands run in (`folder-lock.ts`).
+        const locks = this.#app.folderLocks;
+        const blind = locks.any && !locks.inside(this.#app.cwdOf(conversationId));
+
+        if (blind && locks.blocked(item.cwd)) {
+            throw new HttpError(403, LOCKED_PATH);
+        }
+
+        if (blind && locks.bwrap === undefined) {
+            throw new HttpError(
+                500,
+                "A folder is locked and bubblewrap (bwrap) is not installed, so a background task cannot be kept out of it.",
+            );
+        }
+
+        const [program, args] =
+            locks.any && locks.bwrap !== undefined
+                ? [
+                      locks.bwrap,
+                      [
+                          ...locks.sandboxArgs({
+                              blind,
+                              cwd: item.cwd,
+                              keep: [this.#dir(conversationId)],
+                              detached: true,
+                          }),
+                          "bash",
+                          "-c",
+                          WRAPPER,
+                      ],
+                  ]
+                : ["bash", ["-c", WRAPPER]];
+        const child = spawn(program, args, {
             cwd: item.cwd,
             detached: true,
             stdio: "ignore",
@@ -1492,7 +1525,7 @@ export class BackgroundTasks {
     }
 
     /**
-     * What a task printed since Pi last read it, up to `READ_CHARS` (the end, when there is more). `pin` keeps the part
+     * What a task printed since HADAL last read it, up to `READ_CHARS` (the end, when there is more). `pin` keeps the part
      * a call reads, durably: a call run again reads the same part, whatever other reads did since. The end of the part
      * waits while it could be half of a character or of a hidden value, unless the task has ended.
      */
@@ -1562,8 +1595,8 @@ export class BackgroundTasks {
     }
 
     /**
-     * What a task printed from `from` on, for a person watching it in Background. It moves nothing: where Pi reads next
-     * stays as it is, so a look never takes output away from Pi. Without `from`, the end of the output, up to `chars`;
+     * What a task printed from `from` on, for a person watching it in Background. It moves nothing: where HADAL reads next
+     * stays as it is, so a look never takes output away from HADAL. Without `from`, the end of the output, up to `chars`;
      * with one, what came since, and no more than that. `skipped` counts the bytes not shown: dropped with the oldest
      * segments by the sweep, or passed over because there was more than one look shows.
      */

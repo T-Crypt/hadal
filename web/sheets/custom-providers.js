@@ -1,7 +1,7 @@
 // OpenAI-compatible endpoints in the Providers sheet: the "OpenAI Compatible" row adds one with a
 // URL and a key, its models picked from what the endpoint lists (GET /models) or typed by hand;
-// each endpoint's own row edits or removes it. The server keeps each in Pi's models.json, and its
-// key in Pi's sign-ins.
+// each endpoint's own row edits or removes it. The server keeps each in HADAL's models.json, and its
+// key in HADAL's sign-ins.
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { api, attempt, notify, store } from "../store.js";
 import { html, Icon, MODEL_SEARCH_AT } from "../ui.js";
@@ -261,12 +261,12 @@ export function useCustomProviders(owner) {
     return { list, load };
 }
 
-/** Take an endpoint out of models.json and its key out of Pi's sign-ins, once the owner says so. */
+/** Take an endpoint out of models.json and its key out of HADAL's sign-ins, once the owner says so. */
 export function removeCustomProvider(endpoint, done) {
     return (
         confirm(
-            `Remove ${endpoint.name}? Its models leave Pi's models.json, ` +
-                "and its key leaves Pi's sign-ins.",
+            `Remove ${endpoint.name}? Its models leave HADAL's models.json, ` +
+                "and its key leaves HADAL's sign-ins.",
         ) &&
         attempt(async () => {
             await api(`custom-providers/${encodeURIComponent(endpoint.id)}`, undefined, {

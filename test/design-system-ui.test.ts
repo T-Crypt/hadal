@@ -735,7 +735,7 @@ test(
         assert.equal(
             (await app.transcripts.allEntries(session, false)).length,
             entries,
-            "Pi was not asked",
+            "HADAL was not asked",
         );
         assert.equal(
             await count(".dsy-row.edited, .dsy-card-tile.edited, .dsy-step-tile.edited"),
@@ -1016,7 +1016,7 @@ test(
         assert.equal(
             await count('[data-token="shadow.lg"] .dsy-askpi'),
             0,
-            "no longer made with Pi only",
+            "no longer made with HADAL only",
         );
 
         await pressed(`${part("offsetX")} button[aria-label^="Increase"]`);
@@ -1218,7 +1218,7 @@ test("sizes, times, and easings are edited with fields of their kind", real, asy
     await pressed(".dsy-savebar button", "Discard");
     await section("Type");
     await openToken("type.body");
-    assert.match(await text('[data-token="type.body"] .dsy-askpi'), /Ask Pi/);
+    assert.match(await text('[data-token="type.body"] .dsy-askpi'), /Ask HADAL/);
     await setBox("");
     await pressed('[data-token="type.body"] .dsy-askpi button');
     await waitFor(
@@ -1670,7 +1670,7 @@ test("the picker's name shows whole on a small phone", real, async (t) => {
 });
 
 test(
-    "the page check lists findings with pins, and Send to Pi puts one message in the box",
+    "the page check lists findings with pins, and Send to HADAL puts one message in the box",
     bridged,
     async () => {
         await openSystem();
@@ -2314,7 +2314,7 @@ test("a viewer sees the whole system and can change none of it", real, async () 
         assert.match(await text(".dsn-menu", viewer), /Read it again/);
         await pressed(".dsn-scrim", undefined, viewer);
         await section("Components", viewer);
-        assert.equal(await count(".dsy-more", viewer), 0, "no ask to Pi");
+        assert.equal(await count(".dsy-more", viewer), 0, "no ask to HADAL");
         await section("Guidelines", viewer);
         assert.equal(await count(".dsy-edit-guidelines", viewer), 0);
     } finally {
@@ -2323,7 +2323,7 @@ test("a viewer sees the whole system and can change none of it", real, async () 
 });
 
 test(
-    "a project with no system says what to do, and the request goes to the box for Pi",
+    "a project with no system says what to do, and the request goes to the box for HADAL",
     real,
     async () => {
         const none = mkdtempSync(join(root, "none-"));
@@ -2341,7 +2341,7 @@ test(
         assert.equal(await count(".dsy-legacy"), 0);
         assert.equal(await count(".dsy-tabs [role=tab]"), 0, "no sections to go between");
         await setBox("");
-        await pressed(".dsy-blank-actions button", "Ask Pi to scan");
+        await pressed(".dsy-blank-actions button", "Ask HADAL to scan");
         await waitFor(
             "the message",
             `return JSON.stringify(Boolean(document.querySelector(".composer textarea")?.value))`,
@@ -2353,7 +2353,7 @@ test(
         await go(older);
         await openSystem();
         assert.match(await text(".dsy-legacy"), /\.pi\/design-system\.md, \d+ bytes/);
-        await pressed(".dsy-blank-actions button", "Ask Pi to convert");
+        await pressed(".dsy-blank-actions button", "Ask HADAL to convert");
         await waitFor(
             "the message",
             `return JSON.stringify(Boolean(document.querySelector(".composer textarea")?.value))`,

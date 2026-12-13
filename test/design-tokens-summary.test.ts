@@ -10,7 +10,7 @@ const dirs: string[] = [];
 after(() => dirs.forEach((dir) => rmSync(dir, { recursive: true, force: true })));
 
 function project(): string {
-    const dir = mkdtempSync(join(tmpdir(), "pi-pocket-ds-summary-"));
+    const dir = mkdtempSync(join(tmpdir(), "hadal-ds-summary-"));
 
     dirs.push(dir);
 
@@ -60,7 +60,7 @@ function big() {
 
     return {
         tokens: {
-            $extensions: { "com.pi-pocket": { name: "Big" } },
+            $extensions: { "com.hadal": { name: "Big" } },
             color: {
                 $type: "color",
                 ...palette,
@@ -75,7 +75,7 @@ function big() {
                     soft: { $value: "{color.blue.100}" },
                 },
                 danger: { default: { $value: "{color.red.600}" } },
-                parts: { $extensions: { "com.pi-pocket": { tier: "component" } }, ...parts },
+                parts: { $extensions: { "com.hadal": { tier: "component" } }, ...parts },
             },
             space: Object.fromEntries([
                 ["$type", "dimension"],

@@ -1,4 +1,4 @@
-// Pi Pocket installed from npm: it lands in a node_modules folder, where Node strips no types, and an npx or local
+// HADAL installed from npm: it lands in a node_modules folder, where Node strips no types, and an npx or local
 // install puts its packages in a node_modules folder above it.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -12,12 +12,12 @@ import { prepareDropInFolder } from "../src/server/reload.ts";
 
 const ROOT = new URL("..", import.meta.url);
 
-test("Pi Pocket's TypeScript runs from a node_modules folder with bin/strip-types.js", (t) => {
+test("HADAL's TypeScript runs from a node_modules folder with bin/strip-types.js", (t) => {
     const temp = mkdtempSync(join(tmpdir(), "pocket-npm-"));
 
     t.after(() => rmSync(temp, { recursive: true, force: true }));
 
-    const app = join(temp, "node_modules", "pi-pocket");
+    const app = join(temp, "node_modules", "hadal");
 
     mkdirSync(join(app, "bin"), { recursive: true });
     mkdirSync(join(app, "src"), { recursive: true });
@@ -43,13 +43,13 @@ test("Pi Pocket's TypeScript runs from a node_modules folder with bin/strip-type
     assert.equal(run.stderr, "");
 });
 
-test("modulesWith finds packages that npm put in a node_modules folder above Pi Pocket", (t) => {
+test("modulesWith finds packages that npm put in a node_modules folder above HADAL", (t) => {
     const temp = mkdtempSync(join(tmpdir(), "pocket-npm-"));
 
     t.after(() => rmSync(temp, { recursive: true, force: true }));
 
     const hoisted = join(temp, "node_modules");
-    const app = join(hoisted, "pi-pocket");
+    const app = join(hoisted, "hadal");
     const own = join(app, "node_modules");
 
     mkdirSync(join(hoisted, "preact"), { recursive: true });
@@ -63,7 +63,7 @@ test("modulesWith finds packages that npm put in a node_modules folder above Pi 
 });
 
 // `files` in package.json says what npm packs. Read here, not with `npm pack`, which tests in a sandbox may not run.
-test("the npm package has what Pi Pocket runs and reads, and not its tests", () => {
+test("the npm package has what HADAL runs and reads, and not its tests", () => {
     const { files } = JSON.parse(readFileSync(new URL("package.json", ROOT), "utf8")) as {
         files: string[];
     };
@@ -71,7 +71,7 @@ test("the npm package has what Pi Pocket runs and reads, and not its tests", () 
         files.some((entry) => (entry.endsWith("/") ? path.startsWith(entry) : path === entry));
 
     for (const needed of [
-        "bin/pi-pocket.js",
+        "bin/hadal.js",
         "bin/strip-types.js",
         "src/launcher/main.ts",
         "src/server/main.ts",
@@ -96,7 +96,7 @@ test("drop-ins can import dependencies split between nested and hoisted folders"
     t.after(() => rmSync(temp, { recursive: true, force: true }));
 
     const hoisted = join(temp, "project", "node_modules");
-    const app = join(hoisted, "pi-pocket");
+    const app = join(hoisted, "hadal");
     const own = join(app, "node_modules");
     const dropIn = join(temp, "data", "extensions");
     const packages = [

@@ -43,7 +43,7 @@
     --composer-width: calc(var(--transcript-width) - 8px);
 }
 
-/* The π, quieter: the brand's color, a little toward the ground. */
+/* The mark, quieter: the brand's color, a little toward the ground. */
 [data-part~="brand-mark"] {
     color: color-mix(in oklab, var(--brand) 82%, var(--bg));
 }
@@ -81,7 +81,7 @@
     margin-top: calc(10px * var(--space-y));
 }
 
-/* Code in Pi's words: a quiet tag on a hairline. */
+/* Code in HADAL's words: a quiet tag on a hairline. */
 [data-part~="reply"] [data-part~="inline-code"] {
     padding: 1px 5px;
     border: 1px solid var(--hair);
@@ -93,7 +93,7 @@
     color: var(--faint);
 }
 
-/* ─── What Pi did: one quiet line until opened ─── */
+/* ─── What HADAL did: one quiet line until opened ─── */
 
 /* Closed, a group is a line of muted text after its chevron: no card, no border. */
 [data-part~="activity"] {
@@ -213,28 +213,6 @@
 
 [data-part~="launcher-row"][aria-selected="true"] {
     background: var(--card-2);
-}
-
-/* ─── The home screen: as it is, quieter ─── */
-
-[data-part~="home-logo"] {
-    font-size: 10px;
-    color: color-mix(in oklab, var(--brand) 78%, var(--bg));
-}
-
-[data-part~="home-title"] {
-    font-family: var(--sans);
-    font-size: 16px;
-}
-
-[data-part~="home-title"] b {
-    color: var(--text);
-}
-
-[data-part~="home-color"] {
-    width: 12px;
-    height: 12px;
-    border-radius: var(--r-mark);
 }
 
 /* `button` and `primary` are the documented classes of the app's buttons. */

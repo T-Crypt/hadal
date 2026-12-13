@@ -1,5 +1,5 @@
 /**
- * Scheduled messages go to Pi later, or on repeat: people set them up with /schedule, and Pi with its schedule tool,
+ * Scheduled messages go to HADAL later, or on repeat: people set them up with /schedule, and HADAL with its schedule tool,
  * to check back on something slow or for a regular job. While this is off, no scheduled message goes out; they wait
  * until it is on again.
  */
@@ -145,7 +145,7 @@ export default function createSchedules(host: PocketHost, web: ExtensionWeb) {
                 ...(requestedBy === undefined ? {} : { requestedBy }),
             };
             const make = () => host.schedules.add(api.conversationId, request);
-            // PiP's own schedules count toward its hourly actions. A server started before PiP counted them has no
+            // Lantern's own schedules count toward its hourly actions. A server started before Lantern counted them has no
             // countSchedule: it schedules as before until its restart.
             const pip = host.pip as Partial<Pick<Pip, "countSchedule">>;
             const added =

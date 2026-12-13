@@ -1,4 +1,4 @@
-// Updates of Pi Pocket itself (`src/server/updates.ts`), on a checkout of a repository made here: what stands in the
+// Updates of HADAL itself (`src/server/updates.ts`), on a checkout of a repository made here: what stands in the
 // way, an update that moves the checkout and restarts, its packages put in place beside it, the start after it, and
 // the launcher going back when the new version does not start (`update-state.ts`).
 import assert from "node:assert/strict";
@@ -44,7 +44,7 @@ import {
 import { atLeast, compareReleases, versionParts } from "../src/server/versions.ts";
 import { installsByItself } from "../src/server/extensions/updates.ts";
 
-const root = mkdtempSync(join(tmpdir(), "pi-pocket-updates-"));
+const root = mkdtempSync(join(tmpdir(), "hadal-updates-"));
 
 after(() => rmSync(root, { recursive: true, force: true }));
 
@@ -69,21 +69,21 @@ const run = (cwd: string, args: string[]) =>
 const lock = (version: string, extra: Record<string, unknown> = {}) =>
     `${JSON.stringify(
         {
-            name: "pi-pocket",
+            name: "hadal",
             version,
             lockfileVersion: 3,
             requires: true,
-            packages: { "": { name: "pi-pocket", version, ...extra } },
+            packages: { "": { name: "hadal", version, ...extra } },
         },
         null,
         2,
     )}\n`;
 
-/** Write Pi Pocket's version (and maybe its lock file) in `cwd`, commit, and tag it. */
+/** Write HADAL's version (and maybe its lock file) in `cwd`, commit, and tag it. */
 function release(cwd: string, version: string, lockExtra?: Record<string, unknown>, tag = true) {
     writeFileSync(
         join(cwd, "package.json"),
-        `${JSON.stringify({ name: "pi-pocket", version, engines: { node: ">=22.19" } }, null, 2)}\n`,
+        `${JSON.stringify({ name: "hadal", version, engines: { node: ">=22.19" } }, null, 2)}\n`,
     );
     writeFileSync(join(cwd, "package-lock.json"), lock(version, lockExtra));
     writeFileSync(join(cwd, "code.txt"), `code of ${version}\n`);
@@ -97,7 +97,7 @@ function release(cwd: string, version: string, lockExtra?: Record<string, unknow
     return run(cwd, ["rev-parse", "HEAD"]);
 }
 
-/** An upstream at 1.0.0, and a checkout of it, as a person clones Pi Pocket. */
+/** An upstream at 1.0.0, and a checkout of it, as a person clones HADAL. */
 function setUp() {
     const where = join(root, `case-${++made}`);
     const upstream = join(where, "upstream");
@@ -160,7 +160,7 @@ function tagged(app: string, upstream: string, overrides: Partial<UpdatesOptions
 const releaseOf = (version: string, extra: Partial<Release> = {}): Release => ({
     tag: `v${version}`,
     version,
-    name: `Pi Pocket ${version}`,
+    name: `HADAL ${version}`,
     warning: notesWarn(extra.notes),
     ...notes(),
     ...extra,
@@ -257,7 +257,7 @@ test("changes not committed, commits the release lacks, and no launcher each sto
 
     release(upstream, "1.1.0");
 
-    // Changes of the owner's own, as Pi Pocket editing itself makes.
+    // Changes of the owner's own, as HADAL editing itself makes.
     writeFileSync(join(app, "code.txt"), "my own change\n");
     const dirty = updater(app, upstream, () => releaseOf("1.1.0")).updates;
     const status = await dirty.check();
@@ -376,7 +376,7 @@ test("new packages install beside the checkout, and the launcher puts the old on
     // 1.1.0 does not start: the launcher goes back to 1.0.0, its packages too.
     const said = rollBackUpdate(app);
 
-    assert.match(said ?? "", /1\.1\.0 did not start, so Pi Pocket went back to 1\.0\.0/);
+    assert.match(said ?? "", /1\.1\.0 did not start, so HADAL went back to 1\.0\.0/);
     assert.equal(run(app, ["rev-parse", "HEAD"]), first);
     assert.equal(run(app, ["symbolic-ref", "--short", "HEAD"]), "main");
     assert.equal(
@@ -415,8 +415,8 @@ test("busy sessions wait unless the owner accepts them, and one update runs at a
     const { updates } = updater(app, upstream, () => releaseOf("1.1.0"), { busy: () => 2 });
     const status = await updates.check();
 
-    assert.match(status.cautions.join("\n"), /Pi works in 2 sessions/);
-    await assert.rejects(updates.apply(), /Pi works in a session/);
+    assert.match(status.cautions.join("\n"), /HADAL works in 2 sessions/);
+    await assert.rejects(updates.apply(), /HADAL works in a session/);
 
     const [one, two] = await Promise.allSettled([
         updates.apply({ allowBusy: true }),
@@ -810,8 +810,8 @@ test("a repository address that git could read as an option or a command is refu
         assert.equal(existsSync(marker), false);
     }
 
-    assert.equal(repositoryProblem("https://github.com/TannerMidd/pi-pocket.git"), undefined);
-    assert.equal(repositoryProblem("git@github.com:TannerMidd/pi-pocket.git"), undefined);
+    assert.equal(repositoryProblem("https://github.com/T-Crypt/hadal.git"), undefined);
+    assert.equal(repositoryProblem("git@github.com:T-Crypt/hadal.git"), undefined);
     assert.equal(repositoryProblem(upstream), undefined);
 });
 

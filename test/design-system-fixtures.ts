@@ -2,7 +2,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-const ext = (extra: Record<string, unknown>) => ({ "com.pi-pocket": extra });
+const ext = (extra: Record<string, unknown>) => ({ "com.hadal": extra });
 const on = (name: string, min = 4.5) => ({ contrast: { on: `{${name}}`, min } });
 const px = (value: number) => ({ value, unit: "px" });
 const ms = (value: number) => ({ value, unit: "ms" });

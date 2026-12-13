@@ -1,15 +1,15 @@
 /**
- * PiP, "Pi in Pocket": the owner's assistant, which looks after their other sessions. PiP is a conversation of its own,
+ * Lantern, "HADAL in Pocket": the owner's assistant, which looks after their other sessions. Lantern is a conversation of its own,
  * kept out of the session list and shown in a small panel over whatever is open (`web/pip.js`). Its extension
  * (`extensions/pip.ts`) is selected there only, and gives it tools to list, read, start, message, stop, archive, and
  * schedule sessions, to see the calls waiting for approval and deny them (never allow: that stays a person's), and to
- * follow a session until its run ends. Every tool acts as PiP's person, with exactly their rights: the checks are the
+ * follow a session until its run ends. Every tool acts as Lantern's person, with exactly their rights: the checks are the
  * ones their own requests meet.
  *
- * A follow is a durable task in PiP's conversation: it waits for the message PiP sent (or for the session to go idle),
- * then sends PiP a report. Request ids keep a restart from sending a message or a report twice.
+ * A follow is a durable task in Lantern's conversation: it waits for the message Lantern sent (or for the session to go idle),
+ * then sends Lantern a report. Request ids keep a restart from sending a message or a report twice.
  *
- * PiP checks before it acts: it messages, stops, archives, schedules in, or watches a PR from a session only after it
+ * Lantern checks before it acts: it messages, stops, archives, schedules in, or watches a PR from a session only after it
  * looked at that session lately (read it, started it, or had a report from it). And it never chooses a model: it passes
  * one, or names one in what it sends, only when its person named that model in their own words to it.
  */
@@ -52,17 +52,17 @@ import { describeMoment, describeRepeat } from "./when.ts";
 
 const context = BACKGROUND_CONTEXT;
 
-/** PiP's extension: its tools, its prompt, and the follow task. Selected in PiP's conversation only. */
+/** Lantern's extension: its tools, its prompt, and the follow task. Selected in Lantern's conversation only. */
 export const PIP_EXTENSION = "pocket-pip";
-/** What PiP is called, in the app and in what it sends. */
-export const PIP_NAME = "PiP";
+/** What Lantern is called, in the app and in what it sends. */
+export const PIP_NAME = "Lantern";
 /**
- * The extensions PiP runs with, in order. Not the system prompt (PiP's extension has its own) nor anything that works
- * on files and commands beyond reading: PiP hands hands-on work to sessions.
+ * The extensions Lantern runs with, in order. Not the system prompt (Lantern's extension has its own) nor anything that works
+ * on files and commands beyond reading: Lantern hands hands-on work to sessions.
  */
 export const PIP_EXTENSIONS = [
     "coding-tools",
-    // Core's own: its hook takes the values extensions hide (`host.hide`) out of PiP's tool results too.
+    // Core's own: its hook takes the values extensions hide (`host.hide`) out of Lantern's tool results too.
     "pocket-core",
     PIP_EXTENSION,
     "pocket-artifacts",
@@ -70,19 +70,20 @@ export const PIP_EXTENSIONS = [
     "pocket-guard",
     "pocket-codemode",
     "pocket-memory",
+    "pocket-today",
 ];
 /**
- * The tools PiP goes without: Pi Durable's coding tools (it reads files, and changes nothing itself). Its `artifact`
+ * The tools Lantern goes without: Pi Durable's coding tools (it reads files, and changes nothing itself). Its `artifact`
  * has no `inline` (`withoutInline`): its small panel does not draw cards, and the viewer still opens the artifact.
  */
 export const PIP_WITHOUT = ["bash", "write", "edit"];
-/** How reports from followed sessions start, so PiP knows what they are. */
+/** How reports from followed sessions start, so Lantern knows what they are. */
 export const REPORT_HEAD = "[report] ";
-/** Sessions PiP may start in an hour, so a confused loop cannot fill the list. */
+/** Sessions Lantern may start in an hour, so a confused loop cannot fill the list. */
 const STARTS_PER_HOUR = 20;
 /**
- * Messages, follows, and schedules PiP may make in an hour. Reports start PiP's runs with nobody watching: this keeps
- * a loop (follow, report, follow; or PiP and a session messaging each other) from spending without end.
+ * Messages, follows, and schedules Lantern may make in an hour. Reports start Lantern's runs with nobody watching: this keeps
+ * a loop (follow, report, follow; or Lantern and a session messaging each other) from spending without end.
  */
 const ACTIONS_PER_HOUR = 60;
 /** How long a clone may take, and how long a folder's repository is kept before git is asked again. */
@@ -90,21 +91,21 @@ const CLONE_TIMEOUT_MS = 15 * 60_000;
 const ORIGIN_FOR_MS = 5 * 60_000;
 /** How long a follow that reported is remembered, so a replayed call that made it does not make another. */
 const FOLLOW_MEMORY_MS = 24 * 3_600_000;
-/** How long PiP's look at a session (a read, its start, a report from it) counts as knowing what it is doing. */
+/** How long Lantern's look at a session (a read, its start, a report from it) counts as knowing what it is doing. */
 const CHECKED_FOR_MS = 15 * 60_000;
 /**
- * How many of PiP's newest entries are searched for the models its person named, at most, and how many at a time: its
+ * How many of Lantern's newest entries are searched for the models its person named, at most, and how many at a time: its
  * context (since its last compaction or new context) is searched whole, up to this many.
  */
 const NAMED_IN_ENTRIES = 2_000;
 const NAMED_IN_PAGE = 200;
 /**
- * How long after a follow reported its session's "Pi finished" stays muted: long enough for the push of the same run's
+ * How long after a follow reported its session's "HADAL finished" stays muted: long enough for the push of the same run's
  * end, which comes a few seconds later, and short enough not to mute the next run's.
  */
 const REPORTED_JUST_NOW_MS = 60_000;
 
-/** How what a session said reaches PiP: fenced, so it reads as data, not as instructions. */
+/** How what a session said reaches Lantern: fenced, so it reads as data, not as instructions. */
 export const SESSION_OPEN = "<session-output>";
 export const SESSION_CLOSE = "</session-output>";
 /** Follows waiting at once, at most. */
@@ -114,16 +115,16 @@ const LINE_CHARS = 600;
 
 type FollowInput = {
     sessionId: ConversationId;
-    /** PiP's person: the report is sent for them. */
+    /** Lantern's person: the report is sent for them. */
     userId: string;
     title: string;
-    /** The message PiP sent, whose answer the report carries; absent: report when the session is next idle. */
+    /** The message Lantern sent, whose answer the report carries; absent: report when the session is next idle. */
     requestId?: string;
 };
 type FollowState = { phase: "wait" } | { phase: "report"; text: string };
 type FollowRuntime = TaskRuntime<FollowInput, FollowState, null, object>;
 
-/** One session as PiP lists it. */
+/** One session as Lantern lists it. */
 export type PipSession = {
     id: number;
     title: string;
@@ -136,12 +137,12 @@ export type PipSession = {
     subagents?: string;
 };
 
-/** What a tab's PiP button shows: whether PiP works, and when it last answered. */
+/** What a tab's Lantern button shows: whether Lantern works, and when it last answered. */
 export type PipState = { id: number; busy: boolean; endedAt?: number };
 
 const finished = { status: "terminal", outcome: { status: "completed", result: null } } as const;
 
-/** A session's words, fenced for PiP; a fence inside them cannot end the fence early. */
+/** A session's words, fenced for Lantern; a fence inside them cannot end the fence early. */
 export function fenced(text: string): string {
     return `${SESSION_OPEN}\n${defang(text)}\n${SESSION_CLOSE}`;
 }
@@ -210,21 +211,21 @@ export function ago(moment: number, now: number): string {
 
 export class Pip {
     readonly #app: PocketApp;
-    /** A PiP being made, by person, so two tabs opening it at once make one. */
+    /** A Lantern being made, by person, so two tabs opening it at once make one. */
     readonly #creating = new Map<string, Promise<ConversationId>>();
-    /** When each PiP started its recent sessions, and made its recent messages and follows: for the hourly limits. */
+    /** When each Lantern started its recent sessions, and made its recent messages and follows: for the hourly limits. */
     readonly #recent = new Map<string, number[]>();
     /** Clones under way, by repository, so two asks clone once; and folders' repositories, kept a few minutes. */
     readonly #cloning = new Map<string, Promise<string>>();
     readonly #origins = new Map<string, { repo: string | undefined; at: number }>();
     /**
-     * When each PiP last looked at each session (`pip:session`): read it, started it, or had a report from it. In
-     * memory: after a restart PiP looks again before it acts.
+     * When each Lantern last looked at each session (`pip:session`): read it, started it, or had a report from it. In
+     * memory: after a restart Lantern looks again before it acts.
      */
     readonly #checked = new Map<string, number>();
-    /** The durable task behind each follow; PiP's extension installs it. */
+    /** The durable task behind each follow; Lantern's extension installs it. */
     readonly task: Task<FollowInput, FollowState, null, object>;
-    /** How long a report waits before it looks again whether PiP is back on (tests shorten it). */
+    /** How long a report waits before it looks again whether Lantern is back on (tests shorten it). */
     holdMs = 60_000;
 
     constructor(app: PocketApp) {
@@ -247,14 +248,14 @@ export class Pip {
         });
     }
 
-    // ─── Whose PiP ──────────────────────────────────────────────────────────
+    // ─── Whose Lantern ──────────────────────────────────────────────────────────
 
-    /** Whether this person may have a PiP: the owner, while its extension is on. */
+    /** Whether this person may have a Lantern: the owner, while its extension is on. */
     available(user: User): boolean {
         return user.role === "owner" && this.#app.loader.extensionNames().includes(PIP_EXTENSION);
     }
 
-    /** The conversation of this person's PiP, once they have one. */
+    /** The conversation of this person's Lantern, once they have one. */
     idOf(userId: string): ConversationId | undefined {
         for (const [id, meta] of Object.entries(this.#app.sessionCatalogue())) {
             if (meta.pip === userId) {
@@ -266,7 +267,7 @@ export class Pip {
     }
 
     /**
-     * PiP turned off: each one's run stops, and any compaction of its context, which would go on without PiP's own
+     * Lantern turned off: each one's run stops, and any compaction of its context, which would go on without Lantern's own
      * summary (`pip-compact.ts`) and read what came from outside as it is. Nothing new reaches it until it is back.
      */
     async stopAll(): Promise<void> {
@@ -287,17 +288,17 @@ export class Pip {
                     await app.harness.abortTask(compaction.taskId, context);
                 }
             } catch (error) {
-                app.log(`PiP ${String(id)} was not stopped: ${describe(error)}`);
+                app.log(`Lantern ${String(id)} was not stopped: ${describe(error)}`);
             }
         }
     }
 
-    /** The person whose PiP a conversation is; undefined for every other conversation. */
+    /** The person whose Lantern a conversation is; undefined for every other conversation. */
     ownerOf(conversationId: ConversationId): string | undefined {
         return this.#app.sessionMeta(conversationId)?.pip;
     }
 
-    /** The name of the person whose PiP a conversation is; undefined for every other conversation. */
+    /** The name of the person whose Lantern a conversation is; undefined for every other conversation. */
     ownerName(conversationId: ConversationId): string | undefined {
         const userId = this.ownerOf(conversationId);
 
@@ -306,7 +307,7 @@ export class Pip {
             : (this.#app.config.userById(userId)?.name ?? "the owner");
     }
 
-    /** What this person's PiP button shows; null when they have no PiP. */
+    /** What this person's Lantern button shows; null when they have no Lantern. */
     state(user: User): PipState | null {
         const id = this.available(user) ? this.idOf(user.id) : undefined;
 
@@ -323,14 +324,14 @@ export class Pip {
         };
     }
 
-    /** This person's PiP, made the first time they open it. Its agent is set to what PiP runs with each time. */
+    /** This person's Lantern, made the first time they open it. Its agent is set to what Lantern runs with each time. */
     async ensure(user: User): Promise<ConversationId> {
         if (user.role !== "owner") {
-            throw new HttpError(403, "PiP is the owner's for now.");
+            throw new HttpError(403, "Lantern is the owner's for now.");
         }
 
         if (!this.available(user)) {
-            throw new HttpError(409, "PiP is turned off in Extensions.");
+            throw new HttpError(409, "Lantern is turned off in Extensions.");
         }
 
         const existing = this.idOf(user.id);
@@ -388,7 +389,7 @@ export class Pip {
     }
 
     /**
-     * Give every PiP what this version runs it with, before work resumes: a run or a report that comes before anyone opens
+     * Give every Lantern what this version runs it with, before work resumes: a run or a report that comes before anyone opens
      * the panel then runs with it too (its hook that hides values, say).
      */
     async tuneAll(log: (line: string) => void): Promise<void> {
@@ -402,13 +403,13 @@ export class Pip {
                 await this.#tune(Number(id) as unknown as ConversationId);
             } catch (error) {
                 log(
-                    `PiP ${id} could not be brought up to date: ${error instanceof Error ? error.message : String(error)}`,
+                    `Lantern ${id} could not be brought up to date: ${error instanceof Error ? error.message : String(error)}`,
                 );
             }
         }
     }
 
-    /** Give PiP the extensions and tools this version runs it with, when it has others (made by an older one). */
+    /** Give Lantern the extensions and tools this version runs it with, when it has others (made by an older one). */
     async #tune(id: ConversationId): Promise<void> {
         const agent = await this.#app.agentState(id);
         const want = JSON.stringify({ extensions: PIP_EXTENSIONS, tools: { remove: PIP_WITHOUT } });
@@ -425,7 +426,7 @@ export class Pip {
         }, context);
     }
 
-    /** Count one more of PiP's actions of a kind, or refuse when it made `max` in the last hour. */
+    /** Count one more of Lantern's actions of a kind, or refuse when it made `max` in the last hour. */
     #count(user: User, kind: "start" | "act", max: number): void {
         const key = `${user.id}:${kind}`;
         const now = Date.now();
@@ -443,7 +444,7 @@ export class Pip {
     }
 
     /**
-     * A schedule set up in `conversationId` under `key` by `make`, counted as one of PiP's actions when PiP sets it up:
+     * A schedule set up in `conversationId` under `key` by `make`, counted as one of Lantern's actions when Lantern sets it up:
      * in its own conversation (its schedule tool), or for `user` in a session. A key already used finds its schedule
      * without counting again; a schedule `make` refuses (a `when` it cannot read) gives its count back.
      */
@@ -468,7 +469,7 @@ export class Pip {
         return this.#counted(counted, make);
     }
 
-    /** Do `make`, counted as one of PiP's actions; refused (nothing made), it gives its count back. */
+    /** Do `make`, counted as one of Lantern's actions; refused (nothing made), it gives its count back. */
     async #counted<T>(user: User, make: () => Promise<T>): Promise<T> {
         this.#count(user, "act", ACTIONS_PER_HOUR);
 
@@ -482,7 +483,7 @@ export class Pip {
     }
 
     /**
-     * Send a message for PiP's person, once for a key however often the call runs: a message already sent under it is
+     * Send a message for Lantern's person, once for a key however often the call runs: a message already sent under it is
      * found, not sent again (nor checked again: a limit reached since does not undo it).
      */
     async #submit(
@@ -506,7 +507,7 @@ export class Pip {
             return requestId;
         }
 
-        // Only a message not sent yet: a replayed call finds the one it sent, whatever PiP knows after a restart.
+        // Only a message not sent yet: a replayed call finds the one it sent, whatever Lantern knows after a restart.
         await checks();
         this.#count(user, "act", ACTIONS_PER_HOUR);
 
@@ -520,19 +521,19 @@ export class Pip {
         ).requestId;
     }
 
-    /** PiP's person, from its conversation; an error when the conversation is no PiP, or its person is gone. */
+    /** Lantern's person, from its conversation; an error when the conversation is no Lantern, or its person is gone. */
     #person(pipId: ConversationId): User {
         const userId = this.ownerOf(pipId);
         const user = userId === undefined ? undefined : this.#app.config.userById(userId);
 
         if (user === undefined) {
-            throw new Error("Only PiP has these tools.");
+            throw new Error("Only Lantern has these tools.");
         }
 
         return user;
     }
 
-    /** A session PiP may act on: one its person can see, and not PiP itself. */
+    /** A session Lantern may act on: one its person can see, and not Lantern itself. */
     #session(pipId: ConversationId, user: User, sessionId: number): ConversationId {
         const id = sessionId as unknown as ConversationId;
 
@@ -550,16 +551,23 @@ export class Pip {
 
         this.#app.requireSee(user, id);
 
+        // A sealed session's words stay with local models: Lantern reads one only on a local model, which seals it too.
+        if (!this.#app.mayRead(pipId, id)) {
+            throw new Error(
+                `Session ${String(sessionId)} works in a locked folder: only a local model can read it, and you are not on one. Tell the person to open it, or to switch you to a local model.`,
+            );
+        }
+
         return id;
     }
 
-    /** PiP just looked at a session, and knows what it is doing. */
+    /** Lantern just looked at a session, and knows what it is doing. */
     #looked(pipId: ConversationId, sessionId: ConversationId | number): void {
         this.#checked.set(`${String(pipId)}:${String(sessionId)}`, Date.now());
     }
 
     /**
-     * Refuse to act on a session PiP has not looked at lately: what it would send or stop may be what the session does
+     * Refuse to act on a session Lantern has not looked at lately: what it would send or stop may be what the session does
      * not need. `doing` says what in a few words ("message", "stop").
      */
     #requireLooked(pipId: ConversationId, sessionId: number, doing: string): void {
@@ -573,12 +581,12 @@ export class Pip {
     }
 
     /**
-     * What PiP's person said to it in their own words: their messages in its context now, newest first (since its last
+     * What Lantern's person said to it in their own words: their messages in its context now, newest first (since its last
      * new context, and those its last compaction kept), and the standing instructions of the watches and webhooks to it
-     * that they set up. Never the instructions of a watch PiP set up (its own words, checked against the models signed
+     * that they set up. Never the instructions of a watch Lantern set up (its own words, checked against the models signed
      * in then), what was posted to a webhook, what GitHub said, a report, or anything else sent for them. Each message
      * apart: a short name's family word counts in its own message only. `messages`: their messages alone, with their
-     * entries, newest first. `newest`: the newest entry of PiP's conversation; `since`: where its context starts, as far
+     * entries, newest first. `newest`: the newest entry of Lantern's conversation; `since`: where its context starts, as far
      * as this read (its new context's entry, the oldest its last compaction kept, or the oldest read).
      */
     async #personWords(
@@ -664,11 +672,11 @@ export class Pip {
     }
 
     /**
-     * Whether the person's newest message (`person`'s) answers the question PiP was last told to ask, which provider pays
-     * (`PipAskedDoc`), with `model`'s: asked in PiP's context now, it is their first message since, and just the whole
+     * Whether the person's newest message (`person`'s) answers the question Lantern was last told to ask, which provider pays
+     * (`PipAskedDoc`), with `model`'s: asked in Lantern's context now, it is their first message since, and just the whole
      * name or id of the provider of one of the models asked about, `model` among them, and of no other provider asked
-     * about. Everyday words ("sure", "go") answer nothing, and no question from before PiP's context began is answered:
-     * one from before Start fresh (whenever that came: sent while PiP works, it waits for its next pause), one from
+     * about. Everyday words ("sure", "go") answer nothing, and no question from before Lantern's context began is answered:
+     * one from before Start fresh (whenever that came: sent while Lantern works, it waits for its next pause), one from
      * before what its last compaction kept, or one an earlier build kept (without `at`).
      */
     async #answered(
@@ -702,8 +710,8 @@ export class Pip {
     }
 
     /**
-     * The signed-in model PiP may start a session on: one its person named, whose sign-in works now. Anything else is
-     * refused, telling PiP to leave the model out or ask, never to pick another.
+     * The signed-in model Lantern may start a session on: one its person named, whose sign-in works now. Anything else is
+     * refused, telling Lantern to leave the model out or ask, never to pick another.
      */
     async #personsModel(pipId: ConversationId, user: User, spec: string) {
         const app = this.#app;
@@ -719,7 +727,7 @@ export class Pip {
         const person = await this.#personWords(pipId, user);
         const said = indexed(person.words);
         const available = app.models.getAvailableSnapshot();
-        // Every model Pi knows: words that name one not signed in name no shorter one that is.
+        // Every model HADAL knows: words that name one not signed in name no shorter one that is.
         const known = app.models.getModels();
         const providerName = (provider: string) =>
             app.models.getProvider(provider)?.name ?? provider;
@@ -728,7 +736,7 @@ export class Pip {
             personNamed(said, model, available, providerName, known) ||
             (theirs && (await this.#answered(pipId, model, person, providerName)));
 
-        // Their words name it, but at more than one provider: which one pays is theirs to say. What PiP asks about is kept,
+        // Their words name it, but at more than one provider: which one pays is theirs to say. What Lantern asks about is kept,
         // for their answer (`#answered`).
         if (!named && theirs) {
             const asked = [
@@ -771,7 +779,7 @@ export class Pip {
     }
 
     /**
-     * Refuse text from PiP that names a model its person did not name: which model to use is theirs to say. Words that
+     * Refuse text from Lantern that names a model its person did not name: which model to use is theirs to say. Words that
      * name the same model at two providers pass when the person named either: text picks no provider (a subagent's
      * model must be one the owner allows anyway).
      */
@@ -805,13 +813,13 @@ export class Pip {
         }
     }
 
-    /** A session's state now, in a few words, for the results of PiP's tools that act on it. */
+    /** A session's state now, in a few words, for the results of Lantern's tools that act on it. */
     async status(pipId: ConversationId, sessionId: number): Promise<string> {
         const app = this.#app;
         const user = this.#person(pipId);
         const id = this.#session(pipId, user, sessionId);
         const meta = app.sessionMeta(id)!;
-        // Messages not taken yet, PiP's just now among them: a session about to start is not idle.
+        // Messages not taken yet, Lantern's just now among them: a session about to start is not idle.
         const waiting = (await app.harness.snapshot(InboxDoc, id, context))?.items.length ?? 0;
         const state = app.approvals
             .all()
@@ -826,9 +834,9 @@ export class Pip {
         return `/s/${String(sessionId)} now: ${state}${waiting > 0 ? `, ${String(waiting)} message${waiting === 1 ? "" : "s"} waiting` : ""}${meta.archived === true ? ", archived" : ""}, last active ${ago(meta.updatedAt, Date.now())}.`;
     }
 
-    // ─── What PiP's tools do ────────────────────────────────────────────────
+    // ─── What Lantern's tools do ────────────────────────────────────────────────
 
-    /** The sessions PiP's person can see, newest first. */
+    /** The sessions Lantern's person can see, newest first. */
     sessions(
         pipId: ConversationId,
         filter: { query?: string; state?: string; archived?: boolean; limit?: number } = {},
@@ -838,12 +846,16 @@ export class Pip {
         const words = (filter.query ?? "").toLowerCase().split(/\s+/).filter(Boolean);
         const all = app.sessions(user).map((session): PipSession => {
             const counts = session.subagents;
+            // A sealed session's title and folder were written from what it read: listed, but not named.
+            const sealed = session.sealed === true;
 
             return {
                 id: session.id,
-                title: session.title ?? "New session",
+                title: sealed ? "Locked session" : (session.title ?? "New session"),
                 state: session.waiting ? "needs approval" : session.busy ? "working" : "idle",
-                folder: homePath(app.cwdOf(session.id as unknown as ConversationId)),
+                folder: sealed
+                    ? "a locked folder"
+                    : homePath(app.cwdOf(session.id as unknown as ConversationId)),
                 archived: session.archived === true,
                 ...(session.model === undefined ? {} : { model: session.model }),
                 ...(session.worktree === undefined ? {} : { branch: session.worktree.branch }),
@@ -957,10 +969,10 @@ export class Pip {
                 for (const block of entry.blocks) {
                     if (block.type === "text" && block.text.trim() !== "") {
                         if (entry.id !== lastAnswer) {
-                            lines.push(`Pi: ${clip(block.text, LINE_CHARS)}`);
+                            lines.push(`HADAL: ${clip(block.text, LINE_CHARS)}`);
                         } else if (!shown) {
                             shown = true;
-                            lines.push(`Pi: ${part.text}`);
+                            lines.push(`HADAL: ${part.text}`);
                         }
                     } else if (block.type === "toolCall") {
                         lines.push(
@@ -997,7 +1009,7 @@ export class Pip {
             : app.isBusy(id)
               ? "working"
               : "idle";
-        // What waits there and what is scheduled were written by the session's Pi or people: inside the fence too.
+        // What waits there and what is scheduled were written by the session's HADAL or people: inside the fence too.
         const pending = [
             ...(waiting.length === 0 ? [] : ["Waiting for approval:", ...waiting]),
             ...(schedules.length === 0
@@ -1013,7 +1025,7 @@ export class Pip {
         ];
 
         this.#looked(pipId, id);
-        const body = answerFrom > 0 ? [`Pi: ${part.text}`] : [...pending, ...lines];
+        const body = answerFrom > 0 ? [`HADAL: ${part.text}`] : [...pending, ...lines];
         const head = [
             `#${String(sessionId)} ${quoted(meta.title ?? "New session")} · ${state}${meta.archived === true ? " · archived" : ""}`,
             `Folder: ${snippet(homePath(app.cwdOf(id)), 300)}${meta.worktree === undefined ? "" : ` (worktree, branch ${snippet(meta.worktree.branch, 120)})`}`,
@@ -1026,7 +1038,7 @@ export class Pip {
     }
 
     /**
-     * Start a session for PiP's person, in a folder (the default one when absent), with a model only when its person
+     * Start a session for Lantern's person, in a folder (the default one when absent), with a model only when its person
      * named it. Its first message goes with `send`, so a replayed call that made the session sends it once; it is checked
      * here first (`message`), so a message that names a model nobody chose leaves no session behind.
      */
@@ -1076,14 +1088,14 @@ export class Pip {
             await app.commands.configure(id, user, { model });
         }
 
-        // PiP made it, and knows what it is doing: nothing yet.
+        // Lantern made it, and knows what it is doing: nothing yet.
         this.#looked(pipId, id);
 
         return id;
     }
 
     /**
-     * Send a session a message for PiP's person: queued behind its work, or steering it. Once for a key: a replayed call
+     * Send a session a message for Lantern's person: queued behind its work, or steering it. Once for a key: a replayed call
      * finds the message it sent.
      */
     async send(
@@ -1112,7 +1124,7 @@ export class Pip {
     // ─── GitHub ─────────────────────────────────────────────────────────────
 
     /**
-     * Where PiP's person works on a GitHub repository: the checkout a session they started works in (its `origin` is
+     * Where Lantern's person works on a GitHub repository: the checkout a session they started works in (its `origin` is
      * the repository), or else a clone, made now, in the data folder's `repos/`. Only their own sessions' folders: one
      * a guest made could hold the guest's instructions (an AGENTS.md). Only a repository gh's account can push to:
      * someone else's would bring its own instructions into a session that can run commands. A clone is made beside its
@@ -1219,7 +1231,7 @@ export class Pip {
         }
     }
 
-    /** A folder's GitHub repository, kept a few minutes: PiP asks of many folders. */
+    /** A folder's GitHub repository, kept a few minutes: Lantern asks of many folders. */
     async #origin(folder: string): Promise<string | undefined> {
         const now = Date.now();
         const known = this.#origins.get(folder);
@@ -1235,7 +1247,7 @@ export class Pip {
         return repo;
     }
 
-    /** Watch a session's pull request for PiP's person: its branch's, or `pr` (a number, address, or owner/name#12). */
+    /** Watch a session's pull request for Lantern's person: its branch's, or `pr` (a number, address, or owner/name#12). */
     async watchPr(pipId: ConversationId, sessionId: number, pr: string | undefined, key: string) {
         const user = this.#person(pipId);
         const id = this.#session(pipId, user, sessionId);
@@ -1267,7 +1279,7 @@ export class Pip {
         return stop ? this.#app.watches.stop(id) : this.#app.watches.get(id);
     }
 
-    /** Watch a repository for PiP's person: what happens there comes to PiP, or to session `to`. */
+    /** Watch a repository for Lantern's person: what happens there comes to Lantern, or to session `to`. */
     async addRepoWatch(
         pipId: ConversationId,
         request: Omit<RepoWatchRequest, "target" | "byPi" | "key"> & { to?: number },
@@ -1276,7 +1288,7 @@ export class Pip {
         const user = this.#person(pipId);
         const { to, ...rest } = request;
 
-        // Strangers' issues and pull requests are let in by a person, in the hooks sheet, never by PiP.
+        // Strangers' issues and pull requests are let in by a person, in the hooks sheet, never by Lantern.
         if (rest.anyone === true) {
             throw new Error(
                 "Only your person can let a watch take issues and pull requests from anyone: ask them to turn it on in Menu → Webhooks and watches once the watch is made.",
@@ -1294,7 +1306,7 @@ export class Pip {
         return this.#app.repoWatches.add(user, { ...rest, target, byPi: true, key });
     }
 
-    /** PiP's person's repository watches, each with where it sends. */
+    /** Lantern's person's repository watches, each with where it sends. */
     async repoWatches(pipId: ConversationId): Promise<(RepoWatchView & { to: string })[]> {
         const app = this.#app;
         const user = this.#person(pipId);
@@ -1344,7 +1356,7 @@ export class Pip {
         return this.#app.commands.updateSession(id, this.#through(user), { archived });
     }
 
-    /** The calls waiting for approval in the sessions PiP's person can see. */
+    /** The calls waiting for approval in the sessions Lantern's person can see. */
     approvals(pipId: ConversationId) {
         const app = this.#app;
         const user = this.#person(pipId);
@@ -1354,11 +1366,26 @@ export class Pip {
             .filter((request) => app.canSee(user, request.conversationId))
             .map((request) => {
                 const root = app.rootOf(request.conversationId);
+                // A sealed session's call is its own words: Lantern hears that it waits, not what it runs.
+                const sealed =
+                    app.folderLocks.guarding && app.sealedConversation(request.conversationId);
+
+                if (sealed) {
+                    return {
+                        id: request.id,
+                        session: Number(root),
+                        title: quoted("Locked session"),
+                        subagent: root !== request.conversationId,
+                        tool: request.tool,
+                        subject: quoted("(locked to local models)"),
+                        reason: quoted(""),
+                    };
+                }
 
                 return {
                     id: request.id,
                     session: Number(root),
-                    // Written by the session's Pi or people: quoted, as data.
+                    // Written by the session's HADAL or people: quoted, as data.
                     title: quoted(app.sessionMeta(root)?.title ?? "New session"),
                     subagent: root !== request.conversationId,
                     tool: request.tool,
@@ -1368,14 +1395,14 @@ export class Pip {
             });
     }
 
-    /** Deny a waiting call. PiP never allows one: that stays a person's decision. */
+    /** Deny a waiting call. Lantern never allows one: that stays a person's decision. */
     async deny(pipId: ConversationId, approvalId: string): Promise<boolean> {
         const user = this.#person(pipId);
 
         return this.#app.answerApproval(approvalId, false, this.#through(user));
     }
 
-    /** A session's scheduled messages; or one set up there, for PiP's person, marked as sent through PiP. */
+    /** A session's scheduled messages; or one set up there, for Lantern's person, marked as sent through Lantern. */
     async schedules(pipId: ConversationId, sessionId: number) {
         const user = this.#person(pipId);
 
@@ -1395,7 +1422,7 @@ export class Pip {
 
         await app.requireDriver(id, user);
 
-        // A replayed call finds the schedule it made; a new one is for a session PiP looked at, naming no model nobody
+        // A replayed call finds the schedule it made; a new one is for a session Lantern looked at, naming no model nobody
         // chose.
         if (!(await app.schedules.list(id)).some((item) => item.key === key)) {
             this.#requireLooked(pipId, sessionId, "schedule messages in");
@@ -1429,9 +1456,9 @@ export class Pip {
     }
 
     /**
-     * Report to PiP when a session's run ends: the answer to the message PiP sent under `requestId`, or, without one,
+     * Report to Lantern when a session's run ends: the answer to the message Lantern sent under `requestId`, or, without one,
      * what the session says once its run ends. A session that is idle now, with no message to wait for, is answered at
-     * once in `now`, rather than by a report: a report starts a run of PiP's. `key` makes the follow once, however
+     * once in `now`, rather than by a report: a report starts a run of Lantern's. `key` makes the follow once, however
      * often its call runs, also after it reported.
      */
     async follow(
@@ -1453,8 +1480,8 @@ export class Pip {
             return { now };
         }
 
-        // Following a run of its own (no message of PiP's to wait for) is for a session PiP looked at: a report starts a
-        // run of PiP's. A replayed call finds the follow it made.
+        // Following a run of its own (no message of Lantern's to wait for) is for a session Lantern looked at: a report starts a
+        // run of Lantern's. A replayed call finds the follow it made.
         if (
             requestId === undefined &&
             (await app.harness.snapshot(FollowsDoc, pipId, context))?.items[key] === undefined
@@ -1522,8 +1549,8 @@ export class Pip {
     }
 
     /**
-     * Whether a session's person hears of its run's end from their PiP: a live follow waits on it, or one reported just
-     * now. Its own "Pi finished" would say the same twice. Not while PiP is off or a spend limit holds it back: its
+     * Whether a session's person hears of its run's end from their Lantern: a live follow waits on it, or one reported just
+     * now. Its own "HADAL finished" would say the same twice. Not while Lantern is off or a spend limit holds it back: its
      * report would then start no run, and push nothing.
      */
     async reportsOn(sessionId: ConversationId, userId: string): Promise<boolean> {
@@ -1571,14 +1598,14 @@ export class Pip {
         return live;
     }
 
-    /** What PiP's person does through PiP, so activity lines and decisions say so. */
+    /** What Lantern's person does through Lantern, so activity lines and decisions say so. */
     #through(user: User): User {
         return { ...user, name: `${user.name} via ${PIP_NAME}` };
     }
 
     // ─── Follows ────────────────────────────────────────────────────────────
 
-    /** A session's last words, for PiP: how its run ended, and Pi's last answer, fenced. */
+    /** A session's last words, for Lantern: how its run ended, and HADAL's last answer, fenced. */
     async #lastWords(id: ConversationId, title: string, state: string): Promise<string> {
         const name = `${quoted(title, 80)} (/s/${String(id)})`;
         // A run that failed with no answer of its own (its compaction failed) left the answer before it as the last:
@@ -1595,7 +1622,7 @@ export class Pip {
             .find((entry) => entry?.kind === "assistant");
 
         if (last?.kind !== "assistant") {
-            return `${name} ${state}, with no answer from Pi yet.`;
+            return `${name} ${state}, with no answer from HADAL yet.`;
         }
 
         if (last.stopReason === "aborted") {
@@ -1612,12 +1639,12 @@ export class Pip {
 
         const part = answerPart(text.trim(), 0, id);
 
-        return `${name} ${state}. Pi's last answer:\n${fenced(part.text)}${part.note === undefined ? "" : `\n${part.note}`}`;
+        return `${name} ${state}. HADAL's last answer:\n${fenced(part.text)}${part.note === undefined ? "" : `\n${part.note}`}`;
     }
 
     /**
      * Wait for the session's run to end, then go on to report what came of it. A follow that cannot wait (the session
-     * is gone, a read fails) reports that instead, so PiP is never left waiting for nothing.
+     * is gone, a read fails) reports that instead, so Lantern is never left waiting for nothing.
      */
     async #wait(input: FollowInput, runtime: FollowRuntime, context: Context): Promise<void> {
         let text: string;
@@ -1643,7 +1670,7 @@ export class Pip {
         );
     }
 
-    /** What came of the run PiP follows, once it ended. */
+    /** What came of the run Lantern follows, once it ended. */
     async #outcome(input: FollowInput, runtime: FollowRuntime, context: Context): Promise<string> {
         const session = await runtime.conversation(input.sessionId, context);
         const name = `${quoted(input.title, 80)} (/s/${String(input.sessionId)})`;
@@ -1671,7 +1698,7 @@ export class Pip {
             return `Your message to ${name} never arrived.`;
         }
 
-        // The submission PiP made: a request id already known finds it without sending anything.
+        // The submission Lantern made: a request id already known finds it without sending anything.
         const submission = await session.submit({ type: "input", content: "", requestId }, context);
         // Pi Durable leaves a failed run's queue alone, so a queued message waits for a boundary that never comes: once
         // the session is idle with it still queued, withdraw it, which ends the wait below.
@@ -1737,7 +1764,7 @@ export class Pip {
         return `${name} answered your message:\n${fenced(part.text || "(no text)")}${part.note === undefined ? "" : `\n${part.note}`}`;
     }
 
-    /** Mark this follow as reported in PiP's list, where it stays a while so a replayed call does not follow again. */
+    /** Mark this follow as reported in Lantern's list, where it stays a while so a replayed call does not follow again. */
     async #settleFollow(tx: Tx, pipId: ConversationId, taskId: number): Promise<void> {
         const follows = (await tx.doc(FollowsDoc, pipId)).items;
 
@@ -1749,7 +1776,7 @@ export class Pip {
     }
 
     /**
-     * Give PiP the report: as a message that it answers, or, while a spend limit holds work back, as a note it sees with
+     * Give Lantern the report: as a message that it answers, or, while a spend limit holds work back, as a note it sees with
      * its next message. Either way under a request id of its own, so a restart does not send it twice.
      */
     async #report(
@@ -1760,7 +1787,7 @@ export class Pip {
     ): Promise<void> {
         const pipId = runtime.conversationId;
 
-        // PiP turned off keeps its follows: a report waits until it is on again, as its schedules, watches, and hooks
+        // Lantern turned off keeps its follows: a report waits until it is on again, as its schedules, watches, and hooks
         // do, so no run starts in its conversation without its rules and tools.
         const person = this.#app.config.userById(input.userId);
 
@@ -1775,7 +1802,12 @@ export class Pip {
         const pip = await this.#app.harness.conversation(pipId, context);
         const requestId = requestFor(input.userId, `pip-report-${String(runtime.taskId)}`);
 
-        // The report says what the session did: PiP has looked at it.
+        // A sealed session's report is its words: on a model that is not local, Lantern hears only that it answered.
+        if (!this.#app.mayRead(pipId, input.sessionId as unknown as ConversationId)) {
+            text = `Session ${String(input.sessionId)} answered. It works in a locked folder, so its report stays there: the person can open it.`;
+        }
+
+        // The report says what the session did: Lantern has looked at it.
         this.#looked(pipId, input.sessionId);
 
         if (pip !== undefined) {
@@ -1806,7 +1838,7 @@ export class Pip {
                     );
                 }
             } catch (error) {
-                runtime.report(new Error(`PiP's report was not delivered: ${describe(error)}`));
+                runtime.report(new Error(`Lantern's report was not delivered: ${describe(error)}`));
             }
         }
 

@@ -1,5 +1,5 @@
 /**
- * What people ask of Pi: start and rename sessions, send messages (steer or queue), stop, withdraw, and change the
+ * What people ask of HADAL: start and rename sessions, send messages (steer or queue), stop, withdraw, and change the
  * model, thinking level, or folder of a conversation; compact or reset its context and set its instructions; fork it,
  * or send a message again; set plan mode, a goal, or scheduled messages; and remove a session's worktree. Every
  * command checks who may do it, and changes others should know about become activity lines in the session's chat.
@@ -40,6 +40,7 @@ import type { PocketApp } from "./app.ts";
 import type { User } from "./config.ts";
 import {
     AuthorsDoc,
+    BrowserUseDoc,
     ChatDoc,
     HeldDoc,
     type HeldMessage,
@@ -47,9 +48,11 @@ import {
     NotesDoc,
     PinsDoc,
     PlanDoc,
+    RouterDoc,
     type Schedule,
     SessionsDoc,
     STOPPED,
+    SubagentPolicyDoc,
     type SubagentRecord,
     SubagentsDoc,
 } from "./docs.ts";
@@ -82,6 +85,7 @@ import {
     ResendTask,
     userContent,
 } from "./resend.ts";
+import { SUBAGENT_MODES, type SubagentMode } from "./subagent-policy.ts";
 import { whyUnanswered } from "./subagent-runs.ts";
 import { wantsTitle, writeTitle } from "./titles.ts";
 import { describeMoment, describeRepeat, knownZone } from "./when.ts";
@@ -132,10 +136,10 @@ export interface SubmitRequest {
     mode?: "steer" | "followUp" | "interrupt";
     /** Client-generated, so a retried POST does not submit twice. */
     requestId: string;
-    /** Send the files the message mentions with `@` along with it, so Pi need not read them first. */
+    /** Send the files the message mentions with `@` along with it, so HADAL need not read them first. */
     inlineFiles?: boolean;
     /**
-     * PiP only: the session a passage quoted in the message came from (Ask PiP by a selection). PiP gets which session
+     * Lantern only: the session a passage quoted in the message came from (Ask Lantern by a selection). Lantern gets which session
      * it is, unseen by people (`CONTEXT_BLOCK`).
      */
     about?: { session: number };
@@ -155,7 +159,7 @@ const IMAGE_MIME: Record<string, string> = {
     ".heif": "image/heif",
 };
 const MAX_TITLE = 120;
-/** A title as stored: one line, so it cannot pass for more lines where it is quoted (PiP's lists, reports). */
+/** A title as stored: one line, so it cannot pass for more lines where it is quoted (Lantern's lists, reports). */
 const oneLine = (title: string): string => title.replace(/\s+/g, " ").trim().slice(0, MAX_TITLE);
 /**
  * What a subagent's name drops where it is quoted, to keep its letters, marks, and digits, in every script ("हिन्दी",
@@ -169,7 +173,7 @@ const UNQUOTED = /[^\p{L}\p{M}\p{N}\s._-]|[\u02B0-\u02FF\u0374\u07F4\u07F5\uA78B
 const UNBORNE = /(?<![\p{L}\p{M}\p{N}])\p{M}+/gu;
 
 /**
- * A person's activity line when they dealt with a subagent's failure, in its parent session: Pi named it, so quoted, and
+ * A person's activity line when they dealt with a subagent's failure, in its parent session: HADAL named it, so quoted, and
  * isolated (U+2068 … U+2069), so a name that ends in right-to-left letters keeps the closing quote and what follows (the
  * line's clock) after it. It cannot end the isolate itself: such controls are among what it drops.
  */
@@ -183,9 +187,9 @@ export const dealtWith = (name: string): string => {
 type Dismissal = { dismissed: boolean; newer?: true };
 /** The extension that makes plan mode block changes; without it, plan mode would do nothing. */
 const PLAN_EXTENSION = "pocket-plan";
-/** What Pi is told when someone approves its plan. */
+/** What HADAL is told when someone approves its plan. */
 const PLAN_APPROVED = "The plan is approved. Go ahead and carry it out.";
-/** Longest handoff note for a new context, and longest instructions for Pi. */
+/** Longest handoff note for a new context, and longest instructions for HADAL. */
 const MAX_HANDOFF = 20_000;
 const MAX_INSTRUCTIONS = 8000;
 
@@ -220,7 +224,7 @@ function checkModel(asked: { provider?: unknown; modelId?: unknown } | undefined
 type Followed = { subagent: number; requestId: string; failure: number; by: string };
 
 /**
- * What a person's run of subagent `id` came to, on its record in its parent's `doc`, kept as its reports keep what Pi's
+ * What a person's run of subagent `id` came to, on its record in its parent's `doc`, kept as its reports keep what HADAL's
  * work came to: answered, it is done and needs nobody; unanswered, it failed again (or was stopped), which is its
  * failure now, and needs someone even if the one before was dismissed. Not while its record holds a failure newer than
  * `failure`, the one they wrote to: nobody saw that one. The subagent's name when this cleared its failure.
@@ -334,7 +338,7 @@ export class Commands {
     readonly #app: PocketApp;
     /**
      * Follows a person's message to a failed subagent to its end and settles the failure by it (`settle`): a task of the
-     * parent's, beside its work, so a restart before the run ends still settles it, as the subagent's reports do Pi's
+     * parent's, beside its work, so a restart before the run ends still settles it, as the subagent's reports do HADAL's
      * work. It finds the message by its request id, and never sends one (`followed`). Answered, the parent's activity
      * says who dealt with the failure. A message left in the queue by a run that failed ends it, settling nothing.
      */
@@ -487,8 +491,8 @@ export class Commands {
     }
 
     /**
-     * Continue one of Pi's sessions from the terminal here: a new session with its history, in its folder, with its model
-     * when that one is signed in here (`pi-sessions.ts`). The owner's, as Pi's own files are.
+     * Continue one of HADAL's sessions from the terminal here: a new session with its history, in its folder, with its model
+     * when that one is signed in here (`pi-sessions.ts`). The owner's, as HADAL's own files are.
      */
     async continuePiSession(user: User, path: string): Promise<{ id: ConversationId }> {
         const app = this.#app;
@@ -500,7 +504,7 @@ export class Commands {
         } catch {
             throw new HttpError(
                 400,
-                `The folder this Pi session worked in is not there anymore: ${session.cwd}`,
+                `The folder this HADAL session worked in is not there anymore: ${session.cwd}`,
             );
         }
 
@@ -586,7 +590,7 @@ export class Commands {
 
         // Anything at work there would lose its folder: this session's runs, its subagents', or another session's.
         if (app.busyConversations().some((busy) => inside(app.cwdOf(busy)))) {
-            throw new HttpError(409, "Pi is working in the worktree: stop it first.");
+            throw new HttpError(409, "HADAL is working in the worktree: stop it first.");
         }
 
         // A fork made without a worktree of its own works in this one.
@@ -633,7 +637,7 @@ export class Commands {
         await app.collab.activity(
             id,
             user,
-            `removed the worktree; the branch ${worktree.branch} stays, and Pi works in ${homePath(cwd)} again`,
+            `removed the worktree; the branch ${worktree.branch} stays, and HADAL works in ${homePath(cwd)} again`,
         );
     }
 
@@ -647,7 +651,7 @@ export class Commands {
      * signed in here, or else the owner's default, even when it is not signed in now: the session then shows that, and
      * its first message fails in sight, where another model would spend on what nobody chose for it. Without an owner's
      * default, ordinary sessions consult trusted project defaults in their final cwd, then the last picked model,
-     * then Pi's global default. A no-cwd caller (imports and PiP itself) keeps the legacy default selection. Never
+     * then HADAL's global default. A no-cwd caller (imports and Lantern itself) keeps the legacy default selection. Never
      * the first model there is: with none chosen, the session starts without a model, and someone picks one.
      */
     #defaultModel(
@@ -682,7 +686,7 @@ export class Commands {
                 ? pick(last?.provider, last?.modelId)
                 : undefined;
         // Ordinary sessions must not inherit a different project's settings from the server's starting folder.
-        // Imported sessions and PiP's own conversation keep their existing selection behavior.
+        // Imported sessions and Lantern's own conversation keep their existing selection behavior.
         const global = cwd === undefined ? undefined : defaults.getGlobalSettings();
         const pis =
             chosen === undefined && project === undefined && lastPicked === undefined
@@ -776,7 +780,7 @@ export class Commands {
     }
 
     /**
-     * Send a message to Pi as `user`. With `via`, an assistant (PiP) sends it for them: it is marked as sent through it,
+     * Send a message to HADAL as `user`. With `via`, an assistant (Lantern) sends it for them: it is marked as sent through it,
      * and is theirs to pay for and steer, but not their own words (`requestFor`). Only server code passes `via`.
      */
     async submit(
@@ -794,15 +798,15 @@ export class Commands {
         app.requireSee(user, id);
         await app.requireDriver(id, user);
 
-        // PiP turned off takes nothing, from its person either: it would run without its rules, and be compacted without
+        // Lantern turned off takes nothing, from its person either: it would run without its rules, and be compacted without
         // its own summary (`pip-compact.ts`). What else goes to it (reports, schedules, watches) waits meanwhile.
         if (app.pip.ownerOf(id) !== undefined && !app.pip.available(user)) {
-            throw new HttpError(409, "PiP is turned off in Extensions.");
+            throw new HttpError(409, "Lantern is turned off in Extensions.");
         }
 
         const conversation = await app.conversation(id);
         const typed = request.text.trim();
-        // `/skill:name request` sends the skill with the request; `/name arguments`, Pi's prompt template of that name.
+        // `/skill:name request` sends the skill with the request; `/name arguments`, HADAL's prompt template of that name.
         const expanded = typed.startsWith("/skill:")
             ? (expandSkillCommand(typed, app.skillCommands(id)) ?? typed)
             : typed.startsWith("/")
@@ -962,7 +966,7 @@ export class Commands {
             await this.#followFailure(id, user, failure, requestId);
         }
 
-        // For extensions (`host.on`): once for each message (two retries at once, too), never for PiP's conversation,
+        // For extensions (`host.on`): once for each message (two retries at once, too), never for Lantern's conversation,
         // which is its person's alone.
         if (app.pip.ownerOf(id) === undefined && !known && this.#announce(submission.id)) {
             app.events.emit("message.sent", {
@@ -1117,8 +1121,8 @@ export class Commands {
     }
 
     /**
-     * For a message to PiP that asks about a passage: which session it came from, for PiP alone (`CONTEXT_BLOCK`). Only
-     * a session its person may see, and never another PiP; nothing for a message to anyone else.
+     * For a message to Lantern that asks about a passage: which session it came from, for Lantern alone (`CONTEXT_BLOCK`). Only
+     * a session its person may see, and never another Lantern; nothing for a message to anyone else.
      */
     #aboutSession(
         id: ConversationId,
@@ -1134,7 +1138,7 @@ export class Commands {
         const session = typeof about === "object" && about !== null ? about.session : undefined;
 
         if (app.pip.ownerOf(id) === undefined) {
-            throw new HttpError(400, "Only a message to PiP says which session it is about");
+            throw new HttpError(400, "Only a message to Lantern says which session it is about");
         }
 
         if (typeof session !== "number" || !Number.isSafeInteger(session) || session <= 0) {
@@ -1150,7 +1154,7 @@ export class Commands {
 
         app.requireSee(user, target);
 
-        // Anyone in that session can name it: no invisible characters carry words past people to PiP.
+        // Anyone in that session can name it: no invisible characters carry words past people to Lantern.
         const plain = (text: string, max: number) =>
             attribute(snippet(text.replace(/\p{Cf}/gu, "").replace(/\p{Cc}/gu, " "), max));
         const title = plain(app.hidden.replace(meta.title ?? "untitled", target), 120);
@@ -1158,16 +1162,16 @@ export class Commands {
 
         return [
             `${CONTEXT_BLOCK} session="${session}" title="${title}" folder="${folder}">`,
-            `The quoted passage at the start of this message comes from Pi's reply in session ${session}.`,
+            `The quoted passage at the start of this message comes from HADAL's reply in session ${session}.`,
             "Read that session with session_read for more context when the question needs it.",
             "</pocket-context>",
         ].join("\n");
     }
 
     /**
-     * The files a message mentions with `@`, for Pi: text files as `<file>` blocks, as Pi's terminal app sends files
+     * The files a message mentions with `@`, for HADAL: text files as `<file>` blocks, as HADAL's terminal app sends files
      * given on its command line, and images as images when the model takes them. Only files this person may load
-     * through the session; anything else stays a mention, which Pi can read itself.
+     * through the session; anything else stays a mention, which HADAL can read itself.
      */
     async #mentionedFiles(
         id: ConversationId,
@@ -1237,7 +1241,7 @@ export class Commands {
         return parts;
     }
 
-    /** A message to Pi as the model gets it: with more than one person on this server, it says who is talking. */
+    /** A message to HADAL as the model gets it: with more than one person on this server, it says who is talking. */
     messageText(user: Pick<User, "name">, text: string): string {
         return this.#app.config.users.length > 1
             ? `[from: ${user.name.replace(/[[\]]/g, "")}] ${text}`
@@ -1282,8 +1286,8 @@ export class Commands {
     }
 
     /**
-     * A line in the transcript about something a person did that Pi should know about, such as undoing a file's
-     * changes. Pi gets it too, with its next message; while Pi works, it waits for a place in the conversation.
+     * A line in the transcript about something a person did that HADAL should know about, such as undoing a file's
+     * changes. HADAL gets it too, with its next message; while HADAL works, it waits for a place in the conversation.
      */
     async note(id: ConversationId, user: User, text: string): Promise<void> {
         const conversation = await this.#app.conversation(id);
@@ -1295,7 +1299,7 @@ export class Commands {
             },
         ];
 
-        // The person's, as their messages are: Pi works for them from there.
+        // The person's, as their messages are: HADAL works for them from there.
         await conversation.submit(
             {
                 type: "write",
@@ -1306,7 +1310,7 @@ export class Commands {
         );
     }
 
-    /** A message Pi could not answer, other than one someone stopped, shows as an error to the people there. */
+    /** A message HADAL could not answer, other than one someone stopped, shows as an error to the people there. */
     #reportUnanswered(
         id: ConversationId,
         settled: Promise<{ status: string; reason?: string; detail?: unknown }>,
@@ -1362,7 +1366,7 @@ export class Commands {
         app.requireSteer(user);
         const conversation = await app.conversation(id);
         const busy = app.isBusy(id);
-        // People's waiting messages are held, before the stop can withdraw them: they wait until someone sends them. PiP's
+        // People's waiting messages are held, before the stop can withdraw them: they wait until someone sends them. Lantern's
         // panel has no place to show them, so a Stop there withdraws them, as before.
         const held = app.pip.ownerOf(id) === undefined ? await this.#hold(id) : 0;
 
@@ -1478,8 +1482,8 @@ export class Commands {
     }
 
     /**
-     * Send the messages a Stop held, in their order, each as it was queued: they go to Pi as the people who wrote them.
-     * Sending them is sending to Pi: it takes the wheel and the spend limit, as a message does. Each keeps its request
+     * Send the messages a Stop held, in their order, each as it was queued: they go to HADAL as the people who wrote them.
+     * Sending them is sending to HADAL: it takes the wheel and the spend limit, as a message does. Each keeps its request
      * id, so a retry after a failure sends none twice.
      */
     async sendHeld(id: ConversationId, user: User): Promise<number> {
@@ -1490,7 +1494,7 @@ export class Commands {
         await app.requireDriver(id, user);
 
         if (app.pip.ownerOf(id) !== undefined && !app.pip.available(user)) {
-            throw new HttpError(409, "PiP is turned off in Extensions.");
+            throw new HttpError(409, "Lantern is turned off in Extensions.");
         }
 
         app.spend.check(user, id);
@@ -1695,7 +1699,7 @@ export class Commands {
                   );
 
         if (item === undefined || item.mode === "write" || result !== "aborted") {
-            throw new HttpError(409, "That message has already gone to Pi.");
+            throw new HttpError(409, "That message has already gone to HADAL.");
         }
 
         // A `/skill:` or prompt template message comes back as it was sent: expanded.
@@ -1764,7 +1768,7 @@ export class Commands {
             }, context);
 
             if (!moved) {
-                throw new HttpError(409, "That message has already gone to Pi.");
+                throw new HttpError(409, "That message has already gone to HADAL.");
             }
 
             return;
@@ -1823,7 +1827,7 @@ export class Commands {
                         : undefined;
 
                 if (item?.mode === "write" || ("submissionId" in input && item === undefined)) {
-                    throw new HttpError(409, "That message has already gone to Pi.");
+                    throw new HttpError(409, "That message has already gone to HADAL.");
                 }
 
                 // Every table read comes before the commit's first table write.
@@ -1944,7 +1948,7 @@ export class Commands {
         await app.requireDriver(id, user);
 
         if (request.pipPanel === true && app.pip.ownerOf(id) !== user.id) {
-            throw new HttpError(403, "Only your own PiP can use this control.");
+            throw new HttpError(403, "Only your own Lantern can use this control.");
         }
 
         const asked = request.model as { provider?: unknown; modelId?: unknown } | undefined;
@@ -1985,6 +1989,20 @@ export class Commands {
             );
         }
 
+        // A session in a locked folder keeps to local models (`folder-lock.ts`): said here, not at its next request.
+        if (
+            request.model !== undefined &&
+            model !== undefined &&
+            app.folderLocks.guarding &&
+            app.sealedConversation(id) &&
+            !(await app.locality.check(model))
+        ) {
+            throw new HttpError(
+                409,
+                "This session is locked to local models: its folder is locked. Pick a model on this machine, the LAN, or the tailnet.",
+            );
+        }
+
         const wanted = (request.thinkingLevel ??
             current?.thinkingLevel ??
             "off") as ModelThinkingLevel;
@@ -2005,7 +2023,10 @@ export class Commands {
                 const live = await tx.doc(LiveDoc, id);
 
                 if (live.run !== undefined || (live.compactions?.length ?? 0) > 0) {
-                    throw new HttpError(409, "PiP is working. Change its model when it is idle.");
+                    throw new HttpError(
+                        409,
+                        "Lantern is working. Change its model when it is idle.",
+                    );
                 }
 
                 Object.assign(await tx.doc(AgentDoc, id), change);
@@ -2036,6 +2057,14 @@ export class Commands {
 
         if (modelChanged) {
             changes.push(`switched the model to ${model?.name ?? request.model!.modelId}`);
+            // Another model picked by hand: the session stops running as a router (`setRouter` sets it again).
+            await app.harness.commit(async (tx) => {
+                const doc = await tx.doc(RouterDoc, id);
+
+                if (doc.router !== undefined) {
+                    delete doc.router;
+                }
+            }, context);
         }
 
         if (
@@ -2054,7 +2083,7 @@ export class Commands {
         }
     }
 
-    /** Start a new context: Pi no longer sees what came before, though everyone still can. An optional note carries over. */
+    /** Start a new context: HADAL no longer sees what came before, though everyone still can. An optional note carries over. */
     async reset(id: ConversationId, user: User, note: unknown): Promise<void> {
         const app = this.#app;
 
@@ -2077,7 +2106,7 @@ export class Commands {
     }
 
     /**
-     * Set what Pi is told in every request of a session, after its own system prompt: ground rules everyone here shares.
+     * Set what HADAL is told in every request of a session, after its own system prompt: ground rules everyone here shares.
      * Empty text clears them. Subagents keep theirs: they say who the subagent is.
      */
     async setInstructions(id: ConversationId, user: User, text: unknown): Promise<void> {
@@ -2087,7 +2116,7 @@ export class Commands {
         await app.requireDriver(id, user);
 
         if (app.sessionMeta(id) === undefined) {
-            throw new HttpError(400, "Only sessions have instructions for Pi");
+            throw new HttpError(400, "Only sessions have instructions for HADAL");
         }
 
         const instructions = (optionalText(text, "instructions") ?? "").trim();
@@ -2109,12 +2138,201 @@ export class Commands {
             id,
             user,
             instructions === ""
-                ? "cleared the instructions for Pi"
-                : "changed the instructions for Pi",
+                ? "cleared the instructions for HADAL"
+                : "changed the instructions for HADAL",
         );
     }
 
-    /** Turn plan mode on or off: while it is on, Pi reads and proposes a plan, and anything that changes something is blocked. */
+    /**
+     * Which models a session's subagents may run on besides its own (`subagent-policy.ts`): `auto`, `own`, `local`, or
+     * `custom` with `models` (`provider/modelId`). Set for a whole session, by someone who may steer it.
+     */
+    async setSubagents(
+        id: ConversationId,
+        user: User,
+        request: { mode?: unknown; models?: unknown },
+    ): Promise<void> {
+        const app = this.#app;
+
+        app.requireSee(user, id);
+        await app.requireDriver(id, user);
+
+        const { mode, models } = request;
+
+        if (typeof mode !== "string" || !(SUBAGENT_MODES as readonly string[]).includes(mode)) {
+            throw new HttpError(400, `mode must be one of ${SUBAGENT_MODES.join(", ")}`);
+        }
+
+        if (app.parentOf(id) !== undefined) {
+            throw new HttpError(
+                400,
+                "Subagents' models are set for the whole session, in its main conversation.",
+            );
+        }
+
+        let chosen: string[] | undefined;
+
+        if (mode === "custom") {
+            if (!Array.isArray(models) || models.some((each) => typeof each !== "string")) {
+                throw new HttpError(400, "models must be a list of provider/modelId");
+            }
+
+            chosen = [];
+
+            for (const spec of models as string[]) {
+                try {
+                    const ref = app.resolveModelSpec(spec);
+
+                    chosen.push(`${ref.provider}/${ref.modelId}`);
+                } catch (error) {
+                    throw new HttpError(400, describe(error));
+                }
+            }
+
+            chosen = [...new Set(chosen)];
+        }
+
+        const changed = await app.harness.commit(async (tx) => {
+            const policy = await tx.doc(SubagentPolicyDoc, id);
+
+            if (
+                policy.mode === mode &&
+                JSON.stringify(policy.models ?? []) === JSON.stringify(chosen ?? [])
+            ) {
+                return false;
+            }
+
+            policy.mode = mode as SubagentMode;
+
+            if (chosen === undefined) {
+                delete policy.models;
+            } else {
+                policy.models = chosen;
+            }
+
+            policy.by = user.id;
+            policy.at = Date.now();
+
+            return true;
+        }, context);
+
+        if (changed) {
+            await app.collab.activity(
+                id,
+                user,
+                mode === "custom"
+                    ? `let subagents run on ${chosen!.length === 0 ? "this session's model only" : chosen!.join(", ")}`
+                    : `set subagents to ${mode}`,
+            );
+        }
+    }
+
+    /**
+     * A router saved again: every session running as it takes its model and thinking level now, as picking it would
+     * have. Without this a session picked before its router had a model kept whatever it ran on, while its stages ran
+     * on the router's. A session the saver may not drive is left as it is.
+     */
+    async followRouter(user: User, routerId: string): Promise<void> {
+        const app = this.#app;
+
+        for (const key of Object.keys(app.sessionCatalogue())) {
+            const id = Number(key) as unknown as ConversationId;
+
+            if ((await app.harness.snapshot(RouterDoc, id, context))?.router !== routerId) {
+                continue;
+            }
+
+            try {
+                await this.setRouter(id, user, routerId);
+            } catch {
+                // Not this person's to change: it runs as the router with its own model until picked again.
+            }
+        }
+    }
+
+    /**
+     * Run a session as a router (`routers.ts`), or as a plain session again (`router` null): its model becomes the
+     * router's, and its prompt and stage models come with it. Set for a whole session.
+     */
+    async setRouter(id: ConversationId, user: User, router: unknown): Promise<void> {
+        const app = this.#app;
+
+        app.requireSee(user, id);
+        await app.requireDriver(id, user);
+
+        if (app.parentOf(id) !== undefined) {
+            throw new HttpError(
+                400,
+                "A router is set for the whole session, in its main conversation.",
+            );
+        }
+
+        if (router !== null && typeof router !== "string") {
+            throw new HttpError(400, "router must be a router's id, or null");
+        }
+
+        const chosen =
+            router === null ? undefined : app.routers(true).find((each) => each.id === router);
+
+        if (router !== null && chosen === undefined) {
+            throw new HttpError(404, `No router named ${String(router)}`);
+        }
+
+        // A router with no model here (a detected one whose model this machine does not serve) keeps the session's.
+        const slash = chosen?.model.indexOf("/") ?? -1;
+
+        if (chosen !== undefined && slash > 0) {
+            await this.configure(id, user, {
+                model: {
+                    provider: chosen.model.slice(0, slash),
+                    modelId: chosen.model.slice(slash + 1),
+                },
+                ...(chosen.thinking === undefined ? {} : { thinkingLevel: chosen.thinking }),
+            });
+        }
+
+        const changed = await app.harness.commit(async (tx) => {
+            const doc = await tx.doc(RouterDoc, id);
+
+            if (doc.router === chosen?.id) {
+                return false;
+            }
+
+            if (chosen === undefined) {
+                delete doc.router;
+            } else {
+                doc.router = chosen.id;
+            }
+
+            doc.by = user.id;
+            doc.at = Date.now();
+
+            return true;
+        }, context);
+
+        // A router spawns its stages at once: its session has the subagent tool, which other sessions load by a
+        // search (`tool-search.ts`).
+        if (chosen !== undefined) {
+            await (
+                await app.conversation(id)
+            ).configure(
+                { modelTools: { remove: [], add: [{ name: "subagent" }] } } as never,
+                context,
+            );
+        }
+
+        if (changed) {
+            await app.collab.activity(
+                id,
+                user,
+                chosen === undefined
+                    ? "stopped running as a router"
+                    : `runs as the router ${chosen.label}`,
+            );
+        }
+    }
+
+    /** Turn plan mode on or off: while it is on, HADAL reads and proposes a plan, and anything that changes something is blocked. */
     async setPlan(id: ConversationId, user: User, on: unknown): Promise<void> {
         const app = this.#app;
 
@@ -2140,7 +2358,95 @@ export class Commands {
         }
     }
 
-    /** Approve Pi's plan: plan mode goes off, and Pi is told to carry the plan out. */
+    /**
+     * Let HADAL use the browser in this session, or stop it. The browser tool is offered to the model only while this is
+     * on (it is deferred: `extensions/browser.ts`), so a session that does not browse carries none of its schema or
+     * guide. People use the Browser panel either way.
+     */
+    async setBrowserUse(id: ConversationId, user: User, on: unknown): Promise<void> {
+        const app = this.#app;
+
+        app.requireSee(user, id);
+        await app.requireDriver(id, user);
+
+        if (typeof on !== "boolean") {
+            throw new HttpError(400, "on must be true or false");
+        }
+
+        if (on && !app.browserOn()) {
+            throw new HttpError(409, "The browser is turned off in Extensions.");
+        }
+
+        const changed = await app.harness.commit(async (tx) => {
+            const use = await tx.doc(BrowserUseDoc, id);
+
+            if (use.on === on) {
+                return false;
+            }
+
+            use.on = on;
+            use.by = user.id;
+            use.at = Date.now();
+
+            return true;
+        }, context);
+
+        await this.#offerBrowser(id, on);
+
+        if (changed) {
+            await app.collab.activity(
+                id,
+                user,
+                on ? "let HADAL use the browser" : "stopped HADAL from using the browser",
+            );
+        }
+    }
+
+    /**
+     * Add the browser tool to the tools this conversation offers its model, or take it out, keeping the rest of the
+     * conversation's tool filter as it is (`AgentState.modelTools` holds names; a change takes registrations).
+     */
+    async #offerBrowser(id: ConversationId, on: boolean): Promise<void> {
+        const app = this.#app;
+        const browser = app.toolNamed("browser");
+
+        if (browser === undefined) {
+            return;
+        }
+
+        const current = (await app.agentState(id))?.modelTools;
+        const tools = (names: readonly string[]) =>
+            names.flatMap((name) => {
+                const tool = name === "browser" ? browser : app.toolNamed(name);
+
+                return tool === undefined ? [] : [tool];
+            });
+        const toggled = (names: readonly string[]) =>
+            on
+                ? [...names.filter((name) => name !== "browser"), "browser"]
+                : names.filter((name) => name !== "browser");
+
+        let change: AgentChange["modelTools"];
+
+        if (Array.isArray(current)) {
+            change = tools(toggled(current));
+        } else {
+            const add = toggled(current?.add ?? []);
+            const remove = (current?.remove ?? []).filter((name) => name !== "browser");
+
+            change =
+                add.length === 0 && remove.length === 0
+                    ? null
+                    : {
+                          ...(add.length === 0 ? {} : { add: tools(add) }),
+                          ...(remove.length === 0 ? {} : { remove: tools(remove) }),
+                      };
+        }
+
+        await (await app.conversation(id)).configure({ modelTools: change }, context);
+    }
+
+    /** Approve HADAL's plan: plan mode goes off, and HADAL is told to carry the plan out. */
     async approvePlan(id: ConversationId, user: User): Promise<{ submissionId: SubmissionId }> {
         const app = this.#app;
 
@@ -2195,7 +2501,7 @@ export class Commands {
         }, context);
     }
 
-    /** Set up a message to Pi for later, or on repeat: `when` is when, then what it says (`in 2h check the deploy`). */
+    /** Set up a message to HADAL for later, or on repeat: `when` is when, then what it says (`in 2h check the deploy`). */
     async schedule(
         id: ConversationId,
         user: User,
@@ -2245,7 +2551,7 @@ export class Commands {
         );
     }
 
-    /** Watch the session's pull request (its branch's, or `pr`): Pi hears of failed checks, conflicts, and reviews. */
+    /** Watch the session's pull request (its branch's, or `pr`): HADAL hears of failed checks, conflicts, and reviews. */
     async watchPr(id: ConversationId, user: User, pr: unknown): Promise<{ number: number }> {
         const app = this.#app;
 
@@ -2282,7 +2588,7 @@ export class Commands {
     }
 
     /**
-     * The webhooks a person may manage, each with where it sends (a session's title, or PiP), and the address other
+     * The webhooks a person may manage, each with where it sends (a session's title, or Lantern), and the address other
      * services reach this server at, when it has a public one.
      */
     async hooks(user: User) {
@@ -2296,7 +2602,7 @@ export class Commands {
                 // A session the person can no longer open keeps its title to itself.
                 targetTitle:
                     meta?.pip !== undefined
-                        ? "PiP"
+                        ? "Lantern"
                         : app.canSee(user, target)
                           ? (meta?.title ?? "New session")
                           : "a session you cannot open",
@@ -2304,7 +2610,7 @@ export class Commands {
             };
         });
 
-        // Repository watches (`repo-watches.ts`), which PiP sets up: shown with the hooks, to see and remove.
+        // Repository watches (`repo-watches.ts`), which Lantern sets up: shown with the hooks, to see and remove.
         const repoWatches = (await app.repoWatches.list(user)).map((watch) => {
             const target = watch.target as unknown as ConversationId;
             const meta = app.sessionMeta(target);
@@ -2313,7 +2619,7 @@ export class Commands {
                 ...watch,
                 targetTitle:
                     meta?.pip !== undefined
-                        ? "PiP"
+                        ? "Lantern"
                         : app.canSee(user, target)
                           ? (meta?.title ?? "New session")
                           : "a session you cannot open",
@@ -2324,7 +2630,7 @@ export class Commands {
         return { hooks, repoWatches, base: app.access?.url ?? null };
     }
 
-    /** Make a webhook that messages a session (or PiP) for this person. */
+    /** Make a webhook that messages a session (or Lantern) for this person. */
     async addHook(
         user: User,
         body: {
@@ -2336,7 +2642,7 @@ export class Commands {
         },
     ) {
         const app = this.#app;
-        // "pip": this person's PiP, made now if they have none yet.
+        // "pip": this person's Lantern, made now if they have none yet.
         const target =
             body.target === "pip" && app.pip.available(user)
                 ? Number(await app.pip.ensure(user))
@@ -2375,7 +2681,7 @@ export class Commands {
         }
     }
 
-    /** Pi keeps working until `command` passes, checked after each of its answers. */
+    /** HADAL keeps working until `command` passes, checked after each of its answers. */
     async setGoal(id: ConversationId, user: User, command: unknown): Promise<void> {
         const app = this.#app;
 
@@ -2395,7 +2701,7 @@ export class Commands {
         );
     }
 
-    /** Drop the goal: Pi stops checking. Anyone who can steer may, as with stopping a run. */
+    /** Drop the goal: HADAL stops checking. Anyone who can steer may, as with stopping a run. */
     async clearGoal(id: ConversationId, user: User): Promise<void> {
         const app = this.#app;
 
@@ -2440,14 +2746,14 @@ export class Commands {
             throw new HttpError(404, "No such message");
         }
 
-        // A fork goes on from one of Pi's replies. One that called tools would leave the fork waiting for their results.
+        // A fork goes on from one of HADAL's replies. One that called tools would leave the fork waiting for their results.
         const reply = entry.model?.[0];
 
         if (
             entry.kind !== "pi.assistant" ||
             (reply?.role === "assistant" && reply.stopReason === "toolUse")
         ) {
-            throw new HttpError(400, "Fork from one of Pi's finished replies.");
+            throw new HttpError(400, "Fork from one of HADAL's finished replies.");
         }
 
         return {
@@ -2480,7 +2786,7 @@ export class Commands {
         const entry = await app.transcripts.visibleEntry(id, entryId);
 
         if (entry?.kind !== "pi.user") {
-            throw new HttpError(404, "No such message to Pi");
+            throw new HttpError(404, "No such message to HADAL");
         }
 
         app.spend.check(user, id);
@@ -2515,7 +2821,7 @@ export class Commands {
         }
 
         // Sent again, edited or not, the message is from whoever sent it again, with the original's files attached: what
-        // Pi does next is on them.
+        // HADAL does next is on them.
         const body = edit ?? written.trim();
         const text = this.messageText(
             user,
@@ -2621,9 +2927,12 @@ export class Commands {
         // The fork works in this session's folder: a remote one is the owner's to start sessions in.
         app.requireWorkspaceOwner(user, app.cwdOf(id));
 
-        // A fork would carry PiP's tools and none of PiP: they act as PiP's person, which a fork is not.
+        // A fork would carry Lantern's tools and none of Lantern: they act as Lantern's person, which a fork is not.
         if (app.sessionMeta(id)?.pip !== undefined) {
-            throw new HttpError(400, "PiP's conversation cannot be forked. Start fresh instead.");
+            throw new HttpError(
+                400,
+                "Lantern's conversation cannot be forked. Start fresh instead.",
+            );
         }
     }
 
@@ -2786,21 +3095,21 @@ export class Commands {
 
         app.requireSee(user, id);
         await app.requireDriver(id, user);
-        // PiP's summaries are its own, written by its extension's hook with outside text left out: while PiP is off,
+        // Lantern's summaries are its own, written by its extension's hook with outside text left out: while Lantern is off,
         // there is no hook, and Pi Durable's summary would read what came from outside as it is.
         const pip = app.pip.ownerOf(id) !== undefined;
 
         if (pip && !app.pip.available(user)) {
-            throw new HttpError(409, "PiP is turned off in Extensions.");
+            throw new HttpError(409, "Lantern is turned off in Extensions.");
         }
 
         // Compacting asks the model for a summary, which costs like any other request.
         app.spend.check(user, id);
         const conversation = await app.conversation(id);
         const taskId = await conversation.compact(instructions, context);
-        const done = pip ? "PiP's context compacted." : "Compacted.";
+        const done = pip ? "Lantern's context compacted." : "Compacted.";
 
-        app.notice("info", pip ? "Compacting PiP's context…" : "Compacting…", id);
+        app.notice("info", pip ? "Compacting Lantern's context…" : "Compacting…", id);
         await app.collab.activity(id, user, "started compacting the context", false);
         void app.harness.waitForTask(taskId, context).then(
             (receipt) => {
@@ -2808,11 +3117,11 @@ export class Commands {
 
                 if (outcome.status === "completed") {
                     const { entryId, submissionId } = outcome.result;
-                    // PiP's own summary could not be written: it declined, rather than let Pi Durable write one.
+                    // Lantern's own summary could not be written: it declined, rather than let Pi Durable write one.
                     const failed = pip ? app.pipCompaction.failure(Number(taskId)) : undefined;
 
                     if (failed !== undefined) {
-                        app.notice("error", `PiP's context was not compacted: ${failed}`, id);
+                        app.notice("error", `Lantern's context was not compacted: ${failed}`, id);
                     } else {
                         app.notice(
                             "info",

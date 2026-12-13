@@ -2,7 +2,7 @@
 
 What a theme may rely on, at theme API version 1: the tokens (CSS variables), the parts (`data-part` names), their states, and the page's own attributes. [../themes.md](../themes.md) is the guide. `web/theme-surface.js` lists the tokens and parts, and `test/theme-surface.test.ts` checks that each one is still there.
 
-This page is the one full list of the CSS names Pi Pocket keeps. Every name on it is there since 0.14.0, the first release with themes; a later one says since when. Everything else in the app's CSS and markup (class names, the order of elements) may change in any release.
+This page is the one full list of the CSS names HADAL keeps. Every name on it is there since 0.14.0, the first release with themes; a later one says since when. Everything else in the app's CSS and markup (class names, the order of elements) may change in any release.
 
 ## Extensions' CSS names
 
@@ -50,7 +50,7 @@ Set by Colors (`colors.toml`, an Omarchy palette, or the desktop's). A theme rea
 | `--accent-fill`, `--accent-ink`                                                  | The accent under text (buttons, badges), and the text on it                          |
 | `--accent-soft`, `--accent-line`                                                 | The accent as a soft fill, and as a line                                             |
 | `--focus-ring`                                                                   | The keyboard's focus ring (`--accent`). Change its color; keep the ring              |
-| `--spark`, `--brand`                                                             | The second color of loaders and thoughts; the π mark                                 |
+| `--spark`, `--brand`                                                             | The second color of loaders and thoughts; the mark                                   |
 | `--ok`, `--ok-soft`                                                              | Done, worked                                                                         |
 | `--warn`, `--warn-soft`, `--warn-line`                                           | Waits for you, needs a look                                                          |
 | `--err`, `--err-soft`, `--err-line`                                              | Failed                                                                               |
@@ -63,7 +63,7 @@ Set by Colors (`colors.toml`, an Omarchy palette, or the desktop's). A theme rea
 | `--sans`, `--mono`                                             | Geist for words; JetBrains Mono for code, paths, counts, keys. The app's other fonts a theme can name: [themes.md](../themes.md)                                                                                                                            |
 | `--ligatures`                                                  | `none`: no ligatures, as in a terminal. `contextual` turns on a font's `calt`; `normal`, all its usual ones                                                                                                                                                 |
 | `--r-mark`, `--r-tag`, `--r-seg`, `--r-row`, `--r-control`     | 2, 4, 5, 6, 7 px: state squares, tags, segments, rows, fields                                                                                                                                                                                               |
-| `--r-card`, `--r-window`, `--r-sheet`, `--r-float`, `--r-pill` | 8, 10, 12, 12, 999 px: cards, windows, sheets, PiP, pills                                                                                                                                                                                                   |
+| `--r-card`, `--r-window`, `--r-sheet`, `--r-float`, `--r-pill` | 8, 10, 12, 12, 999 px: cards, windows, sheets, Lantern, pills                                                                                                                                                                                               |
 | `--radius`                                                     | A control's corner that names none (`--r-control`)                                                                                                                                                                                                          |
 | `--gap-out`, `--gap-in`, `--border`                            | 8, 4, 1 px: the tiled windows' gaps and border                                                                                                                                                                                                              |
 | `--window-border`, `--window-border-active`                    | A tiled window's border color (`--hair`), and the one in focus (`--accent-line`)                                                                                                                                                                            |
@@ -101,7 +101,7 @@ Each is a `data-part` attribute. Some elements have two (`data-part="composer-bu
 | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `app`                                                                  | The whole layout: the sidebar, the conversation, and the panels beside it, in a row                                                                                                            |
 | `boot`                                                                 | The screen while the app starts                                                                                                                                                                |
-| `brand-mark`                                                           | The π: on the rail, and on the boot screen                                                                                                                                                     |
+| `brand-mark`                                                           | The mark: on the rail, and on the boot screen                                                                                                                                                  |
 | `sidebar`                                                              | The rail and the session list, on wide screens                                                                                                                                                 |
 | `drawer`                                                               | The rail and the session list sliding in, on narrow screens                                                                                                                                    |
 | `rail`, `rail-button`                                                  | The column of buttons, and each of them (an extension's too)                                                                                                                                   |
@@ -126,10 +126,13 @@ Each is a `data-part` attribute. Some elements have two (`data-part="composer-bu
 | `session-branches`                                                     | The lines to a session that another one started                                                                                                                                                |
 | `session-chips`, `session-chip`                                        | The chips that extensions put under a row's title, and each of them (since 0.20.0)                                                                                                             |
 | `home`                                                                 | The home screen on wide screens                                                                                                                                                                |
-| `home-facts`, `home-logo`, `home-title`, `home-fact`, `home-colors`    | Its summary: the block, the logo, the first line, each fact, the palette's colors (each a `home-color`)                                                                                        |
+| `home-envs`, `home-env`                                                | Its environments (the Atlas, since 0.29.0): the grid, and each plate (`data-light`: `busy`, `warn`, `idle`)                                                                                    |
+| `home-env-head`, `home-env-new`                                        | A plate's head (the light, the folder, a `local` seal), and its New session button                                                                                                             |
+| `home-env-readout`, `home-env-session`                                 | A plate's readout (sessions, working, waiting, last) and each of its latest sessions                                                                                                           |
+| `home-needs`                                                           | Needs you: the sessions across environments that wait for you or failed (since 0.29.0)                                                                                                         |
 | `home-actions`                                                         | Its buttons                                                                                                                                                                                    |
 | `home-menu`                                                            | Its menu button, top right: the menu without a session's items                                                                                                                                 |
-| `home-recent`, `home-heading`, `home-recent-row`, `home-recent-key`    | Jump back in: the list, its heading, each session, and the number that opens it                                                                                                                |
+| `home-recent`, `home-heading`, `home-recent-row`, `home-recent-key`    | Jump back in: the list, its heading (also Needs you's), each session, and the number that opens it                                                                                             |
 | `home-list`                                                            | The session list as a phone's home screen                                                                                                                                                      |
 | `pane`                                                                 | The conversation's window (or the subagents board, or an extension's page)                                                                                                                     |
 | `topbar`, `topbar-title`, `topbar-sub`                                 | The conversation's title bar, its title, and the line under it (folder, branch)                                                                                                                |
@@ -137,33 +140,33 @@ Each is a `data-part` attribute. Some elements have two (`data-part="composer-bu
 
 ### The conversation
 
-| Part                                            | What                                                                                                          |
-| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `transcript`                                    | The column of turns                                                                                           |
-| `prompt-row`                                    | The row a person's message stands in                                                                          |
-| `prompt`                                        | A person's message                                                                                            |
-| `prompt-head`, `author-mark`, `prompt-author`   | Its head: who sent it and when; their initials; their name                                                    |
-| `prompt-text`                                   | What it says (its skill chip, words, and files)                                                               |
-| `linked-head`, `linked-mark`, `linked-name`     | A linked session's message (`data-from` `linked`): its head, square mark, session name (since 0.28.0)         |
-| `linked-open`, `linked-body`, `linked-more`     | Its Open button, its text as Markdown, and Show all on a long one (since 0.28.0)                              |
-| `presented-input`, `presented-head`             | An extension's input (`web.presentEntry`), folded: its card and the line that opens it (since 0.28.0)         |
-| `presented-chevron`, `presented-tag`            | That line's chevron; the input's label in its head, when shown open (since 0.28.0)                            |
-| `presented-more`                                | The button beside that line that opens its message sheet (since 0.28.0)                                       |
-| `presented-choice`                              | In its message sheet: Show, Fold, and Hide for every input of its kind (since 0.28.0)                         |
-| `reply`                                         | Pi's answer                                                                                                   |
-| `reply-quote`                                   | The passage a reply quotes, at the top of a message (since 0.27.0)                                            |
-| `reply-actions`                                 | The row under an answer: react, discuss, pin, copy                                                            |
-| `activity`, `activity-head`, `activity-chevron` | A group of what Pi did, its head (what it did, how long), and the chevron that opens it                       |
-| `timeline`                                      | The open group's steps, on a rule                                                                             |
-| `timeline-earlier`                              | Above a long group's newest steps: shows the earlier ones                                                     |
-| `thinking`, `tool-call`                         | A step: a thought, a tool call                                                                                |
-| `step-head`, `step-mark`, `step-label`          | A step's line, its mark on the rule, and its name                                                             |
-| `step-detail`                                   | What a step shows under its line: what it made, and its input and output                                      |
-| `approval`                                      | A call that waits for someone to allow it                                                                     |
-| `live-line`, `live-mark`                        | The line that says what Pi does now, and its dot                                                              |
-| `live-limit`, `live-retry`                      | In that line while Pi waits for a provider's limit to clear: when it tries next, and Retry now (since 0.21.0) |
-| `code-block`, `code-head`                       | A code block in a reply, and its bar (language, Copy)                                                         |
-| `inline-code`                                   | Code in a line of words, in a reply                                                                           |
+| Part                                            | What                                                                                                             |
+| ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `transcript`                                    | The column of turns                                                                                              |
+| `prompt-row`                                    | The row a person's message stands in                                                                             |
+| `prompt`                                        | A person's message                                                                                               |
+| `prompt-head`, `author-mark`, `prompt-author`   | Its head: who sent it and when; their initials; their name                                                       |
+| `prompt-text`                                   | What it says (its skill chip, words, and files)                                                                  |
+| `linked-head`, `linked-mark`, `linked-name`     | A linked session's message (`data-from` `linked`): its head, square mark, session name (since 0.28.0)            |
+| `linked-open`, `linked-body`, `linked-more`     | Its Open button, its text as Markdown, and Show all on a long one (since 0.28.0)                                 |
+| `presented-input`, `presented-head`             | An extension's input (`web.presentEntry`), folded: its card and the line that opens it (since 0.28.0)            |
+| `presented-chevron`, `presented-tag`            | That line's chevron; the input's label in its head, when shown open (since 0.28.0)                               |
+| `presented-more`                                | The button beside that line that opens its message sheet (since 0.28.0)                                          |
+| `presented-choice`                              | In its message sheet: Show, Fold, and Hide for every input of its kind (since 0.28.0)                            |
+| `reply`                                         | HADAL's answer                                                                                                   |
+| `reply-quote`                                   | The passage a reply quotes, at the top of a message (since 0.27.0)                                               |
+| `reply-actions`                                 | The row under an answer: react, discuss, pin, copy                                                               |
+| `activity`, `activity-head`, `activity-chevron` | A group of what HADAL did, its head (what it did, how long), and the chevron that opens it                       |
+| `timeline`                                      | The open group's steps, on a rule                                                                                |
+| `timeline-earlier`                              | Above a long group's newest steps: shows the earlier ones                                                        |
+| `thinking`, `tool-call`                         | A step: a thought, a tool call                                                                                   |
+| `step-head`, `step-mark`, `step-label`          | A step's line, its mark on the rule, and its name                                                                |
+| `step-detail`                                   | What a step shows under its line: what it made, and its input and output                                         |
+| `approval`                                      | A call that waits for someone to allow it                                                                        |
+| `live-line`, `live-mark`                        | The line that says what HADAL does now, and its dot                                                              |
+| `live-limit`, `live-retry`                      | In that line while HADAL waits for a provider's limit to clear: when it tries next, and Retry now (since 0.21.0) |
+| `code-block`, `code-head`                       | A code block in a reply, and its bar (language, Copy)                                                            |
+| `inline-code`                                   | Code in a line of words, in a reply                                                                              |
 
 ### The composer
 
@@ -191,7 +194,7 @@ Each is a `data-part` attribute. Some elements have two (`data-part="composer-bu
 | `sheet-head`, `sheet-body`           | Its title bar, and what it holds                                                                                                                  |
 | `menu`                               | The menu, on wide screens (it is the sheet `menu` on phones)                                                                                      |
 | `session-menu`                       | The right-click menu on a session row (since 0.27.0)                                                                                              |
-| `quote-reply-button`                 | The pill that shows over selected text, with Reply and (with PiP on) Ask PiP (since 0.27.0)                                                       |
+| `quote-reply-button`                 | The pill that shows over selected text, with Reply and (with Lantern on) Ask Lantern (since 0.27.0)                                               |
 | `launcher`                           | The launcher (Ctrl/⌘+K)                                                                                                                           |
 | `launcher-input`, `launcher-filters` | Its search field, and the search types under it                                                                                                   |
 | `launcher-group`, `launcher-row`     | A group's heading, and each result                                                                                                                |
@@ -205,7 +208,7 @@ Each is a `data-part` attribute. Some elements have two (`data-part="composer-bu
 | `peeks`, `peek-tile` | The peek tiles' column or strip, and each tile                            |
 | `files-panel`        | The Files tile                                                            |
 | `browser-panel`      | The Browser panel                                                         |
-| `pip`                | PiP's panel                                                               |
+| `pip`                | Lantern's panel                                                           |
 | `subagents-board`    | The subagents board                                                       |
 | `running-board`      | The Running now board                                                     |
 | `running-timeline`   | Its Coming up timeline                                                    |
@@ -230,7 +233,7 @@ Each is a `data-part` attribute. Some elements have two (`data-part="composer-bu
 | `presented-input`                                  | `data-state`                                     | `open` while open; its `presented-head` has `aria-expanded` `true` (since 0.28.0)                                                              |
 | `prompt-row`                                       | `data-entry-kind`                                | The input's kind (`x.<module>.<name>`) on one an extension presents (since 0.28.0)                                                             |
 | `tool-call`                                        | `data-state`                                     | `running`, `ok`, `failed`, `waiting` (for approval), `denied`, `stopped`                                                                       |
-| `prompt`                                           | `data-from`                                      | `me`, `person` (someone else), `linked` (a linked session), `other` (Pi's schedule, the main agent, a watch or a webhook)                      |
+| `prompt`                                           | `data-from`                                      | `me`, `person` (someone else), `linked` (a linked session), `other` (HADAL's schedule, the main agent, a watch or a webhook)                   |
 | `send-button`                                      | `data-state`                                     | `ready` when there is something to send                                                                                                        |
 | `sheet`                                            | `data-sheet`, `data-size`                        | The sheet's type; `wide` for a wide one                                                                                                        |
 | `sheet`, `launcher`, `drawer`                      | `data-state`                                     | `closing` while it goes                                                                                                                        |

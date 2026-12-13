@@ -136,8 +136,8 @@ test("findTailscale finds only a tailscale that is on PATH", (t) => {
         return;
     }
 
-    const empty = mkdtempSync(join(tmpdir(), "pi-pocket-empty-"));
-    const installed = mkdtempSync(join(tmpdir(), "pi-pocket-tailscale-"));
+    const empty = mkdtempSync(join(tmpdir(), "hadal-empty-"));
+    const installed = mkdtempSync(join(tmpdir(), "hadal-tailscale-"));
     const original = process.env.PATH;
 
     try {
@@ -162,7 +162,7 @@ test("findTailscale finds only a tailscale that is on PATH", (t) => {
 });
 
 test("the serve mode is spelled the way systemd's unit and its guide spell it", () => {
-    // contrib/systemd/pi-pocket@.service runs `--access %i`, and docs/systemd.md lists the instance names.
+    // contrib/systemd/hadal@.service runs `--access %i`, and docs/systemd.md lists the instance names.
     assert.equal(isAccessMode("tailscale-serve"), true);
     assert.equal(isAccessMode("serve"), false);
     assert.deepEqual([...ACCESS_MODES].sort(), [

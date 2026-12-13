@@ -170,7 +170,7 @@ test("a taken app key opens neither a sheet nor the launcher, in both boxes", re
                     inPage<boolean>(
                         `return JSON.stringify(Boolean(document.querySelector(".pip-composer textarea")))`,
                     ),
-                "PiP's box",
+                "Lantern's box",
             );
         }
 
@@ -218,7 +218,7 @@ test("the Keyboard shortcuts sheet lists the modules' keys", real, async () => {
 });
 
 test(
-    "Ctrl/⌘+Enter sends the other way round while Pi works, and leaves Interrupt alone",
+    "Ctrl/⌘+Enter sends the other way round while HADAL works, and leaves Interrupt alone",
     real,
     async () => {
         const busy = (on: boolean) =>

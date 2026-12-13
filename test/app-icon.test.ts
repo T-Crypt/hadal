@@ -28,13 +28,17 @@ const tokyo: Vars = {
 test("the icon is drawn in the palette's colors", () => {
     const svg = iconSvg(vantablack);
 
-    assert.match(svg, /fill="#000000"/, "the card is the palette's background");
-    assert.match(svg, /fill="#070707"/, "the frame around it is the darker background");
-    assert.match(svg, /fill="#b9b9b9"/, "the π is the palette's orange");
+    assert.match(svg, /fill="#070707"/, "the depth is the palette's darker background");
+    assert.match(svg, /fill="#b9b9b9"/, "the point of light is the palette's orange");
+    assert.match(
+        svg,
+        /stroke="#e5f1fc"/,
+        "the strokes keep the app's ink where the palette has no foreground",
+    );
     assert.doesNotMatch(
         svg,
         /#ff9e64|#33ccff|#00ff99|#1a1b26|#13141c/,
-        "no color of the app's own icon is left",
+        "no color of the app's old icon is left",
     );
 });
 
@@ -45,7 +49,7 @@ test("two palettes give two icons", () => {
 test("a palette that lacks a color keeps the app's own icon color there", () => {
     const svg = iconSvg({ ...vantablack, "--o-orange": undefined as unknown as string });
 
-    assert.match(svg, /fill="#ff9e64"/, "the π falls back to the app's orange");
+    assert.match(svg, /fill="#65d9ff"/, "the point of light falls back to the app's");
     assert.doesNotMatch(svg, /undefined/);
 });
 
@@ -53,7 +57,7 @@ test("the drawing is that of icon.svg, so the two do not drift", async () => {
     const { readFile } = await import("node:fs/promises");
     const file = await readFile(new URL("../web/icon.svg", import.meta.url), "utf8");
     // The shapes of the file, with its colors taken out: what is left must be in the drawing too.
-    const shapes = [...file.matchAll(/<(rect|text)\b([^>]*)>/g)].map(
+    const shapes = [...file.matchAll(/<(rect|path|circle)\b([^>]*?)\/?>/g)].map(
         ([, tag, attrs]) =>
             `${tag} ${(attrs ?? "")
                 .replace(/\s(fill|stroke)="[^"]*"/g, "")
@@ -64,7 +68,7 @@ test("the drawing is that of icon.svg, so the two do not drift", async () => {
         .replace(/\s(fill|stroke)="[^"]*"/g, "")
         .replace(/\s+/g, " ");
 
-    assert.ok(shapes.length >= 3, "the file has its three shapes");
+    assert.ok(shapes.length >= 5, "the file has its five shapes");
 
     for (const shape of shapes) {
         const [tag, ...attrs] = shape.split(" ");

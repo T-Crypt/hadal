@@ -51,7 +51,7 @@ export function infer(facts: Facts, folder: string): Inferred {
         result.imported = imported.count;
         result.hasDark = Object.keys(imported.dark).length > 0;
 
-        const meta = { $extensions: { "com.pi-pocket": { name: folder } } };
+        const meta = { $extensions: { "com.hadal": { name: folder } } };
 
         result.draft = {
             tokens: { ...meta, ...(imported.default as Obj) },
@@ -162,10 +162,10 @@ export function infer(facts: Facts, folder: string): Inferred {
     // A dark-first project names its default mode: the light mode is the file that changes it.
     const extension = alt === "light" ? { name: folder, mode: "dark" } : { name: folder };
     const other = dropTypes(rewrite(darkTree, renamed) as Obj);
-    const scheme = { $extensions: { "com.pi-pocket": { colorScheme: alt } } };
+    const scheme = { $extensions: { "com.hadal": { colorScheme: alt } } };
 
     result.draft = {
-        tokens: rewrite({ $extensions: { "com.pi-pocket": extension }, ...tokens }, renamed) as Obj,
+        tokens: rewrite({ $extensions: { "com.hadal": extension }, ...tokens }, renamed) as Obj,
         modes: Object.keys(darkTree).length > 0 ? { [alt]: { ...scheme, ...other } } : {},
     };
 
@@ -218,7 +218,7 @@ function pair(tree: Obj, path: string[], on: string): void {
     const node = lookup(tree, path);
 
     if (isToken(node) && isToken(lookup(tree, on.slice(1, -1).split(".")))) {
-        node.$extensions = { "com.pi-pocket": { contrast: { on, min: 4.5 } } };
+        node.$extensions = { "com.hadal": { contrast: { on, min: 4.5 } } };
     }
 }
 

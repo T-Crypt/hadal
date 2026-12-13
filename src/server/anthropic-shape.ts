@@ -1,11 +1,12 @@
 /**
  * Claude subscription requests: Anthropic decides by the shape of a request whether a Claude Code sign-in draws from
- * the subscription or is billed as a third-party app. Pi's Anthropic transport sends the Claude Code identity but not
+ * the subscription or is billed as a third-party app. HADAL's Anthropic transport sends the Claude Code identity but not
  * the billing header that marks the request as Claude Code usage, so a real agent prompt is refused with
  * "Third-party apps now draw from your extra usage, not your plan limits" (400). `shapeRequest` adds that header; the
  * `anthropic-subscription` extension applies it when the owner turns that on.
  */
 import { createHash } from "node:crypto";
+import { env } from "./env.ts";
 
 /** The system block Anthropic's backend looks for, as Claude Code sends it. */
 const BILLING_HEADER = "x-anthropic-billing-header:";
@@ -19,11 +20,11 @@ const ENTRYPOINT = "sdk-cli";
 
 /**
  * The Claude Code version requests are shaped as: the one pi-ai's Anthropic transport reports in its
- * `claude-cli/<version>` user-agent, which Anthropic gates models on. Raise it with each Pi update that raises that
+ * `claude-cli/<version>` user-agent, which Anthropic gates models on. Raise it with each HADAL update that raises that
  * user-agent: `test/anthropic-shape.test.ts` checks that the two match. The environment variable overrides it, read when
  * the server starts.
  */
-const VERSION = process.env.PI_POCKET_ANTHROPIC_CC_VERSION ?? "2.1.322";
+const VERSION = env("ANTHROPIC_CC_VERSION") ?? "2.1.322";
 
 /** A system block of an Anthropic request body. */
 type TextBlock = { type?: string; text?: string; [key: string]: unknown };
@@ -94,7 +95,7 @@ function headerValue(text: string): string {
     return `${BILLING_HEADER} cc_version=${VERSION}.${suffix}; cc_entrypoint=${ENTRYPOINT}; cch=${cch};`;
 }
 
-/** Whether the request carries the Claude Code identity block Pi sends only with a subscription sign-in. */
+/** Whether the request carries the Claude Code identity block HADAL sends only with a subscription sign-in. */
 export function isClaudeCodeRequest(payload: unknown): boolean {
     if (typeof payload !== "object" || payload === null) {
         return false;

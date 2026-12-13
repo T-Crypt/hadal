@@ -1,4 +1,4 @@
-// Plan mode: Pi reads and proposes, anything that changes something is blocked, and approving turns it off.
+// Plan mode: HADAL reads and proposes, anything that changes something is blocked, and approving turns it off.
 import {
     type App,
     cleanUp,
@@ -40,6 +40,20 @@ test("only commands that read pass, with arguments that keep them reading", () =
         "find . -name '*.ts' -not -path './node_modules/*'",
         "git status",
         "rg --glob '*.md' pi",
+        "wc -l src/server/app.ts",
+        "git log --oneline -- src",
+        "sort --check names.txt",
+        "printf '%s\\n' a b",
+        "test -f package.json",
+        // Seen blocked in a real plan session (2026-10-11).
+        "git -C /home/me/repo status --short",
+        "git -C /home/me/repo log --oneline -25",
+        "git -C a --no-pager -C b diff",
+        "git branch -a",
+        "git branch",
+        "ls ~/handoffs/berth 2>/dev/null; ls ~/handoffs 2>/dev/null | head -20",
+        "rg foo src >/dev/null && echo found",
+        "git log 2>&1 | head",
     ];
 
     for (const command of reads) {
@@ -63,6 +77,17 @@ test("only commands that read pass, with arguments that keep them reading", () =
         "sed -i s/a/b/ f",
         "ls && rm x",
         "",
+        "git branch new-feature",
+        "git branch -D main",
+        "git branch -a -m old new",
+        "git -C repo commit -m x",
+        "git -C",
+        "git -C repo -c core.pager=evil log",
+        "ls 2>err.txt",
+        "ls >/dev/nullx",
+        "ls 2>/dev/null>out",
+        "ls x>/dev/null",
+        "cat 3>/dev/null",
     ];
 
     for (const command of changes) {
@@ -90,6 +115,16 @@ test("in plan mode reads and subagent spawning pass, but writes are blocked", ()
         /blocked/,
         "tools it does not know are blocked too",
     );
+
+    // A tool an extension marks: only the calls it says read pass.
+    const reads = new Map([["board", (args: Record<string, unknown>) => args.call === "list"]]);
+
+    assert.equal(blockedInPlanMode("board", { call: "list" }, false, reads), undefined);
+    assert.match(
+        blockedInPlanMode("board", { call: "create" }, false, reads) ?? "",
+        /The board tool can change things/,
+    );
+    assert.match(blockedInPlanMode("other", { call: "list" }, false, reads) ?? "", /blocked/);
     assert.equal(
         blockedInPlanMode("schedule", {}, true),
         undefined,
@@ -208,7 +243,7 @@ test("a session in plan mode is told so, cannot write, still reads, and approvin
     const said = (await modelTexts(app, id)).join("\n");
 
     assert.match(said, /Plan mode is on: The write tool can change things/);
-    assert.match(said, /plan: 1\. write the file/, "read-only bash ran and Pi answered");
+    assert.match(said, /plan: 1\. write the file/, "read-only bash ran and HADAL answered");
 
     await app.commands.approvePlan(id, owner(app));
     assert.equal((await app.harness.snapshot(PlanDoc, id, context))?.on, false);

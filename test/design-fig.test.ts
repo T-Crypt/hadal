@@ -35,7 +35,7 @@ const dirs: string[] = [];
 after(() => dirs.forEach((dir) => rmSync(dir, { recursive: true, force: true })));
 
 function project(files: Record<string, string | Buffer>): string {
-    const dir = mkdtempSync(join(tmpdir(), "pi-pocket-fig-"));
+    const dir = mkdtempSync(join(tmpdir(), "hadal-fig-"));
 
     dirs.push(dir);
 
@@ -566,7 +566,7 @@ test("a mode named for dark first makes the file dark first", () => {
     const scan = scanTokens(project({ "night.fig": night }));
     const system = load(scan);
 
-    assert.deepEqual((scan.draft.tokens.$extensions as Record<string, unknown>)["com.pi-pocket"], {
+    assert.deepEqual((scan.draft.tokens.$extensions as Record<string, unknown>)["com.hadal"], {
         mode: "dark",
     });
     assert.equal(token(system, "color.paper")?.modes.dark?.hex, "#1a1b26");

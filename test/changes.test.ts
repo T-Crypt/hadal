@@ -1,4 +1,4 @@
-// Changes: Pi's edits from its tool calls, and a repository's uncommitted changes with their diffs.
+// Changes: HADAL's edits from its tool calls, and a repository's uncommitted changes with their diffs.
 import {
     type App,
     cleanUp,
@@ -25,6 +25,13 @@ const route: FauxResponseStep = (request) => {
 
     if (role === "toolResult") {
         return fauxAssistantMessage([fauxText("done")]);
+    }
+
+    // HADAL reads a file before it changes one (read-first).
+    if (text.endsWith("read it")) {
+        return fauxAssistantMessage([fauxToolCall("read", { path: "keep.txt" })], {
+            stopReason: "toolUse",
+        });
     }
 
     if (text.endsWith("edit it")) {
@@ -72,7 +79,7 @@ before(async () => {
     gitIn("config", "user.email", "t@example.com");
     gitIn("config", "user.name", "T");
     writeFileSync(join(repo, "keep.txt"), "a\nb\n");
-    writeFileSync(join(repo, "other.txt"), "untouched by Pi\n");
+    writeFileSync(join(repo, "other.txt"), "untouched by HADAL\n");
     gitIn("add", "-A");
     gitIn("commit", "-qm", "init");
     app = await openApp(scriptedModel(route));
@@ -83,9 +90,10 @@ after(async () => {
     cleanUp();
 });
 
-test("a session's changes list git's uncommitted files, mark Pi's, and give each file's diff", async () => {
+test("a session's changes list git's uncommitted files, mark HADAL's, and give each file's diff", async () => {
     const id = await newSession(app, repo);
 
+    await say(app, id, "read it");
     await say(app, id, "edit it");
     await say(app, id, "write notes");
     await say(app, id, "write outside");
@@ -118,7 +126,7 @@ test("a session's changes list git's uncommitted files, mark Pi's, and give each
     assert.deepEqual(
         changes.piOnly.map((each) => each.path),
         ["../outside.txt"],
-        "outside the repository, only Pi's list has it",
+        "outside the repository, only HADAL's list has it",
     );
 
     assert.match(await app.workspace.changeDiff(id, owner(app), "keep.txt"), /^-b\n\+c$/m);
@@ -167,7 +175,7 @@ test("diffs read the same whatever a person's git config says", async () => {
     }
 });
 
-test("files a codemode script wrote are Pi's too, shown at the reply that ran it", async () => {
+test("files a codemode script wrote are HADAL's too, shown at the reply that ran it", async () => {
     const id = await newSession(app, repo);
 
     await say(app, id, "script it");
@@ -243,7 +251,7 @@ test("a renamed file's diff is what changed in it, under both its names", async 
     assert.doesNotMatch(diff, /^\+one$/m, "not the whole file as new");
 });
 
-test("each look finds Pi's edits since the last one, in a fork too", async () => {
+test("each look finds HADAL's edits since the last one, in a fork too", async () => {
     const folder = repository("looks", { "keep.txt": "a\nb\n" });
     const id = await newSession(app, folder);
 
@@ -256,6 +264,7 @@ test("each look finds Pi's edits since the last one, in a fork too", async () =>
         ];
     };
 
+    await say(app, id, "read it");
     await say(app, id, "edit it");
     assert.deepEqual(await byPi(id), ["keep.txt"]);
     await say(app, id, "write notes");
@@ -265,6 +274,8 @@ test("each look finds Pi's edits since the last one, in a fork too", async () =>
     const { id: fork } = await app.commands.fork(id, owner(app), { entryId: last.id });
 
     assert.deepEqual(await byPi(fork), ["keep.txt", "notes/todo.md"]);
+    // An earlier test may have left this file; read-first would refuse to overwrite it unread.
+    rmSync(join(folder, "..", "outside.txt"), { force: true });
     await say(app, fork, "write outside");
     assert.deepEqual(await byPi(fork), ["keep.txt", "notes/todo.md", "../outside.txt"]);
 });

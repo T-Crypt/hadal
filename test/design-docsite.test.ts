@@ -120,7 +120,7 @@ test("the page has a section and a link for each part of the system, and a stage
     }
 
     assert.match(html, /id="code-tokens-css"/);
-    assert.match(html, /<h1 id="overview-title">Pi Pocket<\/h1>/);
+    assert.match(html, /<h1 id="overview-title">HADAL<\/h1>/);
 });
 
 test("each mode has a switch, and the page opens in the default mode", () => {
@@ -565,7 +565,7 @@ test(
                 ),
                 true,
             );
-            assert.equal(await page.evaluate("document.title"), "Pi Pocket · Design system");
+            assert.equal(await page.evaluate("document.title"), "HADAL · Design system");
         });
     },
 );
@@ -668,7 +668,7 @@ test("a ratio is written with one decimal, cut and never rounded up; cards copy 
     );
     assert.match(
         html,
-        /<footer class="foot"><strong>Pi Pocket<\/strong> · \d+ tokens · 3 modes · 10 components · generated \d{4}-\d{2}-\d{2} by Pi Pocket<\/footer>/,
+        /<footer class="foot"><strong>HADAL<\/strong> · \d+ tokens · 3 modes · 10 components · generated \d{4}-\d{2}-\d{2} by HADAL<\/footer>/,
     );
     assert.match(html, /<h4[^>]*>Brand · Spark/);
     assert.match(
@@ -676,7 +676,7 @@ test("a ratio is written with one decimal, cut and never rounded up; cards copy 
         /<button type="button" class="sw" data-copy="color\.[a-z.-]+" title="color\.[a-z.-]+"><i /,
     );
     assert.match(html, /<select class="modesel"/);
-    assert.match(html, /<span class="brand-name">Pi Pocket<\/span>/);
+    assert.match(html, /<span class="brand-name">HADAL<\/span>/);
 });
 
 test("the page's sentences have the right number and article", () => {

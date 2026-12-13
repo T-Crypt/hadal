@@ -1,7 +1,7 @@
-// PiP, "Pi in Pocket": the owner's assistant, in a small window over whatever is open, or (Appearance → PiP → Board)
+// Lantern, "HADAL in Pocket": the owner's assistant, in a small window over whatever is open, or (Appearance → Lantern → Board)
 // opened as a conversation in the session's place, with its top bar, menu, and every step. It stays out of the way until
-// called: Alt+A, the rail's PiP button, the places, the launcher, or `/pip`; and a small mark in the corner shows only
-// while PiP works, or has something new. The panel watches PiP's conversation through a view of its own (`pipview`
+// called: Alt+A, the rail's Lantern button, the places, the launcher, or `/pip`; and a small mark in the corner shows only
+// while Lantern works, or has something new. The panel watches Lantern's conversation through a view of its own (`pipview`
 // events), so the session behind it stays as it was.
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { followUpText } from "./artifact-bridge.js";
@@ -53,7 +53,7 @@ import { MicButton, useDictation } from "./voice.js";
 const OPEN_KEY = "pocket.pip";
 const SEEN_KEY = "pocket.pip.seen";
 const DRAFT_KEY = "pip.draft";
-// Image previews and in-flight work outlive the panel, but never their PiP/account scope.
+// Image previews and in-flight work outlive the panel, but never their Lantern/account scope.
 const composerDraft = createPipDraft({
     loadText: () => personStorage.get(DRAFT_KEY) ?? "",
     saveText: (text) => personStorage.set(DRAFT_KEY, text || null),
@@ -70,7 +70,7 @@ const syncDraftScope = (state) => {
         state.pip?.id,
     );
 
-    // The quote over PiP's box goes with its draft's files: to another person, or another PiP, it was never theirs.
+    // The quote over Lantern's box goes with its draft's files: to another person, or another Lantern, it was never theirs.
     const stale = state.pipQuote;
 
     if (changed && stale) {
@@ -85,13 +85,13 @@ const syncDraftScope = (state) => {
 };
 
 syncDraftScope(store.state);
-/** How many of PiP's newest rows the panel shows: it is for the moment, and the full conversation is a tap away. */
+/** How many of Lantern's newest rows the panel shows: it is for the moment, and the full conversation is a tap away. */
 const ROWS = 80;
 /** Below this width the panel is a sheet from the bottom edge; above it, a window in the corner. */
 const NARROW = matchMedia("(max-width: 699px)");
 const REPORT = "[report] ";
 /**
- * What came from outside, as PiP gets it: a post to one of the person's webhooks (`hooks.ts`), or what happened on a
+ * What came from outside, as Lantern gets it: a post to one of the person's webhooks (`hooks.ts`), or what happened on a
  * repository they watch (`repo-watches.ts`). Which one, then the instructions and what came.
  */
 const WEBHOOK = /^\[via webhook ([^\]\n]{1,300})\] /;
@@ -99,7 +99,7 @@ const REPO_WATCH = /^\[via watch ([^\]\n]{1,300})\] /;
 
 /**
  * A webhook's post or a watch's news for reading: the person's instructions, and what came as plain text (never
- * Markdown: it is anyone's), without the note to PiP about it.
+ * Markdown: it is anyone's), without the note to Lantern about it.
  */
 function post(text) {
     const body = text.replace(
@@ -118,7 +118,7 @@ const SCHEDULED = "[scheduled] ";
 const INTRO =
     "I keep an eye on your sessions and repositories: ask what’s going on, start new work, have me check back later, or watch a repository and act when something happens.";
 
-/** Things to ask PiP on its first open: sent at once, or (ending in "…") put in the box to finish. */
+/** Things to ask Lantern on its first open: sent at once, or (ending in "…") put in the box to finish. */
 const SUGGESTIONS = [
     "What needs me?",
     "What happened today?",
@@ -127,18 +127,18 @@ const SUGGESTIONS = [
     "When CI fails on main in …",
 ];
 
-/** The server lets this person have a PiP: the owner, while its extension is on. */
+/** The server lets this person have a Lantern: the owner, while its extension is on. */
 export const pipAvailable = () => store.state.server?.pip === true;
 
 let seq = 0;
 /** The connection the panel's last "open" went to: a new one (a reconnect) is told again. */
 let toldConnection = null;
-/** The server's answer to the last "open": PiP's state, with its conversation's id. */
+/** The server's answer to the last "open": Lantern's state, with its conversation's id. */
 let opening = null;
-/** PiP's box is to take the focus as it shows, also on a phone (`focusComposer`). */
+/** Lantern's box is to take the focus as it shows, also on a phone (`focusComposer`). */
 let focusWanted = false;
 
-/** Tell the server whether this tab's panel shows: while it does, the server sends PiP's conversation. */
+/** Tell the server whether this tab's panel shows: while it does, the server sends Lantern's conversation. */
 function tellServer(on) {
     const connection = store.state.streamId;
 
@@ -172,32 +172,32 @@ function tellServer(on) {
     return asked;
 }
 
-/** Where PiP opens, as Appearance says: `"floating"` (the corner, or a phone's sheet), or `"board"`. */
+/** Where Lantern opens, as Appearance says: `"floating"` (the corner, or a phone's sheet), or `"board"`. */
 export const pipPlace = () => (prefs()?.pip === "board" ? "board" : "floating");
 
 /**
- * PiP open as a board: its conversation is the route (`showsPip`), in the session's place, with nothing (Running now, an
+ * Lantern open as a board: its conversation is the route (`showsPip`), in the session's place, with nothing (Running now, an
  * extension's page) over that place.
  */
 export const pipBoard = (state = store.state) =>
     showsPip(state) && !state.board && state.page === null;
 
-/** PiP shows, in either place: its floating panel open, or its conversation in the session's place. */
+/** Lantern shows, in either place: its floating panel open, or its conversation in the session's place. */
 export const pipShown = (state = store.state) => state.pipOpen || pipBoard(state);
 
 /** The place the open panel is in, so a change of the setting moves it. */
 let place = pipPlace();
-/** PiP was turned off in Extensions, as the server last said: the change closes the board, once. */
+/** Lantern was turned off in Extensions, as the server last said: the change closes the board, once. */
 let turnedOff = false;
 
-// A floating panel kept open across a reload, where PiP now opens as a board: its conversation's route is what is kept.
+// A floating panel kept open across a reload, where Lantern now opens as a board: its conversation's route is what is kept.
 if (store.state.pipOpen && place === "board") {
     sessionStorage.removeItem(OPEN_KEY);
     store.set({ pipOpen: false });
 }
 
-// A reconnect (or the first connection, with the panel kept open across a reload) gets the panel's view again; PiP
-// turned off in Extensions closes the panel, and the board. The setting changed while PiP shows moves it to the other
+// A reconnect (or the first connection, with the panel kept open across a reload) gets the panel's view again; Lantern
+// turned off in Extensions closes the panel, and the board. The setting changed while Lantern shows moves it to the other
 // place.
 store.subscribe((state) => {
     syncDraftScope(state);
@@ -226,8 +226,8 @@ store.subscribe((state) => {
         place = now;
 
         // Moved after this change has reached every listener (a change made from inside one would reach the listeners
-        // after it out of order), and only if the setting and PiP's place are still what they were by then. PiP's quote
-        // is PiP's wherever it shows, so it stays as it is.
+        // after it out of order), and only if the setting and Lantern's place are still what they were by then. Lantern's quote
+        // is Lantern's wherever it shows, so it stays as it is.
         if (now === "board" && state.pipOpen) {
             queueMicrotask(() => {
                 if (pipPlace() === "board" && store.state.pipOpen) {
@@ -262,14 +262,14 @@ store.subscribe((state) => {
     }
 });
 
-// A PiP notification tapped while a window is open: the worker asks that window for the panel (`sw.js`).
+// A Lantern notification tapped while a window is open: the worker asks that window for the panel (`sw.js`).
 navigator.serviceWorker?.addEventListener("message", (event) => {
     if (event.data?.type === "pocket.pip") {
         openPip();
     }
 });
 
-/** PiP's answers seen up to now: what the panel last showed, by the server's clock. */
+/** Lantern's answers seen up to now: what the panel last showed, by the server's clock. */
 function markSeen() {
     const ended = store.state.pip?.endedAt;
 
@@ -278,7 +278,7 @@ function markSeen() {
     }
 }
 
-/** PiP answered since this browser last looked, and is not at work. */
+/** Lantern answered since this browser last looked, and is not at work. */
 export function pipUnread(state = store.state) {
     const pip = state.pip;
 
@@ -291,7 +291,7 @@ export function pipUnread(state = store.state) {
     );
 }
 
-/** How long PiP's board waits for the tab to know who it is and to connect, as a page opens from a notification. */
+/** How long Lantern's board waits for the tab to know who it is and to connect, as a page opens from a notification. */
 const CONNECT_MS = 15_000;
 
 /** Resolves once the tab knows its person and has a connection to the server, or after `CONNECT_MS` anyway. */
@@ -315,7 +315,7 @@ function connected() {
 }
 
 /**
- * PiP's conversation's id, for the person signed in now; asked of the server (which makes PiP the first time) when this
+ * Lantern's conversation's id, for the person signed in now; asked of the server (which makes Lantern the first time) when this
  * tab does not know it yet. Undefined when there is none, or the person changed meanwhile.
  */
 async function pipConversation() {
@@ -335,7 +335,7 @@ async function pipConversation() {
     return account !== undefined && account === store.state.me?.id ? id : undefined;
 }
 
-/** What is in the session's place now, to see whether the person went somewhere else while PiP's id came. */
+/** What is in the session's place now, to see whether the person went somewhere else while Lantern's id came. */
 const placeNow = () => {
     const { conversationId, board, page } = store.state;
 
@@ -343,7 +343,7 @@ const placeNow = () => {
 };
 
 /**
- * Open PiP's conversation in the session's place, as a session opens. What is over that place goes, as for Running now,
+ * Open Lantern's conversation in the session's place, as a session opens. What is over that place goes, as for Running now,
  * but with `keepSheet` the sheet that moved it there (Appearance) stays.
  */
 async function openBoard(keepSheet = false) {
@@ -369,16 +369,16 @@ async function openBoard(keepSheet = false) {
     });
 }
 
-/** Open PiP where Appearance says; with `text`, put it in PiP's message box. Resolves once it is open as a board. */
+/** Open Lantern where Appearance says; with `text`, put it in Lantern's message box. Resolves once it is open as a board. */
 export function openPip(text) {
-    // A focus asked for before, by an open that did not show PiP, is not this one's.
+    // A focus asked for before, by an open that did not show Lantern, is not this one's.
     focusWanted = false;
 
     if (!pipAvailable()) {
         return Promise.resolve();
     }
 
-    // PiP's box takes it as it shows, in either place.
+    // Lantern's box takes it as it shows, in either place.
     if (text) {
         store.set({ pipDraft: { text, n: (store.state.pipDraft?.n ?? 0) + 1 } });
     }
@@ -401,8 +401,8 @@ export function openPip(text) {
 }
 
 /**
- * Ask PiP about a passage of Pi's reply in session `session` (or none): a quote strip over PiP's box holds it, and the
- * next message to PiP goes with it quoted first. The server tells PiP, unseen, which session it came from.
+ * Ask Lantern about a passage of HADAL's reply in session `session` (or none): a quote strip over Lantern's box holds it, and the
+ * next message to Lantern goes with it quoted first. The server tells Lantern, unseen, which session it came from.
  */
 export async function quotePip(passage, session) {
     store.set({
@@ -412,13 +412,13 @@ export async function quotePip(passage, session) {
     focusComposer();
 }
 
-/** Close PiP in either place: its conversation in the session's place gives way to what was there before. */
+/** Close Lantern in either place: its conversation in the session's place gives way to what was there before. */
 export function closePip() {
     const open = store.state.pipOpen;
 
     if (pipBoard()) {
         // Back to the route it was opened over (`over`, kept on its history entry through back, forward, and a reload),
-        // so no entry of PiP's stays to come back to; a sheet still open (Appearance, moving PiP to the corner) stays
+        // so no entry of Lantern's stays to come back to; a sheet still open (Appearance, moving Lantern to the corner) stays
         // over it. Reached another way (the address), it gives the place to the home screen.
         const { over: from, sheet } = store.state;
 
@@ -437,17 +437,17 @@ export function closePip() {
 
 export const togglePip = () => (pipShown() ? closePip() : openPip());
 
-/** Put `text` in PiP's box, after what is there, and open PiP. */
+/** Put `text` in Lantern's box, after what is there, and open Lantern. */
 function draftPip(text) {
     const draft = personStorage.get(DRAFT_KEY)?.trim();
 
     openPip(draft ? `${draft}\n\n${text}` : text);
 }
 
-/** Send PiP a message from anywhere (`/pip …`), and open the panel to show what it says; true when it went. */
+/** Send Lantern a message from anywhere (`/pip …`), and open the panel to show what it says; true when it went. */
 export async function askPip(text) {
     if (!pipAvailable()) {
-        notify("error", "PiP is not on here.");
+        notify("error", "Lantern is not on here.");
 
         return false;
     }
@@ -462,10 +462,10 @@ export async function askPip(text) {
     }
 
     if (!pip) {
-        notify("error", "PiP is not ready yet: your message waits in its box.");
+        notify("error", "Lantern is not ready yet: your message waits in its box.");
     }
 
-    // Not sent: the words wait in PiP's box rather than be lost (`send` said why), after what was there already.
+    // Not sent: the words wait in Lantern's box rather than be lost (`send` said why), after what was there already.
     if (pip && (await send(pip.id, text, false))) {
         return true;
     }
@@ -477,10 +477,10 @@ export async function askPip(text) {
     return false;
 }
 
-const PIP_UNAVAILABLE = "PiP is not available";
+const PIP_UNAVAILABLE = "Lantern is not available";
 
 /**
- * What `pocket.pip.ask` does for the browser module `source` names: put its text in PiP's box for the person to read,
+ * What `pocket.pip.ask` does for the browser module `source` names: put its text in Lantern's box for the person to read,
  * edit, and send; or, with `send` and only just after a tap or a key press, send it as the person's own message. The
  * text starts with where it came from, as an artifact's follow-up does, so it never reads as a command. The answer says
  * why nothing happened, or whether the message went (`sent` is false when it waits in the box).
@@ -505,7 +505,7 @@ export async function askPipFrom(source, text, send) {
     return { ok: true, sent: await askPip(words) };
 }
 
-/** Send PiP a message; false when it did not go (a notice says why). PiP made just now is waited for. */
+/** Send Lantern a message; false when it did not go (a notice says why). Lantern made just now is waited for. */
 async function send(id, text, busy, attachments = [], about = undefined) {
     const account = store.state.me?.id;
     const target = id ?? store.state.pip?.id ?? (await opening)?.id;
@@ -515,7 +515,7 @@ async function send(id, text, busy, attachments = [], about = undefined) {
     }
 
     if (target === undefined) {
-        notify("error", "PiP is not ready yet. Try again in a moment.");
+        notify("error", "Lantern is not ready yet. Try again in a moment.");
 
         return false;
     }
@@ -526,7 +526,7 @@ async function send(id, text, busy, attachments = [], about = undefined) {
             ...(attachments.length > 0 ? { attachments } : {}),
             ...(about === undefined ? {} : { about }),
             requestId: uid(),
-            // Words for PiP while it works change what it does now, rather than wait for it.
+            // Words for Lantern while it works change what it does now, rather than wait for it.
             ...(busy ? { mode: "steer" } : {}),
         }),
     );
@@ -535,17 +535,17 @@ async function send(id, text, busy, attachments = [], about = undefined) {
 }
 
 /**
- * Compact PiP's context: older messages become a summary PiP writes without what came from outside (`pip-compact.ts`).
+ * Compact Lantern's context: older messages become a summary Lantern writes without what came from outside (`pip-compact.ts`).
  * `focus`, the person's words, is what the summary should keep in mind. A notice says when it is done.
  */
 function compactPip(id, focus) {
     return attempt(() => api(`c/${id}/compact`, focus ? { instructions: focus } : {}));
 }
 
-/** `/compact`, or `/compact what to keep in mind`, typed in PiP's box. */
+/** `/compact`, or `/compact what to keep in mind`, typed in Lantern's box. */
 const COMPACT = /^\/compact(?:\s+([\s\S]*))?$/;
 
-/** How close PiP is to its own compaction limit, never beyond the model's context window. */
+/** How close Lantern is to its own compaction limit, never beyond the model's context window. */
 function PipContext({ stats, window }) {
     if (!window || stats?.contextTokens === undefined) {
         return null;
@@ -556,12 +556,12 @@ function PipContext({ stats, window }) {
     const limit = at > 0 ? Math.min(at, window) : window;
     const percent = Math.min(100, Math.round((used / limit) * 100));
     const about = stats.contextEstimated ? "~" : "";
-    const tokens = `${about}${formatTokens(used)} of ${formatTokens(limit)} tokens in PiP's context.`;
+    const tokens = `${about}${formatTokens(used)} of ${formatTokens(limit)} tokens in Lantern's context.`;
     const when =
         at > window
-            ? `PiP's idle compaction limit is ${formatTokens(at)} tokens.`
+            ? `Lantern's idle compaction limit is ${formatTokens(at)} tokens.`
             : at > 0
-              ? `PiP compacts itself above ${formatTokens(at)} once idle.`
+              ? `Lantern compacts itself above ${formatTokens(at)} once idle.`
               : "Compact it when it grows.";
     const cap = at > window ? " The meter is capped at the model's context window." : "";
     const title = `${tokens} ${when}${cap}`;
@@ -577,7 +577,7 @@ function PipContext({ stats, window }) {
     </span>`;
 }
 
-/** Focus PiP's box: now, or as it shows, when its conversation comes after the route (the board's first open). */
+/** Focus Lantern's box: now, or as it shows, when its conversation comes after the route (the board's first open). */
 function focusComposer() {
     focusWanted = true;
     requestAnimationFrame(() => {
@@ -590,15 +590,15 @@ function focusComposer() {
     });
 }
 
-/** A message in PiP's conversation without the "[from: Name]" a server with several people puts first. */
+/** A message in Lantern's conversation without the "[from: Name]" a server with several people puts first. */
 const written = (text) => text.replace(/^\[from: [^\]\n]{1,60}\] /, "");
 
 /**
- * PiP's words with bare session addresses (`/s/12`, as reports and tool results write them) made links named after
+ * Lantern's words with bare session addresses (`/s/12`, as reports and tool results write them) made links named after
  * their sessions. Links already written stay as they are.
  */
 function linkSessions(text) {
-    // What sessions said comes fenced for PiP (`pip.ts`); people read it as it is.
+    // What sessions said comes fenced for Lantern (`pip.ts`); people read it as it is.
     text = text.replace(/\n?<\/?session-output>\n?/g, "\n");
     // `“Title” (/s/12)`, as reports name a session: one link.
     const named = text.replace(/“([^”\n[\]]{1,120})” \(\/s\/(\d+)\)/g, "[$1](/s/$2)");
@@ -611,7 +611,7 @@ function linkSessions(text) {
     });
 }
 
-/** The session a link in PiP's words opens: `/s/12`, written whole or as an address of this app. */
+/** The session a link in Lantern's words opens: `/s/12`, written whole or as an address of this app. */
 function sessionOf(anchor) {
     const href = anchor.getAttribute("href") ?? "";
     const match = /^(?:https?:\/\/[^/]+)?\/s\/(\d+)\/?$/.exec(href);
@@ -623,7 +623,7 @@ function sessionOf(anchor) {
 
 // ─── The panel ──────────────────────────────────────────────────────────────
 
-/** A report from a session PiP follows, or a webhook's post (with what came as `data`): folded until opened. */
+/** A report from a session Lantern follows, or a webhook's post (with what came as `data`): folded until opened. */
 function Report({ text, label = "Report", data = null, conversationId }) {
     const [open, setOpen] = useState(false);
 
@@ -676,7 +676,7 @@ function attachedFiles(block) {
     });
 }
 
-/** One of the panel's rows: a message, a report, a group of PiP's calls, or its words. */
+/** One of the panel's rows: a message, a report, a group of Lantern's calls, or its words. */
 function Item({ item, last, busy, conversationId }) {
     if (item.type === "row") {
         const entry = item.entry;
@@ -728,7 +728,7 @@ function Item({ item, last, busy, conversationId }) {
                 (file) => !pictures.some((picture) => picture.file === file),
             );
 
-            // A passage asked about (Ask PiP) shows as a quote block above the words, as in a session.
+            // A passage asked about (Ask Lantern) shows as a quote block above the words, as in a session.
             const quote = splitQuote(text);
 
             return html`<div class="pip-you">
@@ -830,7 +830,7 @@ function Welcome({ id, name, hasModel }) {
     const first = (name ?? "").split(/\s+/)[0];
 
     return html`<div class="pip-welcome">
-        <p class="pip-hello">Hi${first ? ` ${first}` : ""}. I’m PiP.</p>
+        <p class="pip-hello">Hi${first ? ` ${first}` : ""}. I’m Lantern.</p>
         <p class="pip-intro">${INTRO}</p>
         ${
             !hasModel &&
@@ -864,7 +864,7 @@ function Welcome({ id, name, hasModel }) {
 }
 
 /**
- * PiP's one message box, with its one draft (`composerDraft`): in its panel, or with `board` in the session's place,
+ * Lantern's one message box, with its one draft (`composerDraft`): in its panel, or with `board` in the session's place,
  * where it takes what is put into that place's box (`insertIntoComposer`) and has the session box's theme parts.
  */
 function Composer({ id, busy, board = false }) {
@@ -877,7 +877,7 @@ function Composer({ id, busy, board = false }) {
     const ref = useRef(null);
     const picker = useRef(null);
     const draft = store.state.pipDraft;
-    // A passage to ask about (Ask PiP by a selection): it goes quoted before the next message.
+    // A passage to ask about (Ask Lantern by a selection): it goes quoted before the next message.
     const quote = store.state.pipQuote;
     const change = composerDraft.changeText;
     const uploading = files.some((file) => file.state === "uploading");
@@ -902,12 +902,12 @@ function Composer({ id, busy, board = false }) {
         }
     };
 
-    // PiP's box takes Alt+V while it shows, over the session's.
+    // Lantern's box takes Alt+V while it shows, over the session's.
     const dictation = useDictation(ref, change, { top: true });
 
     useLayoutEffect(fit, [text]);
     // A phone's keyboard would cover the panel as it opens: there, the box waits for a tap, unless one asked for the
-    // focus (Ask PiP). Elsewhere it takes the focus as it mounts, in the same task as the key that opened it, so the
+    // focus (Ask Lantern). Elsewhere it takes the focus as it mounts, in the same task as the key that opened it, so the
     // next keys land here.
     useLayoutEffect(() => {
         if (!NARROW.matches || focusWanted) {
@@ -957,7 +957,7 @@ function Composer({ id, busy, board = false }) {
         }
 
         if (compact && id === undefined) {
-            notify("error", "PiP is not ready yet. Try again in a moment.");
+            notify("error", "Lantern is not ready yet. Try again in a moment.");
 
             return;
         }
@@ -969,7 +969,7 @@ function Composer({ id, busy, board = false }) {
         }
 
         // What shows is what goes: words still coming would land in the emptied box. The quote goes with the words, out
-        // of PiP's box at once, so neither of PiP's places offers it again while it goes.
+        // of Lantern's box at once, so neither of Lantern's places offers it again while it goes.
         dictation.stop(true);
         dropQuote(quoted);
         let success = false;
@@ -1042,7 +1042,7 @@ function Composer({ id, busy, board = false }) {
         }
         ${
             files.length > 0 &&
-            html`<div class="pip-attachments" aria-label="Files attached to PiP">
+            html`<div class="pip-attachments" aria-label="Files attached to Lantern">
                 ${files.map(
                     (file) => html`<div class="pip-attachment" key=${file.key}>
                         ${file.preview && html`<${Thumb} src=${file.preview} alt=${file.name} />`}
@@ -1100,7 +1100,7 @@ function Composer({ id, busy, board = false }) {
             <button
                 type="button"
                 class="icon-button pip-attach"
-                aria-label="Attach files to PiP"
+                aria-label="Attach files to Lantern"
                 title="Attach files. Images need an image-capable model to be read inline."
                 disabled=${id === undefined}
                 onClick=${() => picker.current?.click()}
@@ -1111,8 +1111,8 @@ function Composer({ id, busy, board = false }) {
                 ref=${ref}
                 rows="1"
                 value=${text}
-                placeholder=${dictation.listening ? "Listening…" : busy ? "Tell PiP more…" : "Ask PiP…"}
-                aria-label="Message to PiP"
+                placeholder=${dictation.listening ? "Listening…" : busy ? "Tell Lantern more…" : "Ask Lantern…"}
+                aria-label="Message to Lantern"
                 enterkeyhint="send"
                 onInput=${(event) => change(event.currentTarget.value)}
                 onPaste=${onPaste}
@@ -1145,7 +1145,7 @@ function Composer({ id, busy, board = false }) {
                     ? html`<button
                           type="button"
                           class="icon-button pip-send"
-                          aria-label="Stop PiP"
+                          aria-label="Stop Lantern"
                           title="Stop"
                           onClick=${() => attempt(() => api(`c/${id}/abort`, {}))}
                       >
@@ -1155,7 +1155,7 @@ function Composer({ id, busy, board = false }) {
                           type="submit"
                           class="icon-button pip-send"
                           data-part=${board ? "send-button" : undefined}
-                          aria-label="Send to PiP"
+                          aria-label="Send to Lantern"
                           disabled=${sendDisabled}
                       >
                           <${Icon} name="send" size=${18} />
@@ -1165,18 +1165,18 @@ function Composer({ id, busy, board = false }) {
     </div>`;
 }
 
-/** When PiP takes a message that waits: a steer at its next pause, a queued one when it finishes its work. */
+/** When Lantern takes a message that waits: a steer at its next pause, a queued one when it finishes its work. */
 const pendingWhen = (item, busy) =>
     !busy
-        ? "Waiting for PiP"
+        ? "Waiting for Lantern"
         : item.mode === "steer"
-          ? "PiP reads this at its next pause"
-          : "PiP reads this when it finishes";
+          ? "Lantern reads this at its next pause"
+          : "Lantern reads this when it finishes";
 
-/** Who sent a message, as the server writes it at the start when several people use Pi (`FROM_PREFIX`). */
+/** Who sent a message, as the server writes it at the start when several people use HADAL (`FROM_PREFIX`). */
 const FROM = /^\[from: [^\]\n]{1,60}\] /;
 
-/** Your messages in `view` (PiP's) that wait while PiP works: shown at once, as waiting, until PiP takes them. */
+/** Your messages in `view` (Lantern's) that wait while Lantern works: shown at once, as waiting, until Lantern takes them. */
 function Waiting({ id, view, busy }) {
     const me = store.state.me;
 
@@ -1207,7 +1207,7 @@ function Waiting({ id, view, busy }) {
 }
 
 /**
- * PiP's conversation as a board: in the session composer's place, PiP's own box (the panel's, with the same draft),
+ * Lantern's conversation as a board: in the session composer's place, Lantern's own box (the panel's, with the same draft),
  * the messages that wait over it, and `children` (the status line) under it.
  */
 export function PipBoardBox({ children }) {
@@ -1241,7 +1241,7 @@ function PipPanel({ leaving, scrim }) {
     const busy = live.busy === true;
     const model = modelLabel(view.agent);
     const thinking = view.agent?.thinkingLevel === "off" ? "" : (view.agent?.thinkingLevel ?? "");
-    // Calls of PiP's held for approval: the panel cannot answer them, so it says so and leads to where they can be.
+    // Calls of Lantern's held for approval: the panel cannot answer them, so it says so and leads to where they can be.
     const waiting = ready ? (view.approvals ?? []) : [];
     const compacting = ready && (live.compactions ?? []).length > 0;
     const status =
@@ -1302,7 +1302,7 @@ function PipPanel({ leaving, scrim }) {
         ref=${ref}
         role="dialog"
         aria-modal=${NARROW.matches ? "true" : undefined}
-        aria-label="PiP, your assistant"
+        aria-label="Lantern, your assistant"
     >
         <div class="pip-resize pip-resize-left" data-pip-resize="left" aria-hidden="true"></div>
         <div class="pip-resize pip-resize-top" data-pip-resize="top" aria-hidden="true"></div>
@@ -1314,14 +1314,14 @@ function PipPanel({ leaving, scrim }) {
             </span>
             <div class="pip-heading">
                 <div class="pip-title-line">
-                    <h2>PiP</h2>
+                    <h2>Lantern</h2>
                     <span class="pip-status" aria-live="polite">${status}</span>
                 </div>
                 <button
                     class="model-chip pip-model"
                     disabled=${!ready || busy || compacting}
-                    aria-label=${`PiP model: ${model}${thinking ? ` · ${thinking}` : ""}`}
-                    title="Change PiP's model and thinking level"
+                    aria-label=${`Lantern model: ${model}${thinking ? ` · ${thinking}` : ""}`}
+                    title="Change Lantern's model and thinking level"
                     onClick=${() => openSheet({ type: "model", pipId: id })}
                 >
                     <span class="model-name">
@@ -1337,7 +1337,7 @@ function PipPanel({ leaving, scrim }) {
             <button
                 class="icon-button"
                 aria-label="Compact"
-                title="Compact: PiP keeps a summary of older messages, and reads less each time"
+                title="Compact: Lantern keeps a summary of older messages, and reads less each time"
                 disabled=${!ready || busy || compacting || rows.length === 0}
                 onClick=${() => compactPip(id)}
             >
@@ -1346,15 +1346,16 @@ function PipPanel({ leaving, scrim }) {
             <button
                 class="icon-button"
                 aria-label="Start fresh"
-                title="Start fresh: PiP forgets this conversation"
+                title="Start fresh: Lantern forgets this conversation"
                 disabled=${!ready || busy || rows.length === 0}
                 onClick=${() =>
-                    confirm("Start fresh? PiP forgets this conversation; you can still read it.") &&
-                    attempt(() => api(`c/${id}/reset`, {}))}
+                    confirm(
+                        "Start fresh? Lantern forgets this conversation; you can still read it.",
+                    ) && attempt(() => api(`c/${id}/reset`, {}))}
             >
                 <${Icon} name="reload" size=${18} />
             </button>
-            <button class="icon-button" aria-label="Close PiP" title="Close (Esc)" onClick=${closePip}>
+            <button class="icon-button" aria-label="Close Lantern" title="Close (Esc)" onClick=${closePip}>
                 <${Icon} name="close" size=${18} />
             </button>
         </header>
@@ -1370,7 +1371,7 @@ function PipPanel({ leaving, scrim }) {
         >
             ${
                 !ready
-                    ? html`<div class="pip-loading"><${Spinner} label="Waking PiP" /></div>`
+                    ? html`<div class="pip-loading"><${Spinner} label="Waking Lantern" /></div>`
                     : rows.length === 0 && !busy
                       ? html`<${Welcome}
                             id=${id}
@@ -1404,7 +1405,7 @@ function PipPanel({ leaving, scrim }) {
             waiting.length > 0 &&
             html`<div class="pip-approval" role="status">
                 <${Icon} name="shield" size=${14} />
-                <span class="grow">PiP waits for your approval: ${waiting[0].tool}</span>
+                <span class="grow">Lantern waits for your approval: ${waiting[0].tool}</span>
                 <button
                     type="button"
                     class="button small"
@@ -1421,7 +1422,7 @@ function PipPanel({ leaving, scrim }) {
     </section>`;
 }
 
-/** The mark in the corner: only while PiP works, or has something new. */
+/** The mark in the corner: only while Lantern works, or has something new. */
 function PipBubble() {
     const { pip } = store.state;
     const unread = pipUnread();
@@ -1437,8 +1438,8 @@ function PipBubble() {
 
     return html`<button
         class=${`pip-bubble ${kept} ${leaving ? "leaving" : ""}`}
-        aria-label=${kept === "busy" ? "PiP is working: open PiP" : "PiP has something new: open PiP"}
-        title="PiP (Alt+A)"
+        aria-label=${kept === "busy" ? "Lantern is working: open Lantern" : "Lantern has something new: open Lantern"}
+        title="Lantern (Alt+A)"
         onClick=${() => openPip()}
     >
         <${Icon} name="pip" size=${22} />
@@ -1446,9 +1447,9 @@ function PipBubble() {
     </button>`;
 }
 
-/** PiP's panel while it is open (kept a moment after, to animate out), or its mark while it is not. */
+/** Lantern's panel while it is open (kept a moment after, to animate out), or its mark while it is not. */
 export function PipHost() {
-    // Never in both places: while PiP's conversation is in the session's place (moving from there to the corner, say),
+    // Never in both places: while Lantern's conversation is in the session's place (moving from there to the corner, say),
     // the panel waits.
     const open = store.state.pipOpen && pipAvailable() && !pipBoard();
     const [kept, leaving] = usePresence(open || null, 180);
@@ -1477,7 +1478,7 @@ export function PipHost() {
         <${PipPanel} leaving=${leaving} scrim=${scrim} />`;
 }
 
-/** PiP in the rail: the way to it that is always there, marked while it works or has something new. */
+/** Lantern in the rail: the way to it that is always there, marked while it works or has something new. */
 export function PipRailButton() {
     if (!pipAvailable()) {
         return null;
@@ -1491,8 +1492,8 @@ export function PipRailButton() {
         class=${`rail-button rail-pip ${pip?.busy ? "lit" : ""} ${pipOpen ? "open" : ""}`}
         data-part="rail-button"
         data-state=${railState(pipOpen, Boolean(pip?.busy))}
-        title="PiP, your assistant (Alt+A)"
-        aria-label=${["PiP", pip?.busy && "working", unread && "something new"].filter(Boolean).join(", ")}
+        title="Lantern, your assistant (Alt+A)"
+        aria-label=${["Lantern", pip?.busy && "working", unread && "something new"].filter(Boolean).join(", ")}
         aria-pressed=${pipOpen}
         onClick=${togglePip}
     >

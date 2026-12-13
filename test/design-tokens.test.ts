@@ -443,7 +443,7 @@ test("tiers: by group name, by extension, by reference, by role words, by compon
                 $type: "color",
                 blue: { 500: { $value: "#37f" } },
                 bg: { page: { $value: "{primitive.gray.900}" } },
-                raw: { $value: "#222", $extensions: { "com.pi-pocket": { tier: "component" } } },
+                raw: { $value: "#222", $extensions: { "com.hadal": { tier: "component" } } },
             },
             space: { $type: "dimension", 4: { $value: "16px" } },
             button: { primary: { bg: { $type: "color", $value: "{color.bg.page}" } } },
@@ -529,14 +529,14 @@ test("modes: a token only in a mode file, a type change, a bad name, and the def
 test("modes: the default mode can be named, the order puts dark first, and a scheme comes from the file, the name, or the page color", () => {
     const system = build(
         {
-            $extensions: { "com.pi-pocket": { name: "Brand", mode: "day" } },
+            $extensions: { "com.hadal": { name: "Brand", mode: "day" } },
             color: { $type: "color", bg: { $value: "#ffffff" } },
         },
         {
             modes: {
                 zebra: { color: { bg: { $value: "#ff0000" } } },
                 night: {
-                    $extensions: { "com.pi-pocket": { colorScheme: "dark" } },
+                    $extensions: { "com.hadal": { colorScheme: "dark" } },
                     color: { bg: { $value: "#808080" } },
                 },
                 dark: { color: { bg: { $value: "#000000" } } },
@@ -575,17 +575,17 @@ test("contrast pairs are checked in every mode, with the ratio kept", () => {
                     ok: {
                         $value: "#111111",
                         $extensions: {
-                            "com.pi-pocket": { contrast: { on: "{color.bg}", min: 4.5 } },
+                            "com.hadal": { contrast: { on: "{color.bg}", min: 4.5 } },
                         },
                     },
                     weak: {
                         $value: "#999999",
-                        $extensions: { "com.pi-pocket": { contrast: { on: "color.bg" } } },
+                        $extensions: { "com.hadal": { contrast: { on: "color.bg" } } },
                     },
                     many: {
                         $value: "#111111",
                         $extensions: {
-                            "com.pi-pocket": {
+                            "com.hadal": {
                                 contrast: [
                                     { on: "{color.bg}", min: 7 },
                                     { on: "{color.panel}", min: 4.5 },
@@ -638,18 +638,18 @@ test("a bad contrast declaration is an error that shows the shape", () => {
             bg: { $value: "#fff" },
             a: {
                 $value: "#000",
-                $extensions: { "com.pi-pocket": { contrast: { on: "{color.nope}" } } },
+                $extensions: { "com.hadal": { contrast: { on: "{color.nope}" } } },
             },
             b: {
                 $value: "#000",
-                $extensions: { "com.pi-pocket": { contrast: { on: "{color.bg}", min: 40 } } },
+                $extensions: { "com.hadal": { contrast: { on: "{color.bg}", min: 40 } } },
             },
         },
         space: {
             $type: "dimension",
             s: {
                 $value: "1px",
-                $extensions: { "com.pi-pocket": { contrast: { on: "{color.bg}" } } },
+                $extensions: { "com.hadal": { contrast: { on: "{color.bg}" } } },
             },
         },
     });
@@ -756,7 +756,7 @@ test("the semantic tier pairs aliases with the role words, and a system of palet
 test("composite values come back fully resolved in every mode: no reference is left in a value", () => {
     const system = build(
         {
-            $extensions: { "com.pi-pocket": { mode: "day" } },
+            $extensions: { "com.hadal": { mode: "day" } },
             color: {
                 $type: "color",
                 ink: { $value: "#101820" },

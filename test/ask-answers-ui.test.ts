@@ -1,4 +1,4 @@
-// A Pi asks card keeps its unsent answers per person (`web/person-storage.js`) until it goes.
+// A HADAL asks card keeps its unsent answers per person (`web/person-storage.js`) until it goes.
 import {
     type App,
     cleanUp,

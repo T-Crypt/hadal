@@ -1,5 +1,5 @@
 // DTCG has two forms of its basic values: strings (the 2021 to 2024 drafts: `"#7aa2f7"`, `"16px"`) and objects (the 2025.10 draft: `{ colorSpace, components, alpha, hex }`, `{ value, unit }`).
-// The default is the string form (`"2021"`); `$extensions["com.pi-pocket"].format: "2025.10"` in `tokens.json` gives the object form. A file has one form throughout.
+// The default is the string form (`"2021"`); `$extensions["com.hadal"].format: "2025.10"` in `tokens.json` gives the object form. A file has one form throughout.
 import type { CompileInput } from "./tokens-compile.ts";
 import { colorObjectCss, parseColor, toHex, type Rgba } from "./color.ts";
 import type { ResolvedToken, TokenType } from "./system-types.ts";
@@ -177,7 +177,7 @@ export function dtcgJson(system: CompileInput, mode: string): string {
                 ? `${system.name}: every token in the ${mode} mode, references followed. DTCG draft 2025.10: a color is { colorSpace, components, alpha, hex }, a dimension or a duration is { value, unit }.`
                 : `${system.name}: every token in the ${mode} mode, references followed. DTCG, the 2021 to 2024 drafts' string forms (the default): a color is "#7aa2f7", a dimension is "16px". Set "format": "2025.10" in tokens.json for the object forms.`,
         $extensions: {
-            "com.pi-pocket": { mode, colorScheme: schemeOf(system, mode), format: draft },
+            "com.hadal": { mode, colorScheme: schemeOf(system, mode), format: draft },
         },
     };
 

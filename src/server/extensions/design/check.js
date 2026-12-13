@@ -1,5 +1,5 @@
 // The Check dock: the server renders a design and checks it against the design system and the page's own basics; this
-// lists the findings, pins each to its element, and puts one message with all of them in the message box for Pi.
+// lists the findings, pins each to its element, and puts one message with all of them in the message box for HADAL.
 import { exportViewport, sizeOf } from "./devices.js";
 import { checkMessage } from "./messages.js";
 import { resolveDevice } from "./state.js";
@@ -608,7 +608,7 @@ export function createCheck(env, DockHead) {
                         report &&
                         shownFindings.length > 0 &&
                         html`<button type="button" class="button primary" onClick=${send}>
-                            <${Ico} name="send" size=${15} /> Send ${shownFindings.length} to Pi
+                            <${Ico} name="send" size=${15} /> Send ${shownFindings.length} to HADAL
                         </button>`
                     }
                     <button type="button" class="button" disabled=${running} onClick=${() => run()}>

@@ -9,6 +9,7 @@ import { readState, writeState } from "../artifact-state.ts";
 import { outcome } from "../background.ts";
 import type { Attachment, SubmitRequest } from "../commands.ts";
 import { HttpError } from "../errors.ts";
+import { contextDiff } from "../context-meter.ts";
 import type { CommandRequest } from "../extension-commands.ts";
 import { prepareModelImage } from "../model-images.ts";
 import { reveal } from "../reveal.ts";
@@ -248,6 +249,17 @@ export async function conversationRoutes(
         return json(response, 200, { ok: true });
     }
 
+    // Someone started writing: load the session's local model while they do (`PocketApp.warmFor`).
+    if (third === "warm" && method === "POST") {
+        return json(response, 200, { warming: await app.warmFor(id, user) });
+    }
+
+    if (third === "browser-use" && method === "POST") {
+        await app.commands.setBrowserUse(id, user, (await readJson<{ on?: unknown }>(request)).on);
+
+        return json(response, 200, { ok: true });
+    }
+
     if (third === "plan" && method === "POST") {
         const body = await readJson<{ on?: unknown; approve?: unknown }>(request);
 
@@ -256,6 +268,24 @@ export async function conversationRoutes(
         }
 
         await app.commands.setPlan(id, user, body.on);
+
+        return json(response, 200, { ok: true });
+    }
+
+    if (third === "router" && method === "POST") {
+        const body = await readJson<{ router?: unknown }>(request);
+
+        await app.commands.setRouter(id, user, body.router ?? null);
+
+        return json(response, 200, { ok: true });
+    }
+
+    if (third === "subagents" && method === "POST") {
+        await app.commands.setSubagents(
+            id,
+            user,
+            await readJson<{ mode?: unknown; models?: unknown }>(request),
+        );
 
         return json(response, 200, { ok: true });
     }
@@ -373,7 +403,7 @@ export async function conversationRoutes(
         return json(response, 200, { ok: true });
     }
 
-    // Whether Pi trusts the session's project, which its own skills wait for; only the owner answers.
+    // Whether HADAL trusts the session's project, which its own skills wait for; only the owner answers.
     if (third === "trust" && method === "GET") {
         return json(response, 200, app.projectTrust(id, user));
     }
@@ -460,6 +490,31 @@ export async function conversationRoutes(
         }
 
         return serveImage(request, response, app.workspace.conversationFile(user, id, requested));
+    }
+
+    if (third === "context-meter" && method === "GET" && fourth === undefined) {
+        const meter = await app.contextMeter(id);
+        const baseline = await app.contextBaseline(id);
+
+        return json(
+            response,
+            200,
+            baseline === undefined
+                ? { ...meter, baseline: undefined }
+                : { ...meter, baseline, diff: contextDiff(meter.rows, baseline.rows) },
+        );
+    }
+
+    // The owner's reference point for where the context goes: take it before a change, diff the next meter against
+    // it, and clear it when the change is done with.
+    if (third === "context-meter" && fourth === "baseline" && method === "POST") {
+        return json(response, 200, await app.takeContextBaseline(id));
+    }
+
+    if (third === "context-meter" && fourth === "baseline" && method === "DELETE") {
+        await app.clearContextBaseline(id);
+
+        return json(response, 200, { ok: true });
     }
 
     // A file of the session's folder as a download (a design's export): whom the file viewer lets read it, as it is.
@@ -656,7 +711,7 @@ export async function conversationRoutes(
     }
 
     // A session's background commands, newest first, and what one of them prints as it runs: anyone who may see the
-    // session watches them, also one who only watches. A look moves nothing: what Pi reads next stays as it is.
+    // session watches them, also one who only watches. A look moves nothing: what HADAL reads next stays as it is.
     if (third === "background" && fourth === undefined && method === "GET") {
         app.requireSee(user, id);
 
@@ -711,7 +766,7 @@ export async function conversationRoutes(
         });
     }
 
-    // Running now's Stop for a command Pi runs in the background: anyone who may steer the session.
+    // Running now's Stop for a command HADAL runs in the background: anyone who may steer the session.
     if (
         third === "background" &&
         fourth !== undefined &&

@@ -151,6 +151,35 @@ export const THEMES = {
             bright_yellow: "#d8a657",
         },
     },
+    // HADAL's own colors, the default: the bell, in steel. Depths fall from the surface down as etched plates; the
+    // accent is the one point of light, never decoration. Contrast measured on depth-0/1/2 (rendered pixels): ink-1
+    // 16.7/15.6/13.8, ink-2 7.8/7.3/6.5, ink-3 7.0/6.5/5.7, signal 11.8/11.0/9.7, signal-2 8.3/7.8/6.9, ok
+    // 12.6/11.8/10.4, warn 11.9/11.1/9.8, err 8.5/8.0/7.1; the mute ink 3.8/3.6/3.2 is never text. WCAG AA text is 4.5.
+    hadal: {
+        name: "HADAL",
+        colors: {
+            mode: "dark",
+            accent: "#65d9ff",
+            selection: "#1d3040",
+            muted: "#5b7284",
+            background: "#10181e",
+            dark_background: "#0c1319",
+            darker_background: "#0a1014",
+            lighter_background: "#18242c",
+            foreground: "#91a9bc",
+            dark_foreground: "#5b7284",
+            light_foreground: "#c7d9ea",
+            bright_foreground: "#e5f1fc",
+            red: "#ff8a9b",
+            yellow: "#f0c674",
+            orange: "#f09b5d",
+            green: "#72e6c1",
+            cyan: "#65d9ff",
+            blue: "#7ec8ff",
+            magenta: "#7fb2c8",
+            bright_yellow: "#f5d488",
+        },
+    },
     hackerman: {
         name: "Hackerman",
         colors: {
@@ -551,6 +580,32 @@ export const THEMES = {
             blue: "#1a1a1a",
             magenta: "#2e2e2e",
             bright_yellow: "#4a4a4a",
+        },
+    },
+    // The look HADAL shipped with until the bell: the hadal zone, the blue water depth. Kept selectable.
+    zone: {
+        name: "Zone",
+        colors: {
+            mode: "dark",
+            accent: "#65d9ff",
+            selection: "#1c3350",
+            muted: "#526b82",
+            background: "#0d1b2c",
+            dark_background: "#081420",
+            darker_background: "#050d19",
+            lighter_background: "#152b40",
+            foreground: "#91a9bc",
+            dark_foreground: "#526b82",
+            light_foreground: "#c7d9ea",
+            bright_foreground: "#e5f1fc",
+            red: "#ff8a9b",
+            yellow: "#f0c674",
+            orange: "#f09b5d",
+            green: "#72e6c1",
+            cyan: "#65d9ff",
+            blue: "#7ec8ff",
+            magenta: "#9b8aff",
+            bright_yellow: "#f5d488",
         },
     },
 };

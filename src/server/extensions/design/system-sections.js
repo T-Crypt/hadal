@@ -1025,8 +1025,8 @@ export function createSystemSections(env, widgets) {
                     !ctx.query &&
                     html`<p class="muted">
                         A component is a button, a field, or a card, written once with the system's
-                        tokens, with each of its states (default, hover, focus, disabled, error). Pi
-                        reuses their markup in designs.
+                        tokens, with each of its states (default, hover, focus, disabled, error).
+                        HADAL reuses their markup in designs.
                     </p>`
                 }
                 ${
@@ -1037,7 +1037,7 @@ export function createSystemSections(env, widgets) {
                         class="button primary"
                         onClick=${() => env.askPi("components")}
                     >
-                        <${Ico} name="sparkle" size=${15} /> Ask Pi for the core components
+                        <${Ico} name="sparkle" size=${15} /> Ask HADAL for the core components
                     </button>`
                 }
             </div>`;
@@ -1055,7 +1055,7 @@ export function createSystemSections(env, widgets) {
                 class="dsn-link dsy-more"
                 onClick=${() => env.askPi("component")}
             >
-                <${Ico} name="sparkle" size=${14} /> Ask Pi for another component
+                <${Ico} name="sparkle" size=${14} /> Ask HADAL for another component
             </button>`
         }`;
     }
@@ -1109,7 +1109,7 @@ export function createSystemSections(env, widgets) {
                 <h3>No guidelines yet</h3>
                 <p class="muted">
                     Guidelines are the rules in words: the voice, the layout, what to do and what
-                    not to do. Pi reads them before it designs.
+                    not to do. HADAL reads them before it designs.
                 </p>
                 ${
                     ctx.canEdit &&
@@ -1126,7 +1126,7 @@ export function createSystemSections(env, widgets) {
                             class="button"
                             onClick=${() => env.askPi("guidelines")}
                         >
-                            <${Ico} name="sparkle" size=${15} /> Ask Pi
+                            <${Ico} name="sparkle" size=${15} /> Ask HADAL
                         </button>
                     </div>`
                 }

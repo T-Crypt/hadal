@@ -3,7 +3,7 @@
  * replaces them in one step: a tool call already running finishes on the old code, the next one uses the new code.
  * Web files only need the browsers to reload.
  *
- * Modules come from two folders: Pi Pocket's own (`src/server/extensions/`), and the owner's drop-ins
+ * Modules come from two folders: HADAL's own (`src/server/extensions/`), and the owner's drop-ins
  * (`extensions/` in the data folder), which load after them and stay off until the owner turns them on. The owner
  * can turn modules off and on from the app. A module that is off is not loaded, and turning one off uninstalls what
  * it installed; a tool call already running still finishes. What a module adds to the app (routes, a browser module,
@@ -48,6 +48,7 @@ const ORDER = [
     "browser.ts",
     "diagrams.ts",
     "subagents.ts",
+    "routers.ts",
     "agent-teams.ts",
     "schedules.ts",
     "background.ts",
@@ -59,6 +60,18 @@ const ORDER = [
     "memory.ts",
     "pip.ts",
     "triggers.ts",
+    "read-economy.ts",
+    "loop-guard.ts",
+    "pruner.ts",
+    "tool-repair.ts",
+    "bash-timeout.ts",
+    "quiet-shell.ts",
+    "read-first.ts",
+    // After every module that wraps bash, read, write or edit: its wrap is the outermost, so theirs see the host's
+    // environment and never the `host` argument.
+    "hosts.ts",
+    "todo.ts",
+    "today.ts",
     "gallery.ts",
     "session-tags.ts",
     "ask.ts",
@@ -67,6 +80,11 @@ const ORDER = [
     "design.ts",
     "tool-search.ts",
 ];
+/**
+ * Modules installed after every other one, drop-ins included: the day is the one prompt line that changes on its own,
+ * so its section must sit behind every stable one, a drop-in's too, or its daily flip re-prefills them.
+ */
+const LAST = new Set(["today.ts"]);
 
 /** The built-in modules' names (their files' without `.ts`): a drop-in with one of them is never loaded. */
 export const BUILT_IN_MODULES: ReadonlySet<string> = new Set(
@@ -88,6 +106,7 @@ const TITLES: Record<string, string> = {
     "browser.ts": "Browser",
     "diagrams.ts": "Diagrams",
     "subagents.ts": "Subagents",
+    "routers.ts": "Routers",
     "agent-teams.ts": "Agent Teams",
     "schedules.ts": "Scheduled messages",
     "background.ts": "Background tasks",
@@ -97,19 +116,29 @@ const TITLES: Record<string, string> = {
     "guard.ts": "Lancet Guard",
     "codemode.ts": "Codemode",
     "memory.ts": "Memory",
-    "pip.ts": "PiP",
+    "pip.ts": "Lantern",
     "triggers.ts": "Triggers",
+    "read-economy.ts": "Read economy",
+    "loop-guard.ts": "Loop guard",
+    "pruner.ts": "Context pruner",
+    "tool-repair.ts": "Tool repair",
+    "bash-timeout.ts": "Bash timeout",
+    "quiet-shell.ts": "Quiet shell",
+    "read-first.ts": "Read first",
+    "hosts.ts": "SSH hosts",
+    "todo.ts": "Todo",
+    "today.ts": "Today",
     "gallery.ts": "Extension gallery",
     "session-tags.ts": "Session tags",
     "ask.ts": "Ask",
     "ask-someone.ts": "Ask someone",
-    "updates.ts": "Pi Pocket updates",
+    "updates.ts": "HADAL updates",
     "design.ts": "Design",
     "tool-search.ts": "Tool search",
 };
 
 /**
- * Names Pi Pocket keeps for itself, whether the module that uses them is on or off. Installing an extension, or a tool,
+ * Names HADAL keeps for itself, whether the module that uses them is on or off. Installing an extension, or a tool,
  * with a name already taken replaces it in place, so a drop-in that used one would quietly replace a built-in (or be
  * replaced by it when the built-in is turned on), and turning the drop-in off would remove the built-in too.
  */
@@ -132,6 +161,7 @@ export const BUILT_IN_TOOLS: ReadonlySet<string> = new Set([
     "codemode",
     "tool_search",
     "memory",
+    "todo",
     "sessions",
     "session_read",
     "session_start",
@@ -151,7 +181,7 @@ export const BUILT_IN_TOOLS: ReadonlySet<string> = new Set([
     "design_system",
 ]);
 
-/** Pi Pocket's own modules, or the owner's from the drop-in folder. */
+/** HADAL's own modules, or the owner's from the drop-in folder. */
 export type ModuleSource = "built-in" | "drop-in";
 
 export interface ExtensionInfo {
@@ -208,9 +238,9 @@ function moduleFiles(directory: string): string[] {
 }
 
 /**
- * Make the drop-in folder, with a `node_modules` link to Pi Pocket's own packages. Drop-ins then import
+ * Make the drop-in folder, with a `node_modules` link to HADAL's own packages. Drop-ins then import
  * `@earendil-works/pi-durable` and the rest as built-in modules do, and get the very modules the server runs. A
- * `node_modules` folder the owner made there stays as it is; a link to another place is replaced. Where npm split Pi
+ * `node_modules` folder the owner made there stays as it is; a link to another place is replaced. Where npm split HADAL
  * Pocket's packages between folders (a local install beside other versions of them), `packageModules` says where each
  * is, and the link leads to a hidden folder with a link to each one instead.
  */
@@ -242,12 +272,12 @@ export function prepareDropInFolder(
     keepLink(join(directory, "node_modules"), target, type);
 }
 
-/** The first line of a copy of the types that Pi Pocket made where it cannot link: it refreshes only such a copy. */
+/** The first line of a copy of the types that HADAL made where it cannot link: it refreshes only such a copy. */
 const TYPES_COPY =
-    "// A copy of Pi Pocket's types/pocket.d.ts: Pi Pocket refreshes it at each start. Edits here are lost.\n";
+    "// A copy of HADAL's types/pocket.d.ts: HADAL refreshes it at each start. Edits here are lost.\n";
 
 /**
- * Link `_pocket.d.ts` in the drop-in folder to Pi Pocket's public types (`types/pocket.d.ts`), so a drop-in imports them
+ * Link `_pocket.d.ts` in the drop-in folder to HADAL's public types (`types/pocket.d.ts`), so a drop-in imports them
  * from beside it on any machine. Its leading `_` keeps it from loading as a module. A link that leads to a file that can
  * be read stays as it is, wherever it leads (the owner's own checkout, say); a link to nowhere is made again. A file the
  * owner made stays as it is. Where links cannot be made (Windows, or a file system that refuses them with `EPERM`), it
@@ -467,8 +497,13 @@ export class ExtensionLoader {
 
         // One limit for them all: modules that hang cannot each hold up the start by the whole of it.
         const spent = Date.now() + this.#loadLimitMs;
+        const modules = this.#modules();
+        const ordered = [
+            ...modules.filter((module) => !LAST.has(module.file)),
+            ...modules.filter((module) => LAST.has(module.file)),
+        ];
 
-        for (const module of this.#modules()) {
+        for (const module of ordered) {
             // The server stopping during its start: the modules not loaded yet stay so.
             if (this.#closed) {
                 return;
@@ -671,7 +706,7 @@ export class ExtensionLoader {
 
         if (typeof needs === "number" && Number.isInteger(needs) && needs < OLDEST_POCKET_API) {
             throw new Error(
-                `the module was written for version ${String(needs)} of Pi Pocket's extension API, and this Pi Pocket loads ${OLDEST_POCKET_API} to ${POCKET_API}: update the module`,
+                `the module was written for version ${String(needs)} of HADAL's extension API, and this HADAL loads ${OLDEST_POCKET_API} to ${POCKET_API}: update the module`,
             );
         }
 
@@ -680,7 +715,7 @@ export class ExtensionLoader {
             (typeof needs !== "number" || !Number.isInteger(needs) || !(needs <= POCKET_API))
         ) {
             throw new Error(
-                `the module needs version ${String(needs)} of Pi Pocket's extension API, and this Pi Pocket has ${POCKET_API}: update Pi Pocket`,
+                `the module needs version ${String(needs)} of HADAL's extension API, and this HADAL has ${POCKET_API}: update HADAL`,
             );
         }
 
@@ -734,8 +769,24 @@ export class ExtensionLoader {
                 module.source === "drop-in" ? extensions.map(keepsContent) : extensions;
 
             this.#webs.check(part);
-            this.#replace(installed, this.#installed.get(file) ?? []);
+            const previous = this.#installed.get(file) ?? [];
+
+            this.#replace(installed, previous);
             this.#installed.set(file, installed);
+
+            // A newly installed extension lands at the end of the registry; put the last modules back behind it.
+            if (
+                !LAST.has(file) &&
+                installed.some((extension) => !previous.some((old) => old.name === extension.name))
+            ) {
+                for (const last of LAST) {
+                    for (const extension of this.#installed.get(last) ?? []) {
+                        this.#registry.uninstall(extension);
+                        this.#registry.install(extension);
+                    }
+                }
+            }
+
             this.#errors.delete(file);
             this.#webs.commit(
                 part,
@@ -857,7 +908,7 @@ export class ExtensionLoader {
     }
 
     /**
-     * Refuse a drop-in that would take a name Pi Pocket keeps, or one another module installed: installing it would
+     * Refuse a drop-in that would take a name HADAL keeps, or one another module installed: installing it would
      * replace that one. Throws before anything is installed, so a version that loaded before keeps running.
      */
     #checkNames(file: string, extensions: readonly Extension[]): void {
@@ -881,7 +932,7 @@ export class ExtensionLoader {
         for (const extension of extensions) {
             if (RESERVED_EXTENSIONS.test(extension.name)) {
                 throw new Error(
-                    `the extension name ${extension.name} is Pi Pocket's own: give it a name of your own`,
+                    `the extension name ${extension.name} is HADAL's own: give it a name of your own`,
                 );
             }
 
@@ -1177,20 +1228,72 @@ function stampOf(path: string): string | undefined {
 
 /**
  * Calls `onChange` shortly after a file or folder under `directory` is added, removed, or written: not after an event
- * that leaves it as it was (`stampOf`).
+ * that leaves it as it was (`stampOf`). One watch per folder, none of them recursive: on Linux a recursive watch
+ * follows a file's inode, and an editor that saves by rename leaves it blind to that file — a later write, or its
+ * removal, reports nothing. A folder's watch reports every entry of that folder, whatever inode it holds.
  */
 export function watchTree(directory: string, onChange: (file: string) => void): () => void {
     const stamps = new Map<string, string>();
+    const watchers = new Map<string, FSWatcher>();
 
     const keep = (name: string, stamp: string | undefined) =>
         stamp === undefined ? stamps.delete(name) : stamps.set(name, stamp);
 
-    for (const name of readdirSync(directory, { recursive: true }) as string[]) {
-        keep(normalize(name), stampOf(join(directory, name)));
-    }
-
     const pending = new Set<string>();
     let timer: NodeJS.Timeout | undefined;
+
+    const arm = (folder: string) => {
+        let watcher: FSWatcher;
+
+        try {
+            watcher = watch(join(directory, folder), (_event, name) => {
+                // A folder's watch names only its own entries: the path in the tree is the folder's plus the name.
+                pending.add(
+                    folder === "" && name === null
+                        ? ""
+                        : normalize(join(folder, name === null ? "" : name.toString())),
+                );
+                clearTimeout(timer);
+                timer = setTimeout(settle, 200);
+            });
+        } catch {
+            // The folder is gone between the scan and the watch. Its parent's watch tells that.
+            return;
+        }
+
+        watcher.on("error", () => watcher.close());
+        watchers.set(folder, watcher);
+    };
+
+    /** Stamps every entry, watches every folder not watched yet, and lets go of the folders that are gone. */
+    const scan = () => {
+        const seen = new Set<string>();
+
+        for (const name of readdirSync(directory, { recursive: true }) as string[]) {
+            const rel = normalize(name);
+            const stamp = stampOf(join(directory, rel));
+
+            seen.add(rel);
+            keep(rel, stamp);
+
+            if (stamp === "folder" && !watchers.has(rel)) {
+                arm(rel);
+            }
+        }
+
+        for (const name of [...stamps.keys()]) {
+            if (!seen.has(name)) {
+                stamps.delete(name);
+            }
+        }
+
+        for (const [folder, watcher] of watchers) {
+            if (folder !== "" && !seen.has(folder)) {
+                watcher.close();
+                watchers.delete(folder);
+            }
+        }
+    };
 
     const settle = () => {
         const changed = [...pending].filter((name) => {
@@ -1209,19 +1312,25 @@ export function watchTree(directory: string, onChange: (file: string) => void): 
 
         pending.clear();
 
+        // A folder made since the last scan has no watch until here: the tree is walked again, so its files are
+        // told, and folders that are gone give up their watches.
+        scan();
+
         if (changed.length > 0) {
             onChange(changed[0]!);
         }
     };
 
-    const watcher = watch(directory, { recursive: true }, (_event, name) => {
-        pending.add(name === null ? "" : normalize(name.toString()));
-        clearTimeout(timer);
-        timer = setTimeout(settle, 200);
-    });
+    scan();
+    arm("");
 
     return () => {
         clearTimeout(timer);
-        watcher.close();
+
+        for (const watcher of watchers.values()) {
+            watcher.close();
+        }
+
+        watchers.clear();
     };
 }

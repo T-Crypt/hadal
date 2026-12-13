@@ -354,7 +354,7 @@ export function figTokens(
     stop ??= progress.stopped ? "time" : undefined;
 
     if (darkFirst && Object.keys(tokens).length > 0) {
-        tokens.$extensions = { "com.pi-pocket": { mode: "dark" } };
+        tokens.$extensions = { "com.hadal": { mode: "dark" } };
     }
 
     if (Object.keys(tokens).length > 0) {

@@ -1,4 +1,4 @@
-/** Tool search keeps tools that few conversations use out of every request until Pi asks for them. */
+/** Tool search keeps tools that few conversations use out of every request until HADAL asks for them. */
 import type { Context } from "@earendil-works/chord/context";
 import { num, obj, opt, str } from "@earendil-works/pi-schema";
 import { DESIGN_GUIDE } from "../design/guide.ts";
@@ -27,6 +27,8 @@ const DESIGN_NOTE = `Before you make or change a design, read ${DESIGN_GUIDE}. C
  * The tools that wait. `section`: the prompt section that waits with them. `note`: what that section would say, for
  * the codemode route, where it never shows; `guide`: the module that provides it (`web.provide({ guide })`) instead.
  */
+// `subagent` waits too, except in a session that runs a router: `commands.setRouter` loads it there, so the router
+// spawns its stages at once.
 const DEFERRED: Record<string, { use: string; section?: string; note?: string; guide?: string }> = {
     browser: {
         use: "open and test web pages in a real browser",
@@ -93,7 +95,7 @@ export default function createToolSearch(_host: PocketHost, web?: ExtensionWeb) 
     const only = () =>
         (web?.use("codemode") as { only?: () => boolean } | undefined)?.only?.() === true;
 
-    // For a model without mid-conversation tool changes, a new tool would rewrite the prompt cache: Pi calls it
+    // For a model without mid-conversation tool changes, a new tool would rewrite the prompt cache: HADAL calls it
     // through codemode instead, so the tool list never changes. In codemode's Only mode, every tool goes that way.
     const throughCodemode = async (api: ToolExecutionApi<never>, context: Context) => {
         const agent = await api.agent(context);

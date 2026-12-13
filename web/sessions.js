@@ -1,7 +1,8 @@
-// The sidebar: the rail (Pi, the tools, and you; folded, numbered sessions too) and the session list beside it, in the
+// The sidebar: the rail (HADAL, the tools, and you; folded, numbered sessions too) and the session list beside it, in the
 // sidebar, the drawer, and a phone's home screen; and the order and archiving of sessions.
 import { Component } from "preact";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
+import { MARK } from "./brand.js";
 import { Avatar, folderColor, initials } from "./avatar.js";
 import { goHome, useBack } from "./back.js";
 import {
@@ -15,6 +16,7 @@ import {
 import { useDragToClose } from "./gestures.js";
 import { PeeksRailButton, wholeOnTile } from "./peeks.js";
 import { PipRailButton } from "./pip.js";
+import { toggleRouters } from "./routers.js";
 import { sessionForest, unfolded } from "./session-tree.js";
 import {
     actions,
@@ -34,7 +36,9 @@ import {
     store,
     workspaceOrder,
     foldsNow,
+    folderLockOf,
     openId as markedOpen,
+    setFolderLock,
     toggleFoldedLinked,
 } from "./store.js";
 import { prefetchRunning } from "./running-board.js";
@@ -281,7 +285,7 @@ function dayGroup(ms, start) {
     return "Earlier";
 }
 
-/** `~/Development/pi-pocket` with its last part bold, for a folder group's name. */
+/** `~/Development/hadal` with its last part bold, for a folder group's name. */
 function FolderName({ path }) {
     const at = path.lastIndexOf("/");
 
@@ -430,7 +434,7 @@ function needsYouCount(sessions = store.state.sessions, state = store.state) {
     );
 }
 
-/** Whether Pi works in a session itself: a run, a request waiting for a limit, its subagents, or background tasks. */
+/** Whether HADAL works in a session itself: a run, a request waiting for a limit, its subagents, or background tasks. */
 function atWork(session) {
     const counts = session.subagents ?? {};
 
@@ -693,7 +697,7 @@ export function deselectInList() {
 
 /**
  * The square at the start of a session's row: its folder's color, in the shape of where the session is. The first that
- * holds wins: a call waiting for you, a request waiting for its provider's limit to clear, Pi or its subagents at work, a failed run (solid while new, drawn once seen),
+ * holds wins: a call waiting for you, a request waiting for its provider's limit to clear, HADAL or its subagents at work, a failed run (solid while new, drawn once seen),
  * finished since this browser last looked or marked unread (solid), and read or never run (hollow).
  */
 function stateMark(session, working, marked, unseen = finishedUnseen(session), team = false) {
@@ -703,7 +707,7 @@ function stateMark(session, working, marked, unseen = finishedUnseen(session), t
         return { shape: "waiting", label: "Waiting for approval" };
     }
 
-    // Pi's request waits for the provider's limit to clear: working, held up, until a time or a try.
+    // HADAL's request waits for the provider's limit to clear: working, held up, until a time or a try.
     if (session.limited !== undefined) {
         return { shape: "limited", label: "Waiting for a usage limit" };
     }
@@ -773,7 +777,7 @@ function teamOf(sessions) {
 
 /**
  * One session on one line: its folder's color in the shape of its state, its title, and on the right what goes on there (its working subagents,
- * who else is in it, Pi working, a call waiting for you), unread chat, and how long ago. Its folder and model are in
+ * who else is in it, HADAL working, a call waiting for you), unread chat, and how long ago. Its folder and model are in
  * its tooltip. Memoized (`memo`): it reads nothing of the store as it draws, only its props, which `AllSessions` works
  * out for it. `ago` draws it again as its time ago changes, `minute` as the minute turns (only for a row that shows a
  * call's age or a limit's time), and `extensionsRev` as extensions' chips and words change.
@@ -1248,6 +1252,27 @@ function sameBranches(branches) {
     }
 
     return shape;
+}
+
+/**
+ * An environment's light, for the navigator's environment row and the top bar's readout: one that waits for you, has
+ * failed, or waits on a limit shows warm; one with HADAL at work shows the signal; a quiet one shows the mark only.
+ */
+export function envLight(sessions) {
+    let busy = false;
+    let warn = false;
+
+    for (const session of sessions) {
+        if (session.waiting || session.failed || session.limited !== undefined) {
+            warn = true;
+        }
+
+        if (session.busy) {
+            busy = true;
+        }
+    }
+
+    return warn ? "warn" : busy ? "busy" : "idle";
 }
 
 /**
@@ -2027,11 +2052,16 @@ function AllSessions({ compact = false }) {
         }
 
         const onKey = (event) => {
+            const target = event.target;
+
             if (
                 event.key !== "Escape" ||
                 event.defaultPrevented ||
                 store.state.sheet ||
-                store.state.launcher
+                store.state.launcher ||
+                target instanceof HTMLInputElement ||
+                target instanceof HTMLTextAreaElement ||
+                target.isContentEditable
             ) {
                 return;
             }
@@ -2343,6 +2373,13 @@ function AllSessions({ compact = false }) {
             const toggle = still ? undefined : () => foldable && toggleGroup(group.key);
             const rows = visibleRows(group, asking, allNeeds);
             const first = index;
+            // The navigator leads with environments: its folder groups draw an environment row, its sessions nested.
+            const env = tab === "folders" && group.key !== "flat" && group.key !== "pinned";
+            const light = env ? envLight(group.rows.map((row) => row.session)) : undefined;
+            // A locked environment: sealed to local models (`folder-lock.ts`). The owner locks and unlocks it here.
+            const envPath = env && group.key.startsWith("dir:") ? group.key.slice(4) : undefined;
+            const sealedBy = envPath === undefined ? undefined : folderLockOf(envPath);
+            const owner = store.state.me?.role === "owner";
 
             index += rows.length;
             const failedRows =
@@ -2380,11 +2417,18 @@ function AllSessions({ compact = false }) {
             const head =
                 group.key !== "flat" || needle
                     ? html`<${still ? "div" : "button"}
-                          class=${`group-head ${group.slot === "needs" ? "attn" : ""}`}
+                          class=${`group-head ${group.slot === "needs" ? "attn" : ""} ${env ? "env" : ""}`}
                           data-part="session-group-head"
                           onClick=${toggle}
                           aria-expanded=${still ? undefined : !folded}
                       >
+                          ${
+                              light &&
+                              html`<span
+                                  class=${`env-led ${light}`}
+                                  aria-hidden="true"
+                              ></span>`
+                          }
                           <span class="group-name" data-part="session-group-name">
                               ${
                                   typeof group.label === "string"
@@ -2392,6 +2436,17 @@ function AllSessions({ compact = false }) {
                                       : group.label
                               }
                           </span>
+                          ${
+                              sealedBy &&
+                              html`<span
+                                  class="env-seal"
+                                  data-part="env-seal"
+                                  title=${`Locked to local models: ${sealedBy.path}`}
+                                  ><${Icon} name="lock" size=${11} /><span class="env-seal-word"
+                                      >local</span
+                                  ></span
+                              >`
+                          }
                           ${
                               trouble &&
                               html`<span
@@ -2409,14 +2464,27 @@ function AllSessions({ compact = false }) {
                     : null;
 
             return html`<section
-                class=${`session-group ${folded ? "closed" : ""} ${view === "base" && searching ? "kept" : ""}`}
+                class=${`session-group ${folded ? "closed" : ""} ${view === "base" && searching ? "kept" : ""} ${env ? "env-group" : ""}`}
                 data-part="session-group"
                 data-group=${group.slot}
                 key=${`${view}:${tab}:${group.key}`}
             >
                 ${
-                    action
-                        ? html`<div class="group-bar" data-part="session-group-bar">
+                    envPath !== undefined && owner && !action
+                        ? html`<div class="group-bar env-bar" data-part="session-group-bar">
+                              ${head}
+                              <button
+                                  class=${`group-action env-lock ${sealedBy ? "on" : ""}`}
+                                  data-part="env-lock"
+                                  title=${sealedBy ? `Unlock ${sealedBy.path}` : `Lock ${envPath} to local models`}
+                                  aria-label=${sealedBy ? `Unlock ${sealedBy.path}` : `Lock ${envPath} to local models`}
+                                  onClick=${() => setFolderLock(sealedBy ? sealedBy.path : envPath, !sealedBy)}
+                              >
+                                  <${Icon} name="lock" size=${12} />
+                              </button>
+                          </div>`
+                        : action
+                          ? html`<div class="group-bar" data-part="session-group-bar">
                             ${head}
                             <button
                                 class="group-action"
@@ -2426,7 +2494,7 @@ function AllSessions({ compact = false }) {
                                 ${action.label}
                             </button>
                         </div>`
-                        : head
+                          : head
                 }
                 <div class="group-body" inert=${folded}>
                     <div>
@@ -2706,7 +2774,14 @@ export const toggleBoard = (which = "subagents") =>
     store.set((state) =>
         state.board === which
             ? { board: false, boardAgents: null }
-            : { board: which, boardAgents: null, drawer: false, page: null, sheet: null },
+            : {
+                  board: which,
+                  boardAgents: null,
+                  drawer: false,
+                  routersOpen: false,
+                  page: null,
+                  sheet: null,
+              },
     );
 
 /** Open the Running now board, or close it. */
@@ -2751,17 +2826,17 @@ function RailTiles() {
 }
 
 /**
- * The rail beside the session list: Pi (home), the sessions (which fold the sidebar), then the tools (peek tiles, PiP,
+ * The rail beside the session list: HADAL (home), the sessions (which fold the sidebar), then the tools (peek tiles, Lantern,
  * running now, the subagents board, people, providers, the theme) and you. Folded, it holds the sessions too, numbered.
- * In the drawer and on a phone's home screen it does not fold, and Pi is a mark.
+ * In the drawer and on a phone's home screen it does not fold, and HADAL is a mark.
  */
 function Rail({ foldable = false, folded = false }) {
-    const { sessions, board, me } = store.state;
+    const { sessions, board, me, routersOpen } = store.state;
     const canStart = canSteer() && !scoped();
     // Counted again only when the session list changes, not on each draw of the rail.
     const { busy, agents } = useMemo(
         () => ({
-            // Commands Pi runs in the background are at work too, after its answer ended.
+            // Commands HADAL runs in the background are at work too, after its answer ended.
             busy: sessions.filter((session) => session.busy || session.background > 0).length,
             agents: subagentTotals(sessions),
         }),
@@ -2790,10 +2865,9 @@ function Rail({ foldable = false, folded = false }) {
                     title="Home"
                     aria-label="Home"
                     onClick=${toSessions}
-                >
-                    π
-                </button>`
-                : html`<span class="rail-brand" data-part="brand-mark" aria-hidden="true">π</span>`
+                    dangerouslySetInnerHTML=${{ __html: MARK }}
+                />`
+                : html`<span class="rail-brand" data-part="brand-mark" aria-hidden="true" dangerouslySetInnerHTML=${{ __html: MARK }} />`
         }
         <span class="rail-gap"></span>
         ${
@@ -2875,6 +2949,17 @@ function Rail({ foldable = false, folded = false }) {
             }
         </button>
         <button
+            class=${`rail-button rail-routers ${routersOpen ? "open" : ""}`}
+            data-part="rail-button"
+            data-state=${railState(routersOpen, false)}
+            title="Routers: edit them, make new ones"
+            aria-label="Routers"
+            aria-pressed=${routersOpen}
+            onClick=${toggleRouters}
+        >
+            <${Icon} name="route" size=${18} />
+        </button>
+        <button
             class="rail-button"
             data-part="rail-button"
             data-state=${railState(false, false)}
@@ -2941,10 +3026,11 @@ function Rail({ foldable = false, folded = false }) {
 
 /**
  * The store's keys the rail reads as it draws, itself and through its buttons: the session list's for its numbered
- * sessions (`RailTiles`), the board, PiP's (`pip`, `pipOpen`), peek tiles' (`appearance`), and extensions' buttons,
+ * sessions (`RailTiles`), the board, Lantern's (`pip`, `pipOpen`), peek tiles' (`appearance`), and extensions' buttons,
  * which show their page or panel as open (`page`, `extPanel`, `extensionsRev`).
  */
 const RAIL_KEYS = [
+    "routersOpen",
     "sessions",
     "users",
     "server",

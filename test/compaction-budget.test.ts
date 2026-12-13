@@ -1,4 +1,4 @@
-// A summary gets room to be written: with no reserve in Pi's settings, each model keeps enough free context that Pi
+// A summary gets room to be written: with no reserve in HADAL's settings, each model keeps enough free context that HADAL
 // Durable's summary budget (0.8 × reserveTokens) holds a long session's summary (src/server/compaction.ts).
 import {
     type App,
@@ -51,11 +51,11 @@ test("each model keeps room for its summary, within a quarter of its window and 
     assert.equal(summaryReserve(model("unknown", 0, 0)), DEFAULT_COMPACTION_POLICY.reserveTokens);
 });
 
-test("a reserve the owner set in Pi's settings wins over the room for a summary", () => {
+test("a reserve the owner set in HADAL's settings wins over the room for a summary", () => {
     const models = () => [model("a", 200_000, 32_768), model("b", 200_000, 32_768)];
     const none = compactionReader(SettingsManager.inMemory({}), () => {}, models)();
 
-    // Pi's own default stands for the models Pi Pocket does not know.
+    // HADAL's own default stands for the models HADAL does not know.
     assert.equal(none.reserveTokens, 16_384);
     assert.deepEqual(none.modelOverrides, {
         "cliproxy/a": { reserveTokens: 32_768 },
@@ -154,7 +154,7 @@ test("a session whose summary needs more than 13,107 tokens still compacts", asy
     );
 });
 
-test("a run whose compaction fails says so: on the session, and in a notification, not Pi finished", async () => {
+test("a run whose compaction fails says so: on the session, and in a notification, not HADAL finished", async () => {
     await app?.close();
     let fail = true;
     const faux = fauxProvider({
@@ -203,17 +203,17 @@ test("a run whose compaction fails says so: on the session, and in a notificatio
 
         assert.match(failure() ?? "", /Compaction failed: Summarization hit the token limit/);
         await until(
-            () => sent().some((each) => each.title.startsWith("Pi stopped with an error")),
+            () => sent().some((each) => each.title.startsWith("HADAL stopped with an error")),
             "the failure notification",
             15_000,
         );
 
-        const message = sent().findLast((each) => each.title.startsWith("Pi stopped"))!;
+        const message = sent().findLast((each) => each.title.startsWith("HADAL stopped"))!;
 
         assert.match(message.body, /Compaction failed: Summarization hit the token limit/);
         assert.equal(message.urgency, "high");
 
-        // PiP, asked now what came of the session, says the failure, not the answer before it.
+        // Lantern, asked now what came of the session, says the failure, not the answer before it.
         const pip = await app.pip.ensure(owner(app));
 
         await app.pip.read(pip, Number(id));
@@ -225,7 +225,7 @@ test("a run whose compaction fails says so: on the session, and in a notificatio
         );
         assert.doesNotMatch(now ?? "", /last answer/);
 
-        // Followed while it runs, the next run that fails the same way reports the failure to PiP when it ends.
+        // Followed while it runs, the next run that fails the same way reports the failure to Lantern when it ends.
         const { submissionId } = await app.commands.submit(id, owner(app), {
             text: "once more",
             requestId: crypto.randomUUID(),
@@ -240,7 +240,7 @@ test("a run whose compaction fails says so: on the session, and in a notificatio
                 (entry) => entry.kind === "user" && entry.text.startsWith("[report]"),
             );
 
-        await until(async () => (await report()) !== undefined, "PiP's report", 15_000);
+        await until(async () => (await report()) !== undefined, "Lantern's report", 15_000);
         const reported = await report();
 
         assert.match(

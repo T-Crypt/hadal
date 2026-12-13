@@ -57,7 +57,7 @@ function PresentationChoice({ presentation }) {
         <div class="grow">
             <div class="small">Show inputs like this</div>
             <div class="muted small">
-                Every “${presentation.label}” in this browser. Pi still reads them in full.
+                Every “${presentation.label}” in this browser. HADAL still reads them in full.
             </div>
         </div>
         <div class="segmented" role="group" aria-label=${`Show “${presentation.label}” inputs`}>
@@ -114,7 +114,7 @@ function useFocus(ref, shown) {
     }, [shown]);
 }
 
-/** Send a message to Pi again in a fork: with this session's model, or another one. */
+/** Send a message to HADAL again in a fork: with this session's model, or another one. */
 function SendAgain({ prompt, worktree }) {
     const { models, view } = store.state;
     const [choosing, setChoosing] = useState(false);
@@ -205,7 +205,7 @@ export function MessageSheet({ entryId }) {
 
     // Forks are new sessions: who may start one may fork.
     const canBranch = canSteer() && !scoped() && view.conversation?.kind === "session";
-    // A message to Pi (from anyone), or one of its replies.
+    // A message to HADAL (from anyone), or one of its replies.
     const toPi = entry.kind === "user";
     // An input a module stored as its own kind is shown, copied, and remembered, never sent again.
     const again = !toPi || resendable(entry);
@@ -227,7 +227,7 @@ export function MessageSheet({ entryId }) {
     if (draft !== null) {
         return html`<${Sheet} title="Edit and send again" onClose=${closeSheet}>
             <p class="muted small">
-                Pi gets the edited message in a new session that forks just before the original. The original stays as it is.
+                HADAL gets the edited message in a new session that forks just before the original. The original stays as it is.
             </p>
             <textarea
                 ref=${field}
@@ -276,7 +276,7 @@ export function MessageSheet({ entryId }) {
                 item(
                     "Remember…",
                     () => openSheet({ type: "memory", draft: lessonFrom(text) }),
-                    "keep it as a lesson for Pi",
+                    "keep it as a lesson for HADAL",
                 )
             }
             ${!filesAlone && !waiting && item("Copy text", copy)}

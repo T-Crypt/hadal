@@ -3,12 +3,15 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { Avatar } from "./avatar.js";
 import { boxKey, keyBox } from "./box-keys.js";
+import { browserAvailable } from "./browser.js";
 import { chatUnread, TypingLine } from "./chat.js";
 import {
     loadTemplates,
     parseCommand,
     parseTemplate,
     planAvailable,
+    showContext,
+    slashAt,
     suggestCommands,
 } from "./commands.js";
 import { withQuote } from "./quote-text.js";
@@ -300,10 +303,10 @@ function endSend(id, record, went) {
  */
 const queuedReports = (item) => item.reports ?? null;
 
-/** How a message can go while Pi works: the value the server takes, its label, and what it does. */
+/** How a message can go while HADAL works: the value the server takes, its label, and what it does. */
 const SEND_MODES = [
-    ["steer", "Steer", "Pi reads it now, between steps"],
-    ["followUp", "Queue", "Pi reads it when this run ends"],
+    ["steer", "Steer", "HADAL reads it now, between steps"],
+    ["followUp", "Queue", "HADAL reads it when this run ends"],
     [
         "interrupt",
         "Interrupt",
@@ -324,7 +327,7 @@ const QUEUED_INTERRUPT_HINT =
  */
 const CONFIRM_INTERRUPT = true;
 
-/** What kind of message waits for Pi: a steer, one queued for after its answer, a note, or subagents' reports. */
+/** What kind of message waits for HADAL: a steer, one queued for after its answer, a note, or subagents' reports. */
 function queuedMode(item) {
     const names = queuedReports(item);
 
@@ -335,7 +338,7 @@ function queuedMode(item) {
     return item.mode === "steer" ? "Steer" : item.mode === "followUp" ? "Queue" : "Note";
 }
 
-/** Who sent a message, as the server writes it at the start when several people use Pi (`FROM_PREFIX`). */
+/** Who sent a message, as the server writes it at the start when several people use HADAL (`FROM_PREFIX`). */
 const FROM = /^\[from: [^\]\n]{1,60}\] /;
 
 /** What a waiting message says (its row names who sent it); subagents' reports say whose, as their text is long. */
@@ -355,7 +358,7 @@ function queuedText(item) {
         return (item.text ?? "").replace(FROM, "");
     }
 
-    return `from ${names.join(", ")}, on ${names.length === 1 ? "its" : "their"} way to Pi`;
+    return `from ${names.join(", ")}, on ${names.length === 1 ? "its" : "their"} way to HADAL`;
 }
 
 /** Take turns: who drives, who asked, and the buttons to hand over, ask, or take the wheel. */
@@ -436,7 +439,7 @@ function DriverBar() {
     </div>`;
 }
 
-/** Plan mode: Pi proposes and changes nothing until someone here approves its plan. */
+/** Plan mode: HADAL proposes and changes nothing until someone here approves its plan. */
 /**
  * What a Stop held out of the queue: it waits until someone sends it. Send sends them all, in their order; Show lists
  * them, each with Edit (its sender's) and a × to withdraw it.
@@ -460,7 +463,7 @@ function HeldBar({ blocked, onEdit }) {
 
     return html`<div class="held-bar" data-part="held">
         <span class="grow">
-            <strong>${held.length === 1 ? "1 message held." : `${held.length} messages held.`}</strong> Stop kept ${held.length === 1 ? "it" : "them"} from Pi until sent.
+            <strong>${held.length === 1 ? "1 message held." : `${held.length} messages held.`}</strong> Stop kept ${held.length === 1 ? "it" : "them"} from HADAL until sent.
         </span>
         <button class="link small" aria-expanded=${open} onClick=${() => setOpen(!open)}>
             ${open ? "Hide" : "Show"}
@@ -470,7 +473,7 @@ function HeldBar({ blocked, onEdit }) {
             !blocked &&
             html`<button
                 class="button small primary"
-                title="Send them to Pi, in their order"
+                title="Send them to HADAL, in their order"
                 onClick=${() => attempt(actions.sendHeld)}
             >
                 Send
@@ -505,7 +508,7 @@ function HeldBar({ blocked, onEdit }) {
                             html`<button
                                 class="icon-button small queued-remove"
                                 aria-label="Withdraw"
-                                title="Withdraw: Pi will not get it"
+                                title="Withdraw: HADAL will not get it"
                                 onClick=${() => attempt(() => actions.dropHeld(item.key))}
                             >
                                 <${Icon} name="close" size=${13} />
@@ -527,7 +530,7 @@ function PlanBar({ blocked }) {
 
     // A subagent follows its session's plan mode; it is approved there.
     const subagent = view.conversation?.kind === "subagent";
-    // There is a plan to approve once Pi has answered since plan mode went on.
+    // There is a plan to approve once HADAL has answered since plan mode went on.
     const proposed =
         view.plan.at === undefined ||
         [...view.entries.values()].some(
@@ -540,7 +543,7 @@ function PlanBar({ blocked }) {
 
     return html`<div class="plan-bar">
         <span class="grow">
-            <strong>Plan mode.</strong> ${subagent ? "This subagent follows its session: it reads, and changes nothing." : "Pi reads and proposes; nothing changes until you approve."}
+            <strong>Plan mode.</strong> ${subagent ? "This subagent follows its session: it reads, and changes nothing." : "HADAL reads and proposes; nothing changes until you approve."}
         </span>
         ${
             !blocked &&
@@ -551,7 +554,7 @@ function PlanBar({ blocked }) {
             <button
                 class="button small primary"
                 disabled=${view.live.busy || !proposed}
-                title=${proposed ? undefined : "Pi has not proposed a plan yet."}
+                title=${proposed ? undefined : "HADAL has not proposed a plan yet."}
                 onClick=${() => attempt(actions.approvePlan)}
             >
                 Approve plan
@@ -560,7 +563,7 @@ function PlanBar({ blocked }) {
     </div>`;
 }
 
-/** Done when: the check Pi works toward, how many checks it took, and a way to drop it. */
+/** Done when: the check HADAL works toward, how many checks it took, and a way to drop it. */
 function GoalBar() {
     const { goal } = store.state.view;
 
@@ -609,7 +612,7 @@ function watchEnded(watch) {
     }
 }
 
-/** A PR watch: which PR, its checks, what it sent Pi; stop it, or dismiss one that ended. */
+/** A PR watch: which PR, its checks, what it sent HADAL; stop it, or dismiss one that ended. */
 function WatchBar() {
     const { watch } = store.state.view;
 
@@ -650,7 +653,7 @@ export function Composer() {
     const historyScope = { person: store.state.me?.id, conversation: conversationId };
     const [text, setText] = useState(() => drafts.get(conversationId));
     const [files, setFiles] = useState(() => loadAttached(conversationId));
-    // How a message goes while Pi works: "steer", "followUp" (Queue), or "interrupt" (stop the run, then send).
+    // How a message goes while HADAL works: "steer", "followUp" (Queue), or "interrupt" (stop the run, then send).
     const [sendMode, setSendMode] = useState("steer");
     // The queued message tapped open, wrapped: one line each until then. The queue holds only a message's start.
     const [reading, setReading] = useState(null);
@@ -708,7 +711,7 @@ export function Composer() {
     const going = onTheWay.get(conversationId);
     const sending = going !== undefined;
 
-    // An Interrupt is for the run it was chosen in: when Pi stops working, an unused one goes back to Steer, so it does
+    // An Interrupt is for the run it was chosen in: when HADAL stops working, an unused one goes back to Steer, so it does
     // not stop the next run. Steer and Queue stay as the person chose.
     useEffect(() => {
         if (!busy) {
@@ -823,7 +826,7 @@ export function Composer() {
             box.current?.focus({ preventScroll: true });
         }
     }, []);
-    // Text sent here from the chat, the notes ("Send to Pi"), or another app (Share) goes after whatever is in the box,
+    // Text sent here from the chat, the notes ("Send to HADAL"), or another app (Share) goes after whatever is in the box,
     // once: the message box is made again for every session, and must not add the same text there. Shared files are
     // attached the same way.
     const insert = store.state.composerInsert;
@@ -874,17 +877,23 @@ export function Composer() {
         setCaret(at);
         drafts.set(conversationId, value);
         setPick(0);
+        const fragment = slashAt(value, at);
 
-        if (!value.startsWith("/") || value === "/") {
+        // Escape hides the menu until the fragment is gone; a fresh "/" starts over.
+        if (fragment === null || value === "/") {
             setHideCommands(false);
         }
 
-        if (value.startsWith("/")) {
+        if (fragment !== null) {
             loadTemplates();
         }
 
-        // A command is not a message to Pi: no "typing to Pi" for it.
+        // A command is not a message to HADAL: no "typing to HADAL" for it.
         typing(value.trim() === "" || value.startsWith("/") ? null : "pi");
+
+        if (value.trim() !== "" && !value.startsWith("/") && canSteer()) {
+            warmSoon(conversationId);
+        }
     };
 
     /**
@@ -909,11 +918,12 @@ export function Composer() {
     // Ctrl+R: what was sent before that has the words in the box.
     const recalled = searching ? searchHistory(text, historyScope) : [];
     const chosenRecall = recalled[Math.min(pick, recalled.length - 1)];
-    const suggestions = hideCommands || searching ? [] : suggestCommands(text);
+    const slash = slashAt(text, caret);
+    const suggestions = hideCommands || searching ? [] : suggestCommands(text, caret);
     const chosen = suggestions[Math.min(pick, suggestions.length - 1)];
     const parsed = parseCommand(text);
     const template = parsed ? null : parseTemplate(text);
-    // `!command` runs in the session's folder and Pi sees it; `!!command`, only the people here.
+    // `!command` runs in the session's folder and HADAL sees it; `!!command`, only the people here.
     const shell = text.startsWith("!")
         ? { context: !text.startsWith("!!"), command: text.replace(/^!!?/, "").trim() }
         : null;
@@ -1002,8 +1012,31 @@ export function Composer() {
         });
     };
 
-    /** A tapped suggestion: commands that take text, and prompt templates, fill the box; the others run at once. */
+    /**
+     * A picked suggestion. At the start it works as before: commands that take text, and prompt templates, fill the
+     * box, and the others run at once. Mid-text it only completes the fragment: the message stays a message to HADAL,
+     * and commands never run from there.
+     */
     const choose = (command) => {
+        if (slash !== null && slash.start > 0) {
+            const inserted = `/${command.name} `;
+            const at = slash.start + inserted.length;
+
+            update(`${text.slice(0, slash.start)}${inserted}${text.slice(caret)}`, at);
+            requestAnimationFrame(() => {
+                const element = box.current;
+
+                if (!element) {
+                    return;
+                }
+
+                element.focus();
+                element.setSelectionRange(at, at);
+            });
+
+            return;
+        }
+
         if (command.args || command.template) {
             edit(`/${command.name} `);
             focusEnd();
@@ -1022,7 +1055,7 @@ export function Composer() {
         }
     };
 
-    // Something in the box: on a phone while Pi works, Send takes the mic's place (style.css).
+    // Something in the box: on a phone while HADAL works, Send takes the mic's place (style.css).
     const filled = text.trim() !== "" || files.length > 0;
     const uploading = files.some((file) => file.state === "uploading");
     const canSend =
@@ -1155,7 +1188,7 @@ export function Composer() {
     };
 
     // Edit on a queued message: it comes back for this conversation, also when another shows by
-    // then (another session, PiP's board), and waits there (`keepBack`).
+    // then (another session, Lantern's board), and waits there (`keepBack`).
     const editQueued = async (item) => {
         if (takingBack.has(item.id)) {
             return;
@@ -1477,7 +1510,7 @@ export function Composer() {
               : sendMode === "interrupt"
                 ? "Stop the run and send this now…"
                 : "Queue a message for after this run…"
-          : "Ask Pi anything…";
+          : "Ask HADAL anything…";
     const inbox = view.inbox ?? [];
     const { me, users } = store.state;
     const queuedBy = (item) =>
@@ -1531,7 +1564,7 @@ export function Composer() {
                 // How many wait: shown when the queue does not show them all (`dock.js`).
                 inbox.length > 0 &&
                 html`<div class="inbox-count">
-                    ${inbox.length} ${inbox.length === 1 ? "message" : "messages"} waiting for Pi
+                    ${inbox.length} ${inbox.length === 1 ? "message" : "messages"} waiting for HADAL
                 </div>`
             }
             ${
@@ -1556,7 +1589,7 @@ export function Composer() {
                                 html`<button
                                     class="icon-button small queued-remove"
                                     aria-label=${queuedReports(item) ? "Discard these reports" : "Withdraw"}
-                                    title=${queuedReports(item) ? "Discard these reports: Pi will not get them" : "Withdraw"}
+                                    title=${queuedReports(item) ? "Discard these reports: HADAL will not get them" : "Withdraw"}
                                     onClick=${() => attempt(() => actions.withdraw(item.id))}
                                 >
                                     <${Icon} name="close" size=${13} />
@@ -1631,7 +1664,7 @@ export function Composer() {
                 ? html`${
                       busy &&
                       html`<div class="composer-row stop-only">
-                          <span class="muted small grow">Pi is working…</span>
+                          <span class="muted small grow">HADAL is working…</span>
                           <${StopButton} />
                       </div>`
                   }`
@@ -1673,7 +1706,7 @@ export function Composer() {
                 ${
                     shell &&
                     html`<div class="command-hint">
-                        <span class="command-name">${shell.context ? "!" : "!!"}</span> <span class="muted">· runs in this session's folder · ${shell.context ? "Pi sees the output (!! to keep it from Pi)" : "only the people here see the output"}</span>
+                        <span class="command-name">${shell.context ? "!" : "!!"}</span> <span class="muted">· runs in this session's folder · ${shell.context ? "HADAL sees the output (!! to keep it from HADAL)" : "only the people here see the output"}</span>
                     </div>`
                 }
                 ${
@@ -1689,7 +1722,7 @@ export function Composer() {
                     !searching &&
                     html`<div class="command-hint wraps">
                         <span class="muted">
-                            ${inlineFiles ? "Mentioned files go with the message." : "Pi reads the files you mention."}
+                            ${inlineFiles ? "Mentioned files go with the message." : "HADAL reads the files you mention."}
                         </span>
                         ${" "}
                         <button
@@ -1700,7 +1733,7 @@ export function Composer() {
                                 setInlineFiles(!inlineFiles);
                             }}
                         >
-                            ${inlineFiles ? "Let Pi read them" : "Send them along"}
+                            ${inlineFiles ? "Let HADAL read them" : "Send them along"}
                         </button>
                     </div>`
                 }
@@ -1774,7 +1807,7 @@ export function Composer() {
                         ${
                             parsed.command.args &&
                             html` <span class="command-args">${parsed.command.args}</span>`
-                        } <span class="muted">· ${parsed.command.description} · not sent to Pi</span>
+                        } <span class="muted">· ${parsed.command.description} · not sent to HADAL</span>
                     </div>`
                 }
                 ${
@@ -1785,7 +1818,7 @@ export function Composer() {
                         ${
                             template.args &&
                             html` <span class="command-args">${template.args}</span>`
-                        } <span class="muted">· ${template.skill ? "skill · Pi gets its instructions with your request" : "prompt template · Pi gets it filled in"}</span>
+                        } <span class="muted">· ${template.skill ? "skill · HADAL gets its instructions with your request" : "prompt template · HADAL gets it filled in"}</span>
                     </div>`
                 }
                 <div
@@ -2001,7 +2034,7 @@ defineItem("composer", {
     id: "core:model",
     label: "Model",
     order: 300,
-    render: ({ agent, level }) =>
+    render: ({ agent, level, view }) =>
         html`<button
             class=${`model-chip ${agent?.available === false ? "warn" : ""}`}
             data-part="model-chip"
@@ -2009,10 +2042,55 @@ defineItem("composer", {
             title=${`Model and thinking: ${modelLabel(agent)}${level ? `, ${level}` : ""}`}
             onClick=${() => openSheet({ type: "model" })}
         >
-            <${Icon} name="sparkle" size=${12} class="model-spark" />
-            <span class="model-name">${shortModel(agent)}</span>
+            <span class="knob-lab">model</span>
+            <span class="model-name">${view.router ? view.router.label : shortModel(agent)}</span>
             ${level && html`<span class="model-level">${level}</span>`}
             <${Icon} name="chevron" size=${12} stroke=${2.2} class="model-caret" />
+        </button>`,
+});
+defineItem("composer", {
+    id: "core:subagents",
+    label: "Subagents",
+    order: 350,
+    render: ({ view }) =>
+        view.subagentPolicy &&
+        view.conversation?.kind !== "subagent" &&
+        html`<button
+            class=${`chip subagents-chip ${view.subagentPolicy.allowed.length > 0 ? "on" : ""}`}
+            data-part="composer-button subagents-chip"
+            title=${`Subagents: ${view.subagentPolicy.label}. ${view.subagentPolicy.allowed.length === 0 ? "They run on this session's model." : `They may also run on ${view.subagentPolicy.allowed.join(", ")}.`}`}
+            aria-label=${`Subagents: ${view.subagentPolicy.label}`}
+            onMouseDown=${(event) => event.preventDefault()}
+            onClick=${() => openSheet({ type: "subagents" })}
+        >
+            ${view.subagentPolicy.label.split(" · ")[0]}
+            ${
+                view.subagentPolicy.label.includes(" · ") &&
+                html`<span class="detail">${` · ${view.subagentPolicy.label.split(" · ")[1]}`}</span>`
+            }
+        </button>`,
+});
+defineItem("composer", {
+    id: "core:browser-use",
+    label: "Browser use",
+    order: 450,
+    render: ({ view }) =>
+        browserAvailable() &&
+        view.conversation?.kind !== "subagent" &&
+        html`<button
+            class=${`plan-chip browser-chip ${view.browserUse ? "on" : ""}`}
+            data-part="composer-button browser-chip"
+            aria-pressed=${view.browserUse === true}
+            title=${
+                view.browserUse
+                    ? "HADAL may use the browser in this session (it asks before new sites, sign-ins, forms, and scripts). Tap to stop it."
+                    : "Let HADAL use the browser in this session. Off, the browser costs HADAL no context."
+            }
+            onMouseDown=${(event) => event.preventDefault()}
+            onClick=${() => attempt(() => actions.setBrowserUse(!view.browserUse))}
+        >
+            <${Icon} name="globe" size=${13} />
+            <span class="word">Browser</span>
         </button>`,
 });
 defineItem("composer", {
@@ -2026,13 +2104,26 @@ defineItem("composer", {
             class=${`plan-chip ${view.plan?.on ? "on" : ""}`}
             data-part="composer-button plan-chip"
             aria-pressed=${view.plan?.on === true}
-            title="Plan mode: Pi reads and proposes, and changes nothing until you approve"
+            title="Plan mode: HADAL reads and proposes, and changes nothing until you approve"
             onMouseDown=${(event) => event.preventDefault()}
             onClick=${() => attempt(() => actions.setPlan(!view.plan?.on))}
         >
             Plan
         </button>`,
 });
+
+/** When each session last asked for its model to be warmed: once a minute is plenty. */
+const warmedAt = new Map();
+
+/** Ask the server to load this session's local model while the person writes (`PocketApp.warmFor`). */
+function warmSoon(conversationId) {
+    if (conversationId === null || Date.now() - (warmedAt.get(conversationId) ?? 0) < 60_000) {
+        return;
+    }
+
+    warmedAt.set(conversationId, Date.now());
+    actions.warm(conversationId).catch(() => {});
+}
 
 /** The browser sizes the message box to its text itself (`field-sizing` in style.css): nothing to measure. */
 const SIZES_ITSELF = globalThis.CSS?.supports?.("field-sizing", "content") ?? false;
@@ -2256,6 +2347,38 @@ defineItem("status", {
     },
 });
 defineItem("status", {
+    id: "core:gpu",
+    label: "GPU",
+    order: 150,
+    render() {
+        const { loading, waiting, serving } = store.state.gpu ?? {};
+
+        if (loading?.length > 0) {
+            return html`<span
+                class="gpu"
+                data-part="status-gpu"
+                title="llama-swap is loading the model onto the GPU: the answer starts once it is there"
+            >
+                loading ${loading.join(", ")}…
+            </span>`;
+        }
+
+        if (waiting?.length > 0) {
+            const what = waiting.map((each) => `${each.model} (${each.count})`).join(", ");
+
+            return html`<span
+                class="gpu"
+                data-part="status-gpu"
+                title=${`The GPU holds ${serving ?? "another model"}; waiting for their turn: ${what}. Requests for one model go together, so it swaps models less.`}
+            >
+                GPU busy · ${waiting.length === 1 ? waiting[0].model : `${waiting.length} waiting`}
+            </span>`;
+        }
+
+        return null;
+    },
+});
+defineItem("status", {
     id: "core:speed",
     label: "Reply speed",
     order: 200,
@@ -2295,13 +2418,18 @@ defineItem("status", {
 
         return (
             fill &&
-            html`<span class="context" title=${contextTitle(fill)}>
+            html`<button
+                type="button"
+                class="context"
+                title=${`${contextTitle(fill)} · tap for where it goes`}
+                onClick=${() => showContext()}
+            >
                 <span class="word">context</span>
                 <span class=${`meter ${contextLevel(fill.percent)}`} aria-hidden="true">
                     <span style=${`width:${fill.percent}%`}></span>
                 </span>
                 <span class="num">${fill.about}${fill.percent}%</span>
-            </span>`
+            </button>`
         );
     },
     detail() {

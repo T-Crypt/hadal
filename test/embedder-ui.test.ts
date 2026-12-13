@@ -39,7 +39,7 @@ const preload = `<script>
         notify(message) { embedder.notifications.push(message); },
         setBadge(count) { embedder.badges.push(count); },
         setPinned(sessions) { embedder.pinned.push(sessions); },
-        menuTitle() { return "Pi Pocket GUI"; },
+        menuTitle() { return "HADAL GUI"; },
         menuItems() { return [{ id: "settings", label: "Server settings…" }]; },
         invoke(id) { embedder.invoked.push(id); },
     };
@@ -135,7 +135,7 @@ test(
             "the embedder connection",
         );
         const message = {
-            title: "Pi finished",
+            title: "HADAL finished",
             body: "done",
             url: `/s/${session}`,
             tag: "embedder-ui",
@@ -176,7 +176,7 @@ test(
 
         assert.equal(
             groups.at(-1),
-            "Pi Pocket GUI",
+            "HADAL GUI",
             "the embedder's group comes last, below App, under its title",
         );
         assert.equal(groups.at(-2), "App");

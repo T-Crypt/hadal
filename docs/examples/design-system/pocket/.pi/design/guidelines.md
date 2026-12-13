@@ -1,6 +1,6 @@
-# Pi Pocket design guidelines
+# HADAL design guidelines
 
-Pi Pocket looks like a tiling window manager that learned to be gentle: soft tiles on a dark ground, hairlines instead of heavy borders, one accent, and motion that settles instead of bounces. This system is that look, written down as tokens. Use it for anything that sits beside the app: designs, docs, screenshots, and extensions.
+HADAL looks like a tiling window manager that learned to be gentle: soft tiles on a dark ground, hairlines instead of heavy borders, one accent, and motion that settles instead of bounces. This system is that look, written down as tokens. Use it for anything that sits beside the app: designs, docs, screenshots, and extensions.
 
 ## Principles
 

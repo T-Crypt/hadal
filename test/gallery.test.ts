@@ -17,7 +17,7 @@ import { after, before, test } from "node:test";
 
 const dataDir = join(root, "gallery-data");
 const dropIns = join(dataDir, "extensions");
-const INDEX = "https://raw.githubusercontent.com/TannerMidd/pi-pocket-extensions/HEAD/index.json";
+const INDEX = "https://raw.githubusercontent.com/example/hadal-extensions/HEAD/index.json";
 
 const clock = `/** A clock tool, for the gallery's tests. */
 import { Type } from "@earendil-works/pi-ai";
@@ -89,6 +89,8 @@ async function open() {
     app = await openApp(scriptedModel(), dataDir);
     app.gallery.fetch = async (url) =>
         served.has(url) ? new Response(served.get(url)) : new Response("", { status: 404 });
+    // HADAL reads no index until the owner picks one: these tests pick theirs.
+    await app.gallery.setIndex("example/hadal-extensions");
 }
 
 before(open);
@@ -262,7 +264,7 @@ test("a revoked version is flagged where it is installed, and is never installed
     await app.gallery.install("revoked", await pin("revoked"));
     await app.setExtensionEnabled(owner(app), "revoked.ts", true);
 
-    // The index revokes it, with a fix only a newer Pi Pocket can use, and a reason its strict reading refuses (an
+    // The index revokes it, with a fix only a newer HADAL can use, and a reason its strict reading refuses (an
     // emoji's variation selector); and, in another entry, the only version there is.
     await index(
         entry("revoked", { "revoked.ts": clock.replace("now", "later") }, "5".repeat(40), {
@@ -325,4 +327,24 @@ test("a theme installs into the themes folder only as pinned, and only when its 
     renameSync(join(themes, "paper"), join(themes, `.gallery-paper-${randomUUID()}.part`));
     await open();
     assert.deepEqual(app.config.themeDefault, { look: "paper", colors: "desktop" });
+});
+
+test("with no index picked, the gallery lists nothing and reads nothing from the network", async () => {
+    const asked: string[] = [];
+    const fetch = app.gallery.fetch;
+
+    app.gallery.fetch = async (...args: Parameters<typeof fetch>) => {
+        asked.push(String(args[0]));
+
+        return fetch(...args);
+    };
+
+    await app.gallery.setIndex("");
+
+    assert.equal((await app.gallery.listing(true)).entries.length, 0);
+    assert.deepEqual(asked, []);
+    assert.equal((await app.gallery.settings()).default, "");
+
+    app.gallery.fetch = fetch;
+    await app.gallery.setIndex("example/hadal-extensions");
 });

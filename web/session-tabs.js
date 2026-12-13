@@ -10,7 +10,7 @@ import { drawnFor, html } from "./ui.js";
 const STATE_WORDS = { waiting: ", needs you", working: ", working", unread: ", unread", idle: "" };
 
 function Tabs() {
-    // Under a route opened over a session (PiP's board), that session's tab stays the open one.
+    // Under a route opened over a session (Lantern's board), that session's tab stays the open one.
     const conversationId = openId();
     const order = workspaceOrder();
     const tabs = tabSessions(order, conversationId, TAB_MAX, store.state.sessions);

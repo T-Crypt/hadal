@@ -6,7 +6,7 @@
   ...
 }:
 let
-  cfg = config.services.pi-pocket;
+  cfg = config.services.hadal;
   extensionNames = map builtins.baseNameOf cfg.extensions;
   # The serve mode asks tailscaled for the node's name and certificates before it starts, and exits 1 when the daemon is
   # not up yet: without this ordering the first start after boot is a Restart=on-failure loop.
@@ -15,7 +15,7 @@ let
     if cfg.skills == null then
       null
     else
-      pkgs.linkFarm "pi-pocket-skills" (
+      pkgs.linkFarm "hadal-skills" (
         lib.imap0 (index: source: {
           # Pi keeps the first skill of each name; preserve the declared traversal order.
           name = lib.fixedWidthString (lib.stringLength (toString (lib.length cfg.skills))) "0" (
@@ -26,21 +26,21 @@ let
       );
 in
 {
-  options.services.pi-pocket = {
-    enable = lib.mkEnableOption "Pi Pocket";
+  options.services.hadal = {
+    enable = lib.mkEnableOption "HADAL";
 
     package = lib.mkOption {
       type = lib.types.package;
       default = pkgs.callPackage ./package.nix { };
       defaultText = lib.literalExpression "pkgs.callPackage ./package.nix { }";
-      description = "Pi Pocket package to run.";
+      description = "HADAL package to run.";
     };
 
     user = lib.mkOption {
       type = lib.types.str;
-      default = "pi-pocket";
+      default = "hadal";
       description = ''
-        User running Pi Pocket and its agents. The default user is created automatically.
+        User running HADAL and its agents. The default user is created automatically.
         Set this to an existing user to reuse their Pi sign-ins and access their projects.
         Anyone with steering access can run commands as this user.
       '';
@@ -48,20 +48,20 @@ in
 
     group = lib.mkOption {
       type = lib.types.str;
-      default = "pi-pocket";
+      default = "hadal";
       description = "Service group. The default group is created automatically.";
     };
 
     dataDir = lib.mkOption {
       type = lib.types.path;
-      default = "/var/lib/pi-pocket";
+      default = "/var/lib/hadal";
       description = "Directory for the database, settings, uploads, and extensions.";
     };
 
     cwd = lib.mkOption {
       type = lib.types.path;
       default = cfg.dataDir;
-      defaultText = lib.literalExpression "config.services.pi-pocket.dataDir";
+      defaultText = lib.literalExpression "config.services.hadal.dataDir";
       description = "Default directory for new sessions. Must exist and be accessible to the service user.";
     };
 
@@ -106,14 +106,14 @@ in
     browser = lib.mkOption {
       type = lib.types.nullOr lib.types.path;
       default = null;
-      description = "Browser executable. Null uses Pi Pocket's browser discovery.";
+      description = "Browser executable. Null uses HADAL's browser discovery.";
     };
 
     browserArgs = lib.mkOption {
       type = lib.types.listOf lib.types.str;
       default = [ ];
       example = [ "--disable-dev-shm-usage" ];
-      description = "Extra Chromium flags. Pi Pocket splits these on whitespace.";
+      description = "Extra Chromium flags. HADAL splits these on whitespace.";
     };
 
     skills = lib.mkOption {
@@ -154,7 +154,7 @@ in
       type = lib.types.attrsOf lib.types.str;
       default = { };
       example = {
-        PI_POCKET_GUARD = "off";
+        HADAL_GUARD = "off";
       };
       description = "Additional environment variables. Do not put secrets here; they enter the Nix store.";
     };
@@ -162,7 +162,7 @@ in
     environmentFile = lib.mkOption {
       type = lib.types.nullOr lib.types.path;
       default = null;
-      example = "/run/secrets/pi-pocket";
+      example = "/run/secrets/hadal";
       description = "Runtime environment file for provider API keys or other secrets, in systemd EnvironmentFile format.";
     };
 
@@ -180,28 +180,28 @@ in
         assertion = lib.all (
           name: lib.hasSuffix ".ts" name && !(lib.hasInfix "\n" name) && !(lib.hasInfix "\r" name)
         ) extensionNames;
-        message = "services.pi-pocket.extensions must contain .ts files without line breaks in their filenames.";
+        message = "services.hadal.extensions must contain .ts files without line breaks in their filenames.";
       }
       {
         assertion = lib.length (lib.unique extensionNames) == lib.length extensionNames;
-        message = "services.pi-pocket.extensions must have distinct filenames.";
+        message = "services.hadal.extensions must have distinct filenames.";
       }
       {
         # The launcher refuses `--access tailscale-serve --host`: tailscaled proxies to loopback, so an address of its
         # own would contradict the mode the panel shows. Catch that at evaluation, not on the next start.
         assertion = !(cfg.access == "tailscale-serve" && cfg.host != null);
-        message = "services.pi-pocket.host must be null when access is \"tailscale-serve\".";
+        message = "services.hadal.host must be null when access is \"tailscale-serve\".";
       }
     ];
 
-    users.users.pi-pocket = lib.mkIf (cfg.user == "pi-pocket") {
+    users.users.hadal = lib.mkIf (cfg.user == "hadal") {
       isSystemUser = true;
       group = cfg.group;
       home = cfg.dataDir;
     };
-    users.groups.pi-pocket = lib.mkIf (cfg.group == "pi-pocket") { };
+    users.groups.hadal = lib.mkIf (cfg.group == "hadal") { };
 
-    systemd.tmpfiles.settings.pi-pocket.${cfg.dataDir}.d = {
+    systemd.tmpfiles.settings.hadal.${cfg.dataDir}.d = {
       mode = "0700";
       user = cfg.user;
       group = cfg.group;
@@ -209,8 +209,8 @@ in
 
     networking.firewall.allowedTCPPorts = lib.mkIf cfg.openFirewall [ cfg.port ];
 
-    systemd.services.pi-pocket = {
-      description = "Pi Pocket";
+    systemd.services.hadal = {
+      description = "HADAL";
       wantedBy = [ "multi-user.target" ];
       wants = [ "network-online.target" ] ++ lib.optional needsTailscaled "tailscaled.service";
       after = [ "network-online.target" ] ++ lib.optional needsTailscaled "tailscaled.service";
@@ -225,12 +225,12 @@ in
         if [ -L "$skills_dir" ]; then
           # Recognize our store link even if its old target has been garbage-collected.
           case "$(readlink -- "$skills_dir")" in
-            ${builtins.storeDir}/*-pi-pocket-skills) rm -- "$skills_dir" ;;
+            ${builtins.storeDir}/*-hadal-skills) rm -- "$skills_dir" ;;
           esac
         fi
         ${lib.optionalString (cfg.skills != null) ''
           if [ -e "$skills_dir" ] || [ -L "$skills_dir" ]; then
-            echo "Pi Pocket will not overwrite unmanaged skills at $skills_dir; move them aside before setting services.pi-pocket.skills." >&2
+            echo "HADAL will not overwrite unmanaged skills at $skills_dir; move them aside before setting services.hadal.skills." >&2
             exit 1
           fi
           mkdir -p -- "$agent_dir"
@@ -249,9 +249,9 @@ in
       environment = {
         HOME = config.users.users.${cfg.user}.home;
       }
-      // lib.optionalAttrs (cfg.browser != null) { PI_POCKET_BROWSER = cfg.browser; }
+      // lib.optionalAttrs (cfg.browser != null) { HADAL_BROWSER = cfg.browser; }
       // lib.optionalAttrs (cfg.browserArgs != [ ]) {
-        PI_POCKET_BROWSER_ARGS = lib.concatStringsSep " " cfg.browserArgs;
+        HADAL_BROWSER_ARGS = lib.concatStringsSep " " cfg.browserArgs;
       }
       // cfg.environment;
 

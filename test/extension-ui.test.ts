@@ -438,7 +438,7 @@ test(
 );
 
 test(
-    "an action under Pi's answer gets the answer, and puts text into the message box",
+    "an action under HADAL's answer gets the answer, and puts text into the message box",
     real,
     async () => {
         await say(app, session, "quote me");
@@ -697,7 +697,7 @@ test("Lancet Guard stays on until its inline confirmation is accepted", real, as
 });
 
 test(
-    "Send, and while Pi works Stop, stay inside the message box on every phone width, with extension buttons and with more",
+    "Send, and while HADAL works Stop, stay inside the message box on every phone width, with extension buttons and with more",
     real,
     async () => {
         const busy = (on: boolean) =>
@@ -827,7 +827,7 @@ test(
                 inside(width, "with 140 px more in the row", await fit());
                 await page.evaluate(`document.getElementById("stress")?.remove()`);
                 await busy(false);
-                assert.equal((await fit()).shown, 3, "and the buttons are back when Pi stops");
+                assert.equal((await fit()).shown, 3, "and the buttons are back when HADAL stops");
             }
         } finally {
             await busy(false);
@@ -928,7 +928,7 @@ test(
 );
 
 test(
-    "pocket.pip.ask drafts into PiP's box, sends only right after a tap, and tells a guest PiP is not there",
+    "pocket.pip.ask drafts into Lantern's box, sends only right after a tap, and tells a guest Lantern is not there",
     real,
     async () => {
         await page.navigate(`${base}/s/${session}`);
@@ -937,7 +937,7 @@ test(
             () => inPage<boolean>(`return JSON.stringify(Boolean(globalThis.meterPocket))`),
             "the meter's pocket",
         );
-        // The submit goes nowhere: the test is about what the app sends, not about PiP's answer.
+        // The submit goes nowhere: the test is about what the app sends, not about Lantern's answer.
         await page.evaluate(`
             (await import("/person-storage.js")).personStorage.set("pip.draft", null);
             globalThis.submitted = [];
@@ -957,7 +957,7 @@ test(
             };
         `);
 
-        // Draft only, by default: PiP opens with the words, from the extension, and nothing is sent.
+        // Draft only, by default: Lantern opens with the words, from the extension, and nothing is sent.
         assert.deepEqual(
             await withMeter(`return JSON.stringify(await pocket.pip.ask("Look at this"))`),
             { ok: true, sent: false },
@@ -967,7 +967,7 @@ test(
                 (await inPage<string>(
                     `return JSON.stringify(document.querySelector(".pip-composer textarea")?.value ?? "")`,
                 )) === "From the extension “meter”:\nLook at this",
-            "the draft in PiP's box",
+            "the draft in Lantern's box",
         );
         assert.deepEqual(await inPage(`return JSON.stringify(globalThis.submitted)`), []);
 
@@ -1000,7 +1000,7 @@ test(
             "the click served one send",
         );
 
-        // A guest has no PiP: a result, not an error.
+        // A guest has no Lantern: a result, not an error.
         const guest = app.config.addUser("Guest", "guest");
         const other = await browsers.open(2);
 
@@ -1021,7 +1021,7 @@ test(
                         `return JSON.stringify(await globalThis.sharedPocket.pip.ask("Look", { send: true }))`,
                     ),
                 ),
-                { ok: false, reason: "PiP is not available" },
+                { ok: false, reason: "Lantern is not available" },
             );
         } finally {
             app.config.removeUser(guest.user.id);

@@ -61,7 +61,7 @@ conversationRoute(
 
 Since 0.16.0 · Stable
 
-Register a route with an authorized conversation binding. `conversation` names a required path parameter, without `:`: for `"runs/:source"`, use `{ conversation: "source" }`. Registration refuses a name not in the path. All ordinary route access and header checks still apply; people invited to one session cannot use it. Before the handler runs, GET requires seeing the actual source; other methods also require steering and the turn. Missing, invalid, private PiP, or inaccessible sources never reach the handler. Check `typeof web.conversationRoute === "function"` on older servers.
+Register a route with an authorized conversation binding. `conversation` names a required path parameter, without `:`: for `"runs/:source"`, use `{ conversation: "source" }`. Registration refuses a name not in the path. All ordinary route access and header checks still apply; people invited to one session cannot use it. Before the handler runs, GET requires seeing the actual source; other methods also require steering and the turn. Missing, invalid, private Lantern, or inaccessible sources never reach the handler. Check `typeof web.conversationRoute === "function"` on older servers.
 
 ### `client`
 
@@ -88,7 +88,7 @@ command(name: string, command: Command): void;
 
 Since 0.14.0 · Stable
 
-Adds the command `/name` to the message box, for the people who can run it. The command runs on the server, and it does not ask Pi.
+Adds the command `/name` to the message box, for the people who can run it. The command runs on the server, and it does not ask HADAL.
 
 - [Names](names.md#commands) gives the rules for `name`.
 - [Command context](command-context.md) gives the fields of `command` and what its handler gets and returns.
@@ -109,7 +109,7 @@ Says how an input this module sends shows in the transcript, while the module is
 - `userPrefix`, when set, matches a user message that starts with it only when nobody wrote that message. A message a person sent stays theirs. It is a few characters at least, and cannot start with `[`: the app's own inputs nobody typed (subagent reports, linked sessions, schedules) do ([limits](limits.md#presentations)).
 - A module registers a limited number of presentations ([limits](limits.md#presentations)). Two modules cannot share a kind, and no prefix can start another one.
 - Turning the module off, or a load that fails, drops the registration. Open transcripts show the change at once, as do rows whose author becomes known.
-- An input stored as the module's own kind cannot be sent again from its message sheet, and [`pocket.messages`](pocket.md#messages) leaves it out: it is not a person's message to Pi. A user message that `userPrefix` matched stays one.
+- An input stored as the module's own kind cannot be sent again from its message sheet, and [`pocket.messages`](pocket.md#messages) leaves it out: it is not a person's message to HADAL. A user message that `userPrefix` matched stays one.
 - Each browser chooses how these inputs show: a person picks Show, Fold, or Hide in a row's message sheet, and a browser module can read or set that choice for its own kinds with [`pocket.entryPresentation`](pocket.md#entrypresentation).
 
 The module puts a short `summary` string on the entry's data when it submits. The transcript shows `label`, or `label · summary` when that string is there. See [`PresentEntry`](#presententry).
@@ -122,7 +122,7 @@ publicPage(handle: PublicPageHandler): void;
 
 Since 0.22.0 · Experimental
 
-Draws the module's public pages: what anyone with one of its links sees at `/l/<token>`, with no sign-in. A module has one handler. Pi Pocket sends each page in a sandbox: no script, an opaque origin, and forms that post only to this server. See [`PublicPageHandler`](#publicpagehandler) and [Public pages](../public-pages.md).
+Draws the module's public pages: what anyone with one of its links sees at `/l/<token>`, with no sign-in. A module has one handler. HADAL sends each page in a sandbox: no script, an opaque origin, and forms that post only to this server. See [`PublicPageHandler`](#publicpagehandler) and [Public pages](../public-pages.md).
 
 ### `links`
 
@@ -295,7 +295,7 @@ interface WebSession {
 
 Since 0.20.0 · Experimental
 
-A session in a person's session list: its id, a number as in its address (`/s/12`), its title, its folder, whether it is archived, and when it last moved up the list, in milliseconds since 1970. It has no subagents, and no PiP's conversation.
+A session in a person's session list: its id, a number as in its address (`/s/12`), its title, its folder, whether it is archived, and when it last moved up the list, in milliseconds since 1970. It has no subagents, and no Lantern's conversation.
 
 ### `ConversationWebRequest`
 
@@ -335,7 +335,7 @@ web.conversationRoute(
     "usage/:source",
     async (request) => {
         if (typeof request.conversationUsage !== "function") {
-            throw web.error(503, "Usage needs Pi Pocket 0.28.0 and a server restart.");
+            throw web.error(503, "Usage needs HADAL 0.28.0 and a server restart.");
         }
 
         return request.conversationUsage();
@@ -344,7 +344,7 @@ web.conversationRoute(
 );
 ```
 
-The route checks its source and the signed-in person before the handler runs. The member checks them again when called and before returning. A target id requires visibility too. Missing conversations and PiP conversations are refused. Descendant sums and counts include only conversations the person can still see. A retained callback fails after the handler returns or the browser disconnects. There is no actor override. Do not broadcast the result to other people or keep it in a shared document: their visibility can differ.
+The route checks its source and the signed-in person before the handler runs. The member checks them again when called and before returning. A target id requires visibility too. Missing conversations and Lantern conversations are refused. Descendant sums and counts include only conversations the person can still see. A retained callback fails after the handler returns or the browser disconnects. There is no actor override. Do not broadcast the result to other people or keep it in a shared document: their visibility can differ.
 
 This addition does not change route access: people invited to one session still cannot use extension web routes. Viewers with access to all sessions can read through a GET route; no steering, turn, or spend check applies to this read. A gallery entry that needs this member sets `minPocket` to `0.28.0`.
 
@@ -367,7 +367,7 @@ interface UsageTotals {
 
 Since 0.28.0 · Experimental
 
-- `requests`: the number of stored assistant responses owned by this conversation, including error or aborted responses. Pi's own retry after an error stores a response of its own, so it counts. Requests with no assistant entry, such as compaction attempts and cache-keeper warm requests, are not counted.
+- `requests`: the number of stored assistant responses owned by this conversation, including error or aborted responses. HADAL's own retry after an error stores a response of its own, so it counts. Requests with no assistant entry, such as compaction attempts and cache-keeper warm requests, are not counted.
 - `input`: reported uncached input tokens, summed across requests.
 - `cacheRead`: reported input tokens read from a prompt cache.
 - `cacheWrite`: reported input tokens written to a prompt cache, including any 1-hour subset. That subset is not added twice.
@@ -413,7 +413,7 @@ interface HumanLinkedSessions {
 
 Since 0.16.0 · Stable
 
-`cwd` is since 0.19.0. It names an existing folder for the new session, as in [`host.linkedSessions.start`](host.md#linkedsessions). A blank `cwd` counts as no `cwd`. A relative `cwd` resolves against the folder of the server process, not the folder of the source. An older Pi Pocket ignores it.
+`cwd` is since 0.19.0. It names an existing folder for the new session, as in [`host.linkedSessions.start`](host.md#linkedsessions). A blank `cwd` counts as no `cwd`. A relative `cwd` resolves against the folder of the server process, not the folder of the source. An older HADAL ignores it.
 
 - `start` acts as the authenticated person and bound source, never the source's last requester. There is no actor override. Current seeing, steering, turn, plan, spend, team, model allow-list, and provider checks apply. The person must see all sessions to start one.
 - Explicit `thinking` must be a level that the model has; it is never silently lowered. Omission inherits the level of the source, lowered to one that the model has. Use `host.modelInfo` for effective choices.

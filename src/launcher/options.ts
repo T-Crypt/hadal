@@ -1,12 +1,12 @@
 /** The launcher's command line: its options, from arguments and the environment, and its help. */
-import { homedir } from "node:os";
-import { join, resolve } from "node:path";
+import { resolve } from "node:path";
 import { ACCESS_MODES, type AccessMode, isAccessMode } from "./access.ts";
 import { restoreTerminal } from "./term.ts";
+import { env, resolveDataDir } from "../server/env.ts";
 
-const HELP = `Pi Pocket: a durable, multiplayer, mobile-first web app for Pi agents.
+const HELP = `HADAL: a self-hosted agent harness, built for local models.
 
-Usage: pi-pocket [options]
+Usage: hadal [options]
 
   -a, --access MODE   How other devices reach this server:
                         local            this device only
@@ -18,14 +18,15 @@ Usage: pi-pocket [options]
   -y, --yes           Use the last choice without asking
   -p, --port N        Port (default 8787)
       --cwd DIR       Folder for new sessions (default: the current folder)
-      --data DIR      Data folder (default ~/.pi-pocket)
+      --data DIR      Data folder (default ~/.hadal)
       --host HOST     Listen on this address instead of choosing an access mode; it overrides the
                       address a named mode would pick, except with --access tailscale-serve, which
                       always listens on 127.0.0.1
       --rotate-token  Replace the owner sign-in link, signing out the devices that used it
   -h, --help          Show this help
 
-Environment: PI_POCKET_ACCESS, PI_POCKET_PORT, PI_POCKET_DIR, PI_POCKET_HOST, PI_POCKET_GUARD=off`;
+Environment: HADAL_ACCESS, HADAL_PORT, HADAL_DIR, HADAL_HOST, HADAL_GUARD=off
+(the older PI_POCKET_ names still work)`;
 
 export interface Options {
     access: AccessMode | undefined;
@@ -38,14 +39,14 @@ export interface Options {
 }
 
 export function parseArgs(argv: string[]): Options {
-    const envAccess = process.env.PI_POCKET_ACCESS;
+    const envAccess = env("ACCESS");
     const options: Options = {
         access: isAccessMode(envAccess) ? envAccess : undefined,
         yes: false,
-        host: process.env.PI_POCKET_HOST || undefined,
-        port: Number(process.env.PI_POCKET_PORT ?? 8787),
+        host: env("HOST") || undefined,
+        port: Number(env("PORT") ?? 8787),
         cwd: process.cwd(),
-        data: resolve(process.env.PI_POCKET_DIR ?? join(homedir(), ".pi-pocket")),
+        data: resolve(resolveDataDir()),
         rotateToken: false,
     };
 

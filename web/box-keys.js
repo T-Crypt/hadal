@@ -1,4 +1,4 @@
-// Keys that extensions give the message boxes (`pocket.composerKey`): the session's box and PiP's. What modules added
+// Keys that extensions give the message boxes (`pocket.composerKey`): the session's box and Lantern's. What modules added
 // comes from `extension-ui.js` (`setBoxKeys`), so the boxes need not import it: no imports, so Node tests it.
 
 const APPLE = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform ?? "");

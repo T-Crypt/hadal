@@ -1,11 +1,11 @@
 /**
  * The cache keeper: while a run waits on a tool call, it re-sends the last model request with a one-token output cap
- * just before its prompt cache entry expires, when that costs less than the expected rebill. Pi's own cache warmer
+ * just before its prompt cache entry expires, when that costs less than the expected rebill. HADAL's own cache warmer
  * (`cache-warmer.ts` in pi-coding-agent, its "streaming" mode) does this for Pi's CLI; Pi Durable has none.
  *
  * It warms only between the requests of one run: a request that ended in a tool call will be followed by another when
  * the tool ends, so the chance of a real request is high. It never warms an idle session: in the owner's own history
- * a warm during idle time costs about what it saves. It is on by default; `PI_POCKET_CACHE_KEEPER=off` turns it off.
+ * a warm during idle time costs about what it saves. It is on by default; `HADAL_CACHE_KEEPER=off` turns it off.
  *
  * At each refresh point: warm when `hazard * missCost > warmCost`.
  *   - `warmCost`  a cache read of the whole prompt plus one output token.
@@ -30,6 +30,7 @@ import type {
     SimpleStreamOptions,
     TranscriptContext,
 } from "@earendil-works/pi-ai";
+import { env } from "./env.ts";
 
 type StreamSimple = (
     model: Model<Api>,
@@ -219,7 +220,7 @@ export class CacheKeeper {
             },
             clearTimer: clearTimeout,
             log: () => {},
-            disabled: () => process.env.PI_POCKET_CACHE_KEEPER === "off",
+            disabled: () => env("CACHE_KEEPER") === "off",
             ...deps,
         };
     }

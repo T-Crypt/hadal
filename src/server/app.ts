@@ -1,9 +1,9 @@
 /**
- * The Pi Pocket server core: one durable Harness over one SQLite file, shared by every session, every subagent, and
+ * The HADAL server core: one durable Harness over one SQLite file, shared by every session, every subagent, and
  * every connected browser. Browsers attach to a conversation's committed view; nothing a browser sees exists only in
  * memory, except who is connected, who is typing, and which tool calls wait for approval.
  *
- * What people ask of Pi lives in `commands.ts`, the people's side of a session in `collab.ts`, push notifications in
+ * What people ask of HADAL lives in `commands.ts`, the people's side of a session in `collab.ts`, push notifications in
  * `alerts.ts`, provider sign-ins in `providers.ts`, and each conversation's shared live view in `room.ts`.
  */
 import { homedir } from "node:os";
@@ -34,9 +34,11 @@ import {
     type HarnessSettings,
     LiveDoc,
     type LiveState,
+    type ModelRef,
     ProviderDoc,
     type Registry,
     type Storage,
+    type ToolRegistration,
     type SubmissionRecord,
     UsageDoc,
     type UsageState,
@@ -45,6 +47,7 @@ import type { ExecutionEnv } from "@earendil-works/pi-durable/env";
 import { NodeExecutionEnv } from "@earendil-works/pi-durable/env/node";
 import { openNodeSqliteStorage } from "@earendil-works/pi-durable/storage/sqlite/node";
 import { CodingTools } from "@earendil-works/pi-durable/tools";
+import { type AgentDefinition, listAgents } from "./agents.ts";
 import { Alerts } from "./alerts.ts";
 import { Attribution, type Missing } from "./attribution.ts";
 import { Browsers } from "./browser.ts";
@@ -55,6 +58,7 @@ import { ExtensionSessions } from "./extension-sessions.ts";
 import { LinkedSessions } from "./linked-sessions.ts";
 import { removeAvatar, saveAvatar } from "./avatars.ts";
 import { APP_ROOT, ConfigStore, modulesWith, type User } from "./config.ts";
+import { type ContextMeter, contextMeter } from "./context-meter.ts";
 import {
     ArtifactAssetDoc,
     ArtifactBodyDoc,
@@ -67,9 +71,11 @@ import {
     BrowserDoc,
     ChatDoc,
     type ChatMessage,
+    ContextBaselineDoc,
     DecisionsDoc,
     FolderFavoritesDoc,
     MemoryDoc,
+    RouterDoc,
     RunFailureDoc,
     type SessionMeta,
     SessionsDoc,
@@ -83,6 +89,7 @@ import { ExtensionCommands } from "./extension-commands.ts";
 import { ExtensionWebs, mayUse } from "./extension-web.ts";
 import { defang, quoted } from "./fence.ts";
 import { FolderFavorites } from "./folder-favorites.ts";
+import { FolderLocks, installLockGate, Locality, lockEnv } from "./folder-lock.ts";
 import { Gallery } from "./gallery.ts";
 import { Goals } from "./goals.ts";
 import {
@@ -96,12 +103,20 @@ import {
 import { type GuardStatus, LancetGuard } from "./lancet.ts";
 import { takeLock } from "./lock.ts";
 import { Memory } from "./memory.ts";
-import { isThinkingLevel, modelInfo, modelList, resolveModel, THINKING_LEVELS } from "./models.ts";
+import {
+    findModel,
+    isThinkingLevel,
+    modelInfo,
+    modelList,
+    resolveModel,
+    THINKING_LEVELS,
+} from "./models.ts";
 import { Updates } from "./updates.ts";
 import { pocketPackage, pocketVersion } from "./versions.ts";
 import { serverBuild } from "./build.ts";
 import { presentedBuild } from "./entry-presentation.ts";
-import { compactionReader } from "./compaction.ts";
+import { compactionReader, withBackground } from "./compaction.ts";
+import { Gpu } from "./gpu.ts";
 import { configureHttp } from "./net.ts";
 import { expandHome, workspaceScheme } from "./paths.ts";
 import { createPublicFetch } from "./public-fetch.ts";
@@ -109,6 +124,8 @@ import { PiSessions } from "./pi-sessions.ts";
 import { Hooks } from "./hooks.ts";
 import { Pip, PIP_EXTENSION } from "./pip.ts";
 import { PIP_COMPACT_CHOICES, PipCompaction } from "./pip-compact.ts";
+import { Pruner } from "./pruner.ts";
+import { LoopGuard } from "./loop-guard.ts";
 import { RepoWatches } from "./repo-watches.ts";
 import { snippet } from "./projection.ts";
 import { loadPromptTemplates, type PromptTemplate, type SkillCommand } from "./prompts.ts";
@@ -120,6 +137,21 @@ import { measureModelStreams } from "./timing.ts";
 import { Providers } from "./providers.ts";
 import { CustomProviders } from "./custom-providers.ts";
 import { type EmbedderMessage, PushStore } from "./push.ts";
+import {
+    allRouters,
+    checkRouter,
+    deleteRouter,
+    TEMPLATE_INFO,
+    promptOf,
+    type RouterConfig,
+    saveRouter,
+} from "./routers.ts";
+import {
+    policyLabel,
+    policyModels,
+    type SubagentMode,
+    type SubagentPolicy,
+} from "./subagent-policy.ts";
 import { type ExtensionInfo, ExtensionLoader, linkTypes, prepareDropInFolder } from "./reload.ts";
 import { ResendTask } from "./resend.ts";
 import {
@@ -153,10 +185,12 @@ import { Spend } from "./spend.ts";
 import { Transcripts } from "./transcripts.ts";
 import { Watches } from "./watches.ts";
 import { Workspace } from "./workspace.ts";
+import { checkHosts, type HostEntry, Hosts, type HostTest } from "./hosts.ts";
+import { DATABASE, env, migrateDatabase } from "./env.ts";
 
 const context = BACKGROUND_CONTEXT;
 
-/** How other devices reach this server, as reported by the launcher (`bin/pi-pocket.js`). */
+/** How other devices reach this server, as reported by the launcher (`bin/hadal.js`). */
 export type AccessInfo = {
     mode: string;
     label: string;
@@ -171,7 +205,7 @@ const CLEANUP_LIMIT_MS = 3000;
 /** The extension module with the browser tool. While it is off, the Browser panel is off too. */
 const BROWSER_FILE = "browser.ts";
 const BROWSER_EXTENSION = "pocket-browser";
-/** The extension module that is PiP. */
+/** The extension module that is Lantern. */
 const PIP_FILE = "pip.ts";
 /** The extension module with the subagent tool, rebuilt when the models subagents may use change. */
 const SUBAGENTS_FILE = "subagents.ts";
@@ -179,6 +213,7 @@ const SUBAGENTS_FILE = "subagents.ts";
 const LIMIT_WAIT_CHOICES = [0, 1, 6, 12, 24];
 /** The most models the owner may allow subagents. */
 const MAX_SUBAGENT_MODELS = 50;
+const HOSTS_FILE = "hosts.ts";
 
 /**
  * The most conversations a tab gets live peeks for at once: the sessions on its screen, and the subagents working
@@ -187,7 +222,7 @@ const MAX_SUBAGENT_MODELS = 50;
 export const MAX_PEEKS = 20;
 /**
  * How a run that failed leaves its messages: the model or its provider answered with an error, no model was there to
- * ask, the run broke, or the server stopped while the model answered and no retry was left (`interrupted`, since Pi
+ * ask, the run broke, or the server stopped while the model answered and no retry was left (`interrupted`, since HADAL
  * Durable 1.5). Stopped (`aborted`), cleared (`reset`), and replaced (`stale`) runs did not fail.
  */
 const FAILED_RUN = new Set(["model_error", "no_model", "faulted", "interrupted"]);
@@ -282,7 +317,7 @@ export function subagentState(entry: SubagentEntry): SubagentState {
  */
 const BOARD_FINISHED = 24;
 
-/** How long a read of Pi's settings serves skills and trust before it is read again. */
+/** How long a read of HADAL's settings serves skills and trust before it is read again. */
 const SETTINGS_STALE_MS = 30_000;
 
 /** A session's subagents as the board gets them: all but its oldest finished ones past `BOARD_FINISHED`. */
@@ -356,11 +391,11 @@ export interface OpenOptions {
     now?: () => number;
     /** The browser to run for the Browser panel and tool; null for none. Undefined finds one on this machine. */
     browser?: string | null;
-    /** The home folder, whose `.agents/skills/` every session has. Undefined is Pi's: `$HOME`. Tests use their own. */
+    /** The home folder, whose `.agents/skills/` every session has. Undefined is HADAL's: `$HOME`. Tests use their own. */
     home?: string;
     /** Restart the server, as Menu → Restart server does (`main.ts`); undefined where nothing can (tests). */
     restart?: () => void;
-    /** Where Pi Pocket's own code is, for its updates; tests give a checkout of their own. */
+    /** Where HADAL's own code is, for its updates; tests give a checkout of their own. */
     appRoot?: string;
 }
 
@@ -370,6 +405,8 @@ export class PocketApp {
     pushStore: PushStore | undefined;
     readonly approvals = new Approvals((id) => this.attribution.requesterOf(id));
     readonly guard = new LancetGuard();
+    /** Other machines HADAL may work on over SSH, as the owner set them up (`hosts.ts`). */
+    readonly hosts: Hosts;
     readonly dataDir: string;
     readonly defaultCwd: string;
     readonly supervised: boolean;
@@ -396,37 +433,54 @@ export class PocketApp {
     readonly collab = new Collab(this);
     readonly alerts = new Alerts(this);
     readonly providers = new Providers(this);
-    /** OpenAI-compatible endpoints the owner adds in the Providers sheet, kept in Pi's `models.json`. */
+    /** OpenAI-compatible endpoints the owner adds in the Providers sheet, kept in HADAL's `models.json`. */
     readonly customProviders = new CustomProviders(this);
     /** Model requests that hit a limit wait for it to clear, then go on (`limit-gate.ts`). */
     readonly limits: LimitGate;
     /** Keeps the prompt cache warm while a run waits on a tool call (`cache-keeper.ts`). */
     readonly cacheKeeper: CacheKeeper;
+    /** The llama-swap cards this server's requests use: a turn each by model, and what they wait for (`gpu.ts`). */
+    readonly gpu = new Gpu();
+    /** Folders only local models may see, and the sessions sealed to local models (`folder-lock.ts`). */
+    readonly folderLocks: FolderLocks;
+    /** Which models are on this machine, the LAN, or the tailnet. */
+    readonly locality = new Locality();
+    /** Provider session ids by conversation, as the lock gate finds them. */
+    readonly #sessionConversations = new Map<string, ConversationId>();
+    /** Provider session ids no conversation had, and when the gate last looked. */
+    readonly #sessionMisses = new Map<string, number>();
+    #gpuSent: NodeJS.Timeout | undefined;
+    #gpuAgain = false;
+    #gpuLoading = "";
     readonly schedules = new Schedules(this);
-    /** Commands Pi runs in the background, watched until they end (`background.ts`). */
+    /** Commands HADAL runs in the background, watched until they end (`background.ts`). */
     readonly background = new BackgroundTasks(this);
     readonly goals = new Goals(this);
     readonly shell = new Shell(this);
     readonly spend = new Spend(this);
-    /** Who Pi works for in each conversation, and who wrote and queued each message. */
+    /** Who HADAL works for in each conversation, and who wrote and queued each message. */
     readonly attribution = new Attribution(this);
     /** The conversation's folder: files, the viewer, changes, and uploads. */
     readonly workspace = new Workspace(this);
     /** The conversation's stored history, as people read it. */
     readonly transcripts = new Transcripts(this);
-    /** Pi's sessions from the terminal, which the owner can continue here. */
+    /** HADAL's sessions from the terminal, which the owner can continue here. */
     readonly piSessions = new PiSessions(this);
-    /** PiP, the owner's assistant: its conversation, what its tools do, and the follows that report to it. */
+    /** Lantern, the owner's assistant: its conversation, what its tools do, and the follows that report to it. */
     readonly pip = new Pip(this);
-    /** PiP's context kept small: compacted sooner than a session's, with summaries of its own (`pip-compact.ts`). */
+    /** Lantern's context kept small: compacted sooner than a session's, with summaries of its own (`pip-compact.ts`). */
     readonly pipCompaction = new PipCompaction(this);
+    /** Sessions' context pruned before it is summarised, without a model call (`pruner.ts`). */
+    readonly pruner = new Pruner(this);
+    /** What a repeated tool call should not run again (`loop-guard.ts`), judged on the turn's own outcomes. */
+    readonly loopGuard = new LoopGuard();
     /** Sessions' watches of their pull requests (`watches.ts`). */
     readonly watches = new Watches(this);
-    /** PiP's standing orders on GitHub repositories: what happens there goes to PiP or a session (`repo-watches.ts`). */
+    /** Lantern's standing orders on GitHub repositories: what happens there goes to Lantern or a session (`repo-watches.ts`). */
     readonly repoWatches = new RepoWatches(this);
-    /** Webhooks: addresses other services post to, each a message to a session or PiP (`hooks.ts`). */
+    /** Webhooks: addresses other services post to, each a message to a session or Lantern (`hooks.ts`). */
     readonly hooks = new Hooks(this);
-    /** Lessons Pi keeps across sessions, for a project or everywhere. */
+    /** Lessons HADAL keeps across sessions, for a project or everywhere. */
     readonly memory = new Memory(this);
     /** Each person's favorite working folders, shared by their devices. */
     readonly folderFavorites = new FolderFavorites(this);
@@ -444,11 +498,11 @@ export class PocketApp {
     readonly commandEnvs = new CommandEnvs((line) => this.#log(line));
     /** Other people's drop-ins, from a reviewed index: found, installed off, read, updated, removed (`gallery.ts`). */
     readonly gallery = new Gallery(this);
-    /** Updates of Pi Pocket itself: the newest release, and updating to it (`updates.ts`). */
+    /** Updates of HADAL itself: the newest release, and updating to it (`updates.ts`). */
     readonly updates: Updates;
     /** Theme folders: the app's look and layout, built in and the owner's (`themes.ts`). */
     readonly themes: Themes;
-    /** Each conversation's browser page, which Pi and the people in the conversation share. */
+    /** Each conversation's browser page, which HADAL and the people in the conversation share. */
     readonly browsers: Browsers;
     /** What extension modules add to the app: their routes, browser modules, and events (`extension-web.ts`). */
     readonly webs: ExtensionWebs;
@@ -484,7 +538,7 @@ export class PocketApp {
     readonly #subagents = new Map<ConversationId, SubagentsOf>();
     #sessions: Record<string, SessionMeta> = {};
     #sessionsTimer: NodeJS.Timeout | undefined;
-    /** The extensions installed now: every conversation runs with them, except PiP's own, which PiP alone selects. */
+    /** The extensions installed now: every conversation runs with them, except Lantern's own, which Lantern alone selects. */
     #registry: Registry | undefined;
     #unsubscribeCommits: (() => void) | undefined;
     #unsubscribeRunEnds: (() => void) | undefined;
@@ -500,7 +554,7 @@ export class PocketApp {
     readonly #shapers: ModelRequestShaper[] = [];
     /**
      * Each provider's registrations by extension modules (`host.registerModelProvider`), newest last: the newest is in
-     * Pi's runtime, and removing it puts back the one before.
+     * HADAL's runtime, and removing it puts back the one before.
      */
     readonly #modelProviders = new Map<string, { token: symbol; config: ProviderConfig }[]>();
     readonly #home: string;
@@ -519,18 +573,18 @@ export class PocketApp {
             version: pocketVersion(),
             supervised: options.supervised && options.restart !== undefined,
             // The launcher says so when it goes back to the version before a new one that does not start.
-            rollback: process.env.PI_POCKET_ROLLBACK === "1",
-            npmRollback: process.env.PI_POCKET_NPM_ROLLBACK === "1",
+            rollback: env("ROLLBACK") === "1",
+            npmRollback: env("NPM_ROLLBACK") === "1",
             restart: () => options.restart?.(),
             quiesce: (paused) => this.pauseReloads(paused),
             busy: () => this.#busy.size,
             log: (line) => this.#log(line),
-            // Releases from somewhere else: a fork's, or a copy of Pi Pocket's repository to try updates on.
-            ...(process.env.PI_POCKET_UPDATES_REPO
-                ? { repository: process.env.PI_POCKET_UPDATES_REPO }
-                : {}),
+            // Releases from somewhere else: a fork's, or a copy of HADAL's repository to try updates on.
+            ...(env("UPDATES_REPO") ? { repository: env("UPDATES_REPO") } : {}),
         });
         this.config = new ConfigStore(options.dataDir);
+        // `HADAL_SSH` names another ssh program: for tests, or an ssh that is not on the PATH.
+        this.hosts = new Hosts(options.dataDir, () => this.config.hosts, env("SSH") || "ssh");
         this.#lockFile = join(options.dataDir, "harness.lock");
         this.#log = options.log ?? ((line) => console.log(line));
         this.cacheKeeper = new CacheKeeper({
@@ -570,6 +624,10 @@ export class PocketApp {
             log: (line) => this.#log(line),
             file: join(options.dataDir, "provider-limits.json"),
             ...(options.limits === undefined ? {} : { tuning: options.limits }),
+        });
+        this.folderLocks = new FolderLocks({
+            dataDir: options.dataDir,
+            log: (line) => this.#log(line),
         });
         this.browsers = new Browsers({
             dataDir: options.dataDir,
@@ -657,9 +715,9 @@ export class PocketApp {
     }
 
     /**
-     * A module's model provider goes into Pi's runtime in place of the one in force, and stays until its removal. Pi
+     * A module's model provider goes into HADAL's runtime in place of the one in force, and stays until its removal. HADAL
      * merges a registration into the one before, so the one before goes first: a new version starts from its own config
-     * alone. When Pi refuses the config, the one before comes back and the registration throws.
+     * alone. When HADAL refuses the config, the one before comes back and the registration throws.
      */
     #registerModelProvider(provider: string, config: ProviderConfig): () => void {
         const token = Symbol(provider);
@@ -680,7 +738,7 @@ export class PocketApp {
             throw error;
         }
 
-        // Only once Pi took it: a registration that failed has no removal, and must not stand in for the one before.
+        // Only once HADAL took it: a registration that failed has no removal, and must not stand in for the one before.
         registrations.push({ token, config });
         this.#modelProviders.set(provider, registrations);
         this.#modelProviderChanged(provider);
@@ -724,7 +782,7 @@ export class PocketApp {
         this.#modelProviderChanged(provider);
     }
 
-    /** Pi refreshes a provider locally once it changes: tabs get the models it has then, and sessions their state. */
+    /** HADAL refreshes a provider locally once it changes: tabs get the models it has then, and sessions their state. */
     #modelProviderChanged(provider: string): void {
         if (this.#closing !== undefined) {
             return;
@@ -774,7 +832,7 @@ export class PocketApp {
         }, 50);
     }
 
-    /** While an update moves Pi Pocket's checkout, edited web files and modules load nothing (`updates.ts`). */
+    /** While an update moves HADAL's checkout, edited web files and modules load nothing (`updates.ts`). */
     reloadsPaused = false;
 
     pauseReloads(paused: boolean): void {
@@ -825,6 +883,11 @@ export class PocketApp {
         }
 
         this.models = await ModelRuntime.create();
+        // Closest to the wire: a sealed session's request to a model that is not local fails before anything is sent,
+        // whichever wrapper above sends it (a retry, a replay, a route to another model).
+        installLockGate(this.models as never, this.folderLocks, this.locality, (sessionId) =>
+            this.#sealedSession(sessionId),
+        );
         // Innermost: observe the adapter payload only after the caller and all extension shapers finish.
         this.cacheKeeper.installPayloadObserver(this.models);
         installRequestShaping(this.models, this.#shapers, this.#log);
@@ -833,6 +896,14 @@ export class PocketApp {
         measureModelStreams(this.models);
         // Outside the timing wrapper: each attempt is timed on its own, not the wait before it.
         this.limits.install(this.models);
+
+        // Inside the cache keeper: a request it replays takes its turn on the card like any other.
+        // HADAL_GPU_LANE=0 sends every request straight on, as before the lane.
+        if (env("GPU_LANE") !== "0") {
+            installGpuLane(this.models, this.gpu);
+        }
+
+        this.gpu.onChange(() => this.#sendGpu());
         // Outermost: it sees each real request finish, and replays it through the wrappers below.
         this.cacheKeeper.install(this.models);
         await this.models.getAvailable().catch(() => []);
@@ -880,7 +951,9 @@ export class PocketApp {
             skills: (cwd) => this.skills(cwd),
             resolveModel: (spec) => resolveModel(this.models, spec, this.signInNeeded),
             subagentModels: () => this.config.subagentModels,
+            routerFor: (conversationId) => this.routerFor(conversationId),
             modelProblem: (ref, fresh) => this.providers.problem(ref, fresh),
+            envFor: (conversationId) => this.envFor(conversationId),
             registerModelProvider: (provider, config) =>
                 this.#registerModelProvider(provider, config),
             registerWorkspaceProvider: (scheme, provider) =>
@@ -898,6 +971,7 @@ export class PocketApp {
             },
             fetchPublic: createPublicFetch(),
             requesterOf: (conversationId) => this.attribution.requesterOf(conversationId),
+            loopGuard: this.loopGuard,
             roleOf: (personId) => this.config.userById(personId)?.role,
             on: (event, listener) => this.events.on(event, listener),
             ask: (request, askContext) => ask(this.approvals, request, askContext),
@@ -922,13 +996,19 @@ export class PocketApp {
             browsers: this.browsers,
             pip: this.pip,
             pipCompaction: this.pipCompaction,
+            pruner: this.pruner,
             watches: this.watches,
             repoWatches: this.repoWatches,
             memory: this.memory,
+            readOnlyCalls: new Map(),
+            reloadModule: async (file) => {
+                await this.loader.reload(file);
+            },
             gallery: this.gallery,
             updates: this.updates,
             text: Object.freeze({ quoted, defang }),
             thinkingLevels: THINKING_LEVELS,
+            hosts: this.hosts,
             toolNames: () =>
                 registry
                     .snapshot()
@@ -951,7 +1031,7 @@ export class PocketApp {
                 ),
             );
         } catch (error) {
-            this.#log(`Drop-in extensions cannot import Pi Pocket's packages: ${describe(error)}`);
+            this.#log(`Drop-in extensions cannot import HADAL's packages: ${describe(error)}`);
         }
 
         try {
@@ -979,7 +1059,13 @@ export class PocketApp {
         await this.#themeDefaultStillHere();
         await this.loader.loadAll();
 
-        const storage = await openNodeSqliteStorage(join(this.dataDir, "pocket.sqlite"));
+        const renamed = migrateDatabase(this.dataDir);
+
+        if (renamed !== undefined) {
+            this.#log(renamed);
+        }
+
+        const storage = await openNodeSqliteStorage(join(this.dataDir, DATABASE));
 
         this.#openingStorage = storage;
         this.harness = await Harness.open(
@@ -1064,7 +1150,7 @@ export class PocketApp {
 
     /**
      * What this process keeps in memory about every conversation, read back from storage at startup: which are busy,
-     * their agents, chat, subagents, and who Pi works for in each. Authors a crash kept out of the authors documents are
+     * their agents, chat, subagents, and who HADAL works for in each. Authors a crash kept out of the authors documents are
      * written back, in one commit. Returns every conversation's id.
      */
     async #recover(storage: Storage): Promise<ConversationId[]> {
@@ -1167,7 +1253,7 @@ export class PocketApp {
         }
 
         // Usage in a commit is from the work that was going on before it: it is counted before a message the same
-        // commit places changes whom Pi works for.
+        // commit places changes whom HADAL works for.
         for (const change of publication.changes) {
             if (
                 change.type === "document" &&
@@ -1202,7 +1288,7 @@ export class PocketApp {
                 this.attribution.submissionCommitted(change.value);
 
                 // A run that failed because its provider's sign-in could not be renewed marks that provider; one that
-                // was answered shows its provider works, and a mark it had (signed in again in Pi's terminal app, say)
+                // was answered shows its provider works, and a mark it had (signed in again in HADAL's terminal app, say)
                 // is asked again.
                 if (change.value.status === "unanswered" && change.value.reason === "model_error") {
                     this.providers.runFailed(change.value.detail);
@@ -1236,7 +1322,7 @@ export class PocketApp {
     }
 
     /**
-     * Pi started work in session `id` at `at`: it moves up the list, as a message sent there does, whatever started it
+     * HADAL started work in session `id` at `at`: it moves up the list, as a message sent there does, whatever started it
      * (a scheduled message, a subagent's report, a message sent again after a restart). One moved up since `at` (a
      * message through `Commands.submit` moves it too) is left as it is. A commit listener may not commit, so this commits
      * after it.
@@ -1291,7 +1377,7 @@ export class PocketApp {
                 const outcome =
                     failure !== undefined ? "failed" : abortedNow.has(id) ? "aborted" : "done";
 
-                // For extensions (`host.on`): PiP's runs are its person's alone.
+                // For extensions (`host.on`): Lantern's runs are its person's alone.
                 if (this.#sessions[String(session)]?.pip === undefined) {
                     this.events.emit(busy ? "run.started" : "run.ended", {
                         conversationId: Number(id),
@@ -1323,7 +1409,7 @@ export class PocketApp {
 
                 if (!busy) {
                     this.spend.runEnded(id);
-                    // No request follows the last tool call of a run that ended or was stopped (PiP's runs too).
+                    // No request follows the last tool call of a run that ended or was stopped (Lantern's runs too).
                     this.cacheKeeper.runEnded(Number(id));
                     this.pipCompaction.runEnded(id);
 
@@ -1414,7 +1500,7 @@ export class PocketApp {
         return sessionsChanged;
     }
 
-    /** How model requests stream here: Pi's timeout and retries. Pi Durable's requests and PiP's summaries use them. */
+    /** How model requests stream here: Pi's timeout and retries. Pi Durable's requests and Lantern's summaries use them. */
     streamSettings(): { timeoutMs: number; maxRetryDelayMs?: number; maxRetries?: number } {
         const read = <T>(get: () => T): T | undefined => {
             try {
@@ -1449,7 +1535,7 @@ export class PocketApp {
 
         const registry = () => this.#registry;
         const stream = () => this.streamSettings();
-        // Every model Pi knows, so each gets room for its summary when Pi's settings set no reserve (`compaction.ts`).
+        // Every model HADAL knows, so each gets room for its summary when HADAL's settings set no reserve (`compaction.ts`).
         const compaction = compactionReader(
             settings,
             (line) => this.#log(line),
@@ -1459,7 +1545,7 @@ export class PocketApp {
         return {
             // A phase can wait for hours without changing state; repeated process kills must not park it.
             restartLimit: Infinity,
-            // Every installed extension, in install order, but PiP's: its tools and prompt are for its conversation only,
+            // Every installed extension, in install order, but Lantern's: its tools and prompt are for its conversation only,
             // which selects it by name (`pip.ts`).
             get extensions() {
                 return registry()
@@ -1471,13 +1557,13 @@ export class PocketApp {
                 return stream();
             },
             get compaction() {
-                return safe(compaction) ?? {};
+                return withBackground(safe(compaction) ?? {}, settings);
             },
             get retry() {
                 return safe(() => settings.getRetrySettings()) ?? {};
             },
             // Every message that waits goes in at once, so a queue of agents' messages and reports costs one turn, not
-            // one each. Pi's own setting, when the owner set one, still wins.
+            // one each. HADAL's own setting, when the owner set one, still wins.
             get steeringMode() {
                 return safe(() => settings.getSettings().steeringMode) ?? "all";
             },
@@ -1487,7 +1573,7 @@ export class PocketApp {
         } as HarnessSettings;
     }
 
-    /** What changed in the session list, as events for extensions (`host.on`). PiP's conversations send none. */
+    /** What changed in the session list, as events for extensions (`host.on`). Lantern's conversations send none. */
     #sessionEvents(before: Record<string, SessionMeta>, after: Record<string, SessionMeta>): void {
         for (const [key, meta] of Object.entries(after)) {
             const was = before[key];
@@ -1606,7 +1692,184 @@ export class PocketApp {
 
     /** A folder's environment, with what extensions add to each command and hide from its output in this session. */
     #wrapped(id: ConversationId, cwd: string): ExecutionEnv {
-        return wrapEnv(this.#env(cwd), Number(id), cwd, this.commandEnvs, this.hidden);
+        const base = this.#env(cwd);
+        // A workspace provider's environment is another machine's: locks guard this one.
+        const local = this.workspaceScheme(cwd) === undefined;
+
+        return wrapEnv(
+            local ? lockEnv(base, this.folderLocks, () => this.cwdOf(id)) : base,
+            Number(id),
+            cwd,
+            this.commandEnvs,
+            this.hidden,
+        );
+    }
+
+    // ─── Folder locks ───────────────────────────────────────────────────────
+
+    /**
+     * Whether a conversation must keep to local models: it is sealed, works in a locked folder (which seals it), or is
+     * a subagent of one that must. Lantern is sealed when it reads a sealed session (`readsSealed`).
+     */
+    sealedConversation(id: ConversationId): boolean {
+        let current: ConversationId | undefined = id;
+
+        for (let depth = 0; depth < 32 && current !== undefined; depth++) {
+            if (this.folderLocks.isSealed(Number(current))) {
+                if (current !== id) {
+                    this.folderLocks.seal(Number(id));
+                }
+
+                return true;
+            }
+
+            if (
+                this.workspaceScheme(this.cwdOf(current)) === undefined &&
+                this.folderLocks.inside(this.cwdOf(current))
+            ) {
+                this.folderLocks.seal(Number(current));
+
+                if (current !== id) {
+                    this.folderLocks.seal(Number(id));
+                }
+
+                return true;
+            }
+
+            current = this.#parents.get(current);
+        }
+
+        return false;
+    }
+
+    /** Whether a conversation's current model is local. */
+    localModel(id: ConversationId): boolean {
+        const ref = this.#agents.get(id)?.model;
+        const model =
+            ref === undefined ? undefined : this.models.getModel(ref.provider, ref.modelId);
+
+        return model !== undefined && this.locality.known(model) === true;
+    }
+
+    /**
+     * Whether `viewer` may read sealed conversation `target`: only on a local model, and reading seals it, so what it
+     * read stays local too. Any other pair is free.
+     */
+    mayRead(viewer: ConversationId, target: ConversationId): boolean {
+        if (!this.folderLocks.guarding || !this.sealedConversation(target)) {
+            return true;
+        }
+
+        if (!this.localModel(viewer)) {
+            return false;
+        }
+
+        this.folderLocks.seal(Number(viewer));
+
+        return true;
+    }
+
+    /** The conversation a provider session id belongs to, and whether it must stay local. */
+    async #sealedSession(sessionId: string): Promise<boolean> {
+        let id = this.#sessionConversations.get(sessionId);
+
+        // An id no conversation has cannot be shown to be safe: it counts as sealed (a conversation whose identity is
+        // not committed yet, say). It is not looked for again at once: a scan reads every conversation.
+        const missed = this.#sessionMisses.get(sessionId);
+
+        if (id === undefined && missed !== undefined && Date.now() - missed < 30_000) {
+            return true;
+        }
+
+        if (id === undefined) {
+            let cursor: Cursor | undefined;
+
+            do {
+                const page = await this.harness.commit(
+                    (tx) => tx.scanConversations({}, 256, cursor),
+                    context,
+                );
+
+                for (const { id: each } of page.items) {
+                    const provider = await this.harness
+                        .snapshot(ProviderDoc, each, context)
+                        .catch(() => undefined);
+
+                    if (provider?.sessionId !== undefined) {
+                        this.#sessionConversations.set(provider.sessionId, each);
+                    }
+                }
+
+                cursor = page.next;
+            } while (cursor !== undefined && !this.#sessionConversations.has(sessionId));
+
+            id = this.#sessionConversations.get(sessionId);
+
+            if (id === undefined) {
+                this.#sessionMisses.set(sessionId, Date.now());
+            } else {
+                this.#sessionMisses.delete(sessionId);
+            }
+        }
+
+        return id === undefined || this.sealedConversation(id);
+    }
+
+    /**
+     * Lock a folder (owner only): seal every session that works in it now, so none of them sends what it read to a
+     * model that is not local.
+     */
+    async lockFolder(user: User, path: string, hide: readonly string[] = []) {
+        this.#requireOwner(user);
+
+        const lock = this.folderLocks.lock(path, hide, user.id);
+
+        for (const id of new Set([
+            ...this.#agents.keys(),
+            ...Object.keys(this.#sessions).map(Number),
+        ])) {
+            this.sealedConversation(id as ConversationId);
+        }
+
+        this.#sendFolderLocks();
+        // The pickers learn which models are local now that it matters.
+        this.providers.modelsChanged();
+
+        return lock;
+    }
+
+    unlockFolder(user: User, path: string): boolean {
+        this.#requireOwner(user);
+
+        const done = this.folderLocks.unlock(path);
+
+        this.#sendFolderLocks();
+
+        return done;
+    }
+
+    folderLockView() {
+        return {
+            locks: this.folderLocks.list(),
+            sandboxed: this.folderLocks.sandboxed,
+            ...(this.folderLocks.broken === undefined ? {} : { broken: this.folderLocks.broken }),
+        };
+    }
+
+    #requireOwner(user: User): void {
+        if (user.role !== "owner") {
+            throw new HttpError(403, "Only the owner can lock or unlock a folder.");
+        }
+    }
+
+    #sendFolderLocks(): void {
+        const view = this.folderLockView();
+
+        for (const client of this.#clients) {
+            client.send("folderLocks", view);
+        }
+
+        this.#scheduleSessions();
     }
 
     #env(cwd: string): ExecutionEnv {
@@ -1643,7 +1906,7 @@ export class PocketApp {
 
         for (const client of this.#clients) {
             // Server-wide notices can name other sessions' folders: people invited to one session do not get them. One
-            // about PiP reaches the tabs with its panel open too: the panel has no notices of its own.
+            // about Lantern reaches the tabs with its panel open too: the panel has no notices of its own.
             const reaches =
                 conversationId === undefined
                     ? client.user.sessions === undefined
@@ -1766,7 +2029,7 @@ export class PocketApp {
     /**
      * Show a tab another session, or none (the list), on the connection it has (`connection`, the id its `hello`
      * carried): it leaves the room of the one it showed, and gets what the new one has as a new connection would, with
-     * what it kept of it (`have`). No new connection means no hello, session list, or PiP state again, and nobody sees
+     * what it kept of it (`have`). No new connection means no hello, session list, or Lantern state again, and nobody sees
      * this person leave and come back. `switched` goes first: every event of a session after it is the new one's. A switch
      * numbered `seq` below one already taken arrived late, and is dropped. False when no such connection is open (it
      * closed, or the server started again): the tab connects again instead.
@@ -2020,9 +2283,9 @@ export class PocketApp {
     }
 
     /**
-     * A tab opened or closed its PiP panel. While it is open, the tab gets PiP's conversation as `pipview` events, from a
-     * view of its own beside the one the tab shows, and counts as looking at PiP, so its answers push nothing. Opening
-     * makes this person's PiP the first time. A request numbered `seq` below one already taken arrived late, and is
+     * A tab opened or closed its Lantern panel. While it is open, the tab gets Lantern's conversation as `pipview` events, from a
+     * view of its own beside the one the tab shows, and counts as looking at Lantern, so its answers push nothing. Opening
+     * makes this person's Lantern the first time. A request numbered `seq` below one already taken arrived late, and is
      * dropped.
      */
     async setPip(user: User, connection: string, on: boolean, seq?: number): Promise<void> {
@@ -2050,7 +2313,7 @@ export class PocketApp {
             }
         }
 
-        // Made just now: the tab learns its id from the PiP state.
+        // Made just now: the tab learns its id from the Lantern state.
         this.#scheduleSessions();
     }
 
@@ -2085,7 +2348,7 @@ export class PocketApp {
                 tab.pip = undefined;
             }
 
-            this.#log(`PiP's view did not open: ${describe(error)}`);
+            this.#log(`Lantern's view did not open: ${describe(error)}`);
 
             return;
         }
@@ -2112,7 +2375,7 @@ export class PocketApp {
         }
     }
 
-    /** Send a tab its person's PiP state, unless it is what the tab last got. */
+    /** Send a tab its person's Lantern state, unless it is what the tab last got. */
     #sendPip(client: Client): void {
         const json = JSON.stringify(this.pip.state(client.user));
 
@@ -2152,7 +2415,7 @@ export class PocketApp {
     }
 
     /**
-     * Send a notification to this person's embedders (apps that show Pi Pocket and its notifications
+     * Send a notification to this person's embedders (apps that show HADAL and its notifications
      * themselves), over their live connections: Web Push cannot reach them. Each connected one gets
      * it; the embedder shows one per tag. Returns how many got it.
      */
@@ -2312,7 +2575,7 @@ export class PocketApp {
     }
 
     /**
-     * People invited to one session see only that session and its subagents. A PiP is its own person's alone: its tools
+     * People invited to one session see only that session and its subagents. A Lantern is its own person's alone: its tools
      * act as them, so anyone else who could write to it would act as them too.
      */
     canSee(user: User, id: ConversationId): boolean {
@@ -2332,17 +2595,17 @@ export class PocketApp {
         }
     }
 
-    /** Viewers read, chat, and react; they never make Pi do anything. */
+    /** Viewers read, chat, and react; they never make HADAL do anything. */
     requireSteer(user: User): void {
         if (user.role === "viewer") {
             throw new HttpError(
                 403,
-                "You can view this session but not steer Pi. Ask the owner for steering rights.",
+                "You can view this session but not steer HADAL. Ask the owner for steering rights.",
             );
         }
     }
 
-    /** While take turns is on, only the driver sends to Pi or changes its settings. */
+    /** While take turns is on, only the driver sends to HADAL or changes its settings. */
     async requireDriver(id: ConversationId, user: User): Promise<void> {
         this.requireSteer(user);
         const turns = await this.harness.snapshot(TurnsDoc, this.rootOf(id), context);
@@ -2572,14 +2835,14 @@ export class PocketApp {
         }
     }
 
-    /** All signed-in models, with Pi's enabledModels scope marked for the picker. */
+    /** All signed-in models, with HADAL's enabledModels scope marked for the picker. */
     async modelList() {
-        // Pi settings are read from JSON; the SDK expects an array of strings.
+        // HADAL settings are read from JSON; the SDK expects an array of strings.
         const configured = this.settings.getEnabledModels();
         const patterns = Array.isArray(configured)
             ? configured.filter((pattern): pattern is string => typeof pattern === "string")
             : [];
-        // The scope asks Pi which models are available, which reads its sign-ins: one that cannot be read leaves the
+        // The scope asks HADAL which models are available, which reads its sign-ins: one that cannot be read leaves the
         // scope out, as in a picker without one, rather than failing `hello` and with it every tab.
         const { scopedModels } =
             patterns.length > 0
@@ -2588,7 +2851,70 @@ export class PocketApp {
                   }))
                 : { scopedModels: [] };
 
-        return modelList(this.models, this.signInNeeded, scopedModels);
+        const list = modelList(this.models, this.config, this.signInNeeded, scopedModels);
+
+        // Which are local, for a locked session's picker: names are looked up once, then kept for ten minutes. With
+        // nothing locked, only what needs no lookup (an address, localhost) is marked: no request waits on DNS.
+        if (this.folderLocks.guarding) {
+            await Promise.all(
+                this.models.getAvailableSnapshot().map((model) => this.locality.check(model)),
+            ).catch(() => []);
+        }
+
+        return list.map((summary) => {
+            const model = this.models.getModel(summary.provider, summary.id);
+
+            return model !== undefined && this.locality.known(model) === true
+                ? { ...summary, local: true as const }
+                : summary;
+        });
+    }
+
+    /**
+     * Every tab hears what the card is doing: at once, then at most every quarter second, the last word always sent; a
+     * load starting or ending is never held back.
+     */
+    #sendGpu(): void {
+        const status = this.gpu.status();
+        // A model starting or ending its load goes out at once, whatever was sent just before.
+        const loading = status.loading.join(",");
+
+        if (this.#gpuSent !== undefined && loading === this.#gpuLoading) {
+            this.#gpuAgain = true;
+
+            return;
+        }
+
+        clearTimeout(this.#gpuSent);
+        this.#gpuLoading = loading;
+
+        for (const client of this.#clients) {
+            client.send("gpu", status);
+        }
+
+        this.#gpuSent = setTimeout(() => {
+            this.#gpuSent = undefined;
+
+            if (this.#gpuAgain) {
+                this.#gpuAgain = false;
+                this.#sendGpu();
+            }
+        }, 250);
+    }
+
+    /**
+     * Someone started writing in a session: when its model is a llama-swap model that is not on the card and nothing
+     * else uses the card, start loading it now, so the answer does not wait for the load (`Gpu.warm`).
+     */
+    async warmFor(id: ConversationId, user: User): Promise<boolean> {
+        this.requireSee(user, id);
+        this.requireSteer(user);
+
+        const ref = (await this.agentState(id))?.model;
+        const model =
+            ref === undefined ? undefined : this.models.getModel(ref.provider, ref.modelId);
+
+        return model === undefined ? false : await this.gpu.warm(model);
     }
 
     async hello(user: User) {
@@ -2601,6 +2927,8 @@ export class PocketApp {
             },
             users: this.people(user),
             models: await this.modelList(),
+            gpu: this.gpu.status(),
+            folderLocks: this.folderLockView(),
             guard: await this.guardStatus(),
             server: {
                 pocketVersion: pocketVersion(),
@@ -2631,9 +2959,9 @@ export class PocketApp {
                 // Sessions tabs keep are good for servers of this build (`have`).
                 build: this.build,
                 // Whether a browser may keep sessions on the device (IndexedDB), for every tab and across reloads:
-                // `PI_POCKET_SESSION_CACHE=off` keeps them in each tab's memory only, and has browsers drop what they
+                // `HADAL_SESSION_CACHE=off` keeps them in each tab's memory only, and has browsers drop what they
                 // kept on the device.
-                deviceCache: process.env.PI_POCKET_SESSION_CACHE !== "off",
+                deviceCache: env("SESSION_CACHE") !== "off",
                 // This server's clock: peek tiles compare the browser's looks with when runs ended here.
                 now: Date.now(),
                 // Collaboration features: 2 adds roles, take turns, reactions, pins, notes, mentions, and push.
@@ -2644,13 +2972,17 @@ export class PocketApp {
                 defaultModel: this.config.defaultModel ?? null,
                 // The theme and colors of browsers that have not chosen their own, or null for the app's own.
                 themeDefault: this.config.themeDefault ?? null,
-                // The models Pi may start subagents on: the owner's to see and change.
+                // The models HADAL may start subagents on: the owner's to see and change.
                 ...(user.role === "owner"
                     ? { subagentModels: [...this.config.subagentModels] }
                     : {}),
-                // This person may have a PiP, the assistant over every screen (`pip.ts`).
+                // Other machines HADAL may work on over SSH: the owner's to see and change.
+                ...(user.role === "owner"
+                    ? { hosts: this.config.hosts.map((each) => ({ ...each })) }
+                    : {}),
+                // This person may have a Lantern, the assistant over every screen (`pip.ts`).
                 pip: this.pip.available(user),
-                // Tokens of context above which PiP compacts itself once idle; 0: only as sessions do.
+                // Tokens of context above which Lantern compacts itself once idle; 0: only as sessions do.
                 pipCompactAt: this.pipCompaction.compactAt,
                 // The most hours a run waits for a provider's limit to clear; 0: it does not wait (`limit-gate.ts`).
                 limitWaitHours: this.config.limitWaitHours,
@@ -2791,7 +3123,7 @@ export class PocketApp {
         return Object.entries(this.#sessions)
             .filter(
                 ([id, meta]) =>
-                    // PiP is not a session people pick: it shows in its own panel (`pip.ts`).
+                    // Lantern is not a session people pick: it shows in its own panel (`pip.ts`).
                     meta.pip === undefined &&
                     (user?.sessions === undefined || user.sessions.includes(id)),
             )
@@ -2808,7 +3140,7 @@ export class PocketApp {
                 const failure = this.#failed.get(Number(id) as unknown as ConversationId);
                 const failedAgents = failedSubagents(subagents.get(id) ?? []);
                 const ask = asks.get(id);
-                // Which of Pi's sessions it continues is the owner's to know (the Pi sessions sheet), not the list's.
+                // Which of HADAL's sessions it continues is the owner's to know (the HADAL sessions sheet), not the list's.
                 const { fromPi: _fromPi, linkedFrom, ...shown } = meta;
                 // Linking does not share the origin: do not leak its id to someone who only sees the new chat.
                 const origin =
@@ -2833,6 +3165,10 @@ export class PocketApp {
                     busy,
                     waiting: waiting.has(id),
                     ...(limited.has(id) ? { limited: limited.get(id)! } : {}),
+                    ...(this.folderLocks.guarding &&
+                    this.sealedConversation(Number(id) as unknown as ConversationId)
+                        ? { sealed: true as const }
+                        : {}),
                     ...(endedAt === undefined ? {} : { endedAt }),
                     ...(failure === undefined ? {} : { failed: true, failure }),
                     ...(failedAgents.length === 0 ? {} : { failedAgents }),
@@ -2894,7 +3230,7 @@ export class PocketApp {
         return this.#sessions[String(id)];
     }
 
-    /** Every session's catalogue entry, PiP's included, by id. */
+    /** Every session's catalogue entry, Lantern's included, by id. */
     sessionCatalogue(): Readonly<Record<string, SessionMeta>> {
         return this.#sessions;
     }
@@ -3013,9 +3349,13 @@ export class PocketApp {
                 (meta === undefined ? `Conversation ${String(room.id)}` : "New session"),
             cwd: agent.cwd ?? meta?.cwd ?? this.defaultCwd,
             archived: meta?.archived === true,
-            // PiP's own conversation, opened as a page: some session things (a PR to watch) are not for it.
+            // Lantern's own conversation, opened as a page: some session things (a PR to watch) are not for it.
             ...(meta?.pip === undefined ? {} : { pip: true }),
             ...(room.parent === undefined ? {} : { parent: room.parent }),
+            // Kept to local models: its folder is locked, or it read a session that was (`folder-lock.ts`).
+            ...(this.folderLocks.guarding && this.sealedConversation(room.id)
+                ? { sealed: true }
+                : {}),
             ...(room.subagentName === undefined ? {} : { subagentName: room.subagentName }),
             // Each browser finds the source's title in its own session list, so only people who can open it get a link.
             ...(forkedFrom === undefined ? {} : { forkedFrom }),
@@ -3039,6 +3379,15 @@ export class PocketApp {
     }
 
     /** What a conversation runs with: its model, thinking level, folder, and instructions. */
+    /** An installed tool by name, as the registry holds it now; undefined when no extension that is on has it. */
+    toolNamed(name: string): ToolRegistration | undefined {
+        return this.#registry
+            ?.snapshot()
+            .installed()
+            .flatMap((extension) => extension.tools ?? [])
+            .find((tool) => tool.name === name);
+    }
+
     async agentState(id: ConversationId): Promise<AgentState | undefined> {
         return (
             this.#agents.get(id) ??
@@ -3047,6 +3396,47 @@ export class PocketApp {
     }
 
     /** A conversation's handle; 404 when it does not exist. */
+    /** Where a conversation's context goes: system prompt by section, tool schemas, and history by kind. */
+    async contextMeter(id: ConversationId): Promise<ContextMeter> {
+        return contextMeter((await (await this.conversation(id)).context(context)).messages);
+    }
+
+    /** The context baseline the owner took here, if any: what the context measured like before a change. */
+    async contextBaseline(id: ConversationId) {
+        const baseline = await this.harness.snapshot(ContextBaselineDoc, id, context);
+
+        return baseline?.takenAt === 0 ? undefined : baseline;
+    }
+
+    /** Take the conversation's context meter as the baseline the next meter is diffed against. */
+    async takeContextBaseline(id: ConversationId) {
+        const meter = await this.contextMeter(id);
+        const takenAt = Date.now();
+
+        await this.harness.commit(async (tx) => {
+            Object.assign(await tx.doc(ContextBaselineDoc, id), {
+                takenAt,
+                measured: meter.measured,
+                tokens: meter.tokens,
+                rows: meter.rows,
+            });
+        }, context);
+
+        return { takenAt, measured: meter.measured, tokens: meter.tokens, rows: meter.rows };
+    }
+
+    /** Forget the baseline, so the next meter stands on its own. */
+    async clearContextBaseline(id: ConversationId) {
+        await this.harness.commit(async (tx) => {
+            Object.assign(await tx.doc(ContextBaselineDoc, id), {
+                takenAt: 0,
+                measured: false,
+                tokens: 0,
+                rows: [],
+            });
+        }, context);
+    }
+
     async conversation(id: ConversationId): Promise<Conversation> {
         const conversation = await this.harness.conversation(id, context);
 
@@ -3063,10 +3453,10 @@ export class PocketApp {
      */
     cannotAllow(user: User, request: ApprovalRequest): string | undefined {
         if (user.role === "viewer") {
-            return "You can view this session but not steer Pi.";
+            return "You can view this session but not steer HADAL.";
         }
 
-        // An ask (`host.ask`) is answered by the person Pi works for: what it asks for is theirs. With nobody known, the
+        // An ask (`host.ask`) is answered by the person HADAL works for: what it asks for is theirs. With nobody known, the
         // owner answers it. Anyone who can steer can decline it.
         if (request.form !== undefined) {
             const answerer =
@@ -3074,7 +3464,7 @@ export class PocketApp {
 
             return answerer === user.id
                 ? undefined
-                : "Only the person Pi works for here can answer this.";
+                : "Only the person HADAL works for here can answer this.";
         }
 
         if (this.config.approvalRule !== "others" || user.role === "owner") {
@@ -3324,7 +3714,7 @@ export class PocketApp {
         ): Promise<ArtifactOverviewEntry[]> => {
             const id = Number(session) as unknown as ConversationId;
 
-            // A PiP is its owner's assistant, and kept out of the session list.
+            // A Lantern is its owner's assistant, and kept out of the session list.
             if (meta.archived === true || meta.pip !== undefined || !this.canSee(user, id)) {
                 return [];
             }
@@ -3470,11 +3860,11 @@ export class PocketApp {
         return this.#agents.get(id)?.cwd ?? this.#sessions[String(id)]?.cwd ?? this.defaultCwd;
     }
 
-    /** When Pi's settings were last read: Pi's CLI, or a person, can change them while Pi Pocket runs. */
+    /** When Pi's settings were last read: Pi's CLI, or a person, can change them while HADAL runs. */
     #settingsReadAt = Date.now();
 
     /**
-     * What says where Pi's skills are, besides a session's folder: Pi's folder and settings, and the home folder. Pi's
+     * What says where HADAL's skills are, besides a session's folder: HADAL's folder and settings, and the home folder. HADAL's
      * settings are read again when the copy is older than `SETTINGS_STALE_MS`, in the background: a change (such as
      * `defaultProjectTrust`) counts from the request after.
      */
@@ -3499,7 +3889,7 @@ export class PocketApp {
         return { agentDir: getAgentDir(), home: this.#home, settingsPaths, defaultProjectTrust };
     }
 
-    /** Pi's skills for a session working in `cwd`, from the places Pi looks (`skills.ts`). */
+    /** HADAL's skills for a session working in `cwd`, from the places HADAL looks (`skills.ts`). */
     skills(cwd: string): Skill[] {
         if (this.workspaceScheme(cwd) !== undefined) {
             return [];
@@ -3509,12 +3899,12 @@ export class PocketApp {
     }
 
     /**
-     * Whether Pi trusts the project a conversation works in, and the project skills that wait for it. The owner's: the
+     * Whether HADAL trusts the project a conversation works in, and the project skills that wait for it. The owner's: the
      * skills may be in folders above the session's, which someone invited to it cannot see.
      */
     projectTrust(id: ConversationId, user: User): ProjectTrust {
         if (user.role !== "owner") {
-            throw new HttpError(403, "Only the owner decides which projects Pi trusts.");
+            throw new HttpError(403, "Only the owner decides which projects HADAL trusts.");
         }
 
         const cwd = this.cwdOf(id);
@@ -3547,7 +3937,7 @@ export class PocketApp {
         return this.projectTrust(id, user);
     }
 
-    /** Pi's skills in a conversation's folder, to run as `/skill:name`. */
+    /** HADAL's skills in a conversation's folder, to run as `/skill:name`. */
     skillCommands(id: ConversationId): SkillCommand[] {
         try {
             return this.skills(this.cwdOf(id)).map((skill) => ({
@@ -3561,7 +3951,7 @@ export class PocketApp {
         }
     }
 
-    /** Pi's prompt templates, as a conversation in its folder offers them. */
+    /** HADAL's prompt templates, as a conversation in its folder offers them. */
     promptTemplates(id: ConversationId): PromptTemplate[] {
         let paths: string[] = [];
 
@@ -3573,7 +3963,7 @@ export class PocketApp {
 
         const cwd = this.cwdOf(id);
 
-        // A remote workspace has no project folder here: only Pi's own templates and whole paths.
+        // A remote workspace has no project folder here: only HADAL's own templates and whole paths.
         if (this.workspaceScheme(cwd) !== undefined) {
             return loadPromptTemplates(
                 this.#home,
@@ -3591,12 +3981,12 @@ export class PocketApp {
 
     // ─── Extensions ─────────────────────────────────────────────────────────
 
-    /** Whether Lancet Guard's module is on here; Pi's own setting may still turn the guard off. */
+    /** Whether Lancet Guard's module is on here; HADAL's own setting may still turn the guard off. */
     guardOn(): boolean {
         return this.loader.enabled(GUARD_FILE);
     }
 
-    /** Lancet Guard as it applies here: Pi's own setting, unless the guard extension is off in Pi Pocket. */
+    /** Lancet Guard as it applies here: HADAL's own setting, unless the guard extension is off in HADAL. */
     async guardStatus(): Promise<GuardStatus> {
         const status = await this.guard.status();
 
@@ -3607,7 +3997,7 @@ export class PocketApp {
         return {
             available: status.available,
             enabled: false,
-            detail: "Lancet Guard is off in Pi Pocket: bash, background, write, and edit calls run unchecked here.",
+            detail: "Lancet Guard is off in HADAL: bash, background, write, and edit calls run unchecked here.",
         };
     }
 
@@ -3635,7 +4025,7 @@ export class PocketApp {
                   },
         );
 
-        // The guard row shows Pi's own setting, so the owner can tell "off here" from "off everywhere".
+        // The guard row shows HADAL's own setting, so the owner can tell "off here" from "off everywhere".
         return {
             modules,
             guard: await this.guard.status(),
@@ -3746,6 +4136,45 @@ export class PocketApp {
     }
 
     /** The owner changes who may allow risky calls. */
+    /** The owner's SSH hosts, all of them at once: what the Hosts sheet saves. Returns them as kept. */
+    async setHosts(user: User, value: unknown): Promise<readonly HostEntry[]> {
+        if (user.role !== "owner") {
+            throw new HttpError(403, "Only the owner can do that");
+        }
+
+        const chosen = checkHosts(value);
+
+        if (JSON.stringify(chosen) !== JSON.stringify(this.config.hosts)) {
+            this.config.hosts = chosen;
+
+            // The tools take `host` only while some host is usable: rebuilt now, for the next request of every session.
+            if (this.loader.enabled(HOSTS_FILE)) {
+                try {
+                    await this.loader.reload(HOSTS_FILE);
+                } catch (error) {
+                    this.notice("error", `SSH hosts failed to reload: ${describe(error)}`);
+                }
+            }
+
+            await this.#refreshClients((each) => each.role === "owner");
+        }
+
+        return this.config.hosts;
+    }
+
+    /** Connect to one of the owner's hosts and run a no-op there: the Hosts sheet's Test button. */
+    async testHost(user: User, name: unknown): Promise<HostTest> {
+        if (user.role !== "owner") {
+            throw new HttpError(403, "Only the owner can do that");
+        }
+
+        if (typeof name !== "string") {
+            throw new HttpError(400, "Name the host to test.");
+        }
+
+        return this.hosts.test(name);
+    }
+
     async setApprovalRule(user: User, rule: unknown): Promise<void> {
         if (user.role !== "owner") {
             throw new HttpError(403, "Only the owner can do that");
@@ -3845,7 +4274,7 @@ export class PocketApp {
         return shownSettings(fields, next, false);
     }
 
-    /** The owner chooses when PiP compacts itself: above so many tokens of context once idle, or (0) as sessions do. */
+    /** The owner chooses when Lantern compacts itself: above so many tokens of context once idle, or (0) as sessions do. */
     async setPipCompactAt(user: User, tokens: unknown): Promise<void> {
         if (user.role !== "owner") {
             throw new HttpError(403, "Only the owner can do that");
@@ -4014,10 +4443,136 @@ export class PocketApp {
     readonly signInNeeded = (provider: string): boolean =>
         this.providers.needsSignIn(provider) !== undefined;
 
+    /** Routers, read again at most every few seconds: rooms and prompts ask for them often. */
+    #routers: { at: number; list: RouterConfig[] } | undefined;
+
+    /** Every router (`routers.ts`): detected on this machine, and saved from the router editor. */
+    routers(fresh = false): RouterConfig[] {
+        const now = Date.now();
+
+        if (fresh || this.#routers === undefined || now - this.#routers.at > 3000) {
+            this.#routers = {
+                at: now,
+                list: allRouters(
+                    this.dataDir,
+                    (id) => {
+                        const model = findModel(this.models, id);
+
+                        return model === undefined
+                            ? undefined
+                            : { provider: model.provider, modelId: model.id };
+                    },
+                    this.#home,
+                ),
+            };
+        }
+
+        return this.#routers.list;
+    }
+
+    /** The router a conversation runs as; a subagent's is its session's, as its stages work for that router. */
+    async routerFor(id: ConversationId): Promise<RouterConfig | undefined> {
+        const chosen = (await this.harness.snapshot(RouterDoc, id, context))?.router;
+
+        return chosen === undefined
+            ? undefined
+            : this.routers().find((router) => router.id === chosen);
+    }
+
+    /** Save a router from the editor (the owner): a new one, or one that takes a detected one's place. */
+    saveRouter(user: User, input: unknown): RouterConfig {
+        if (user.role !== "owner") {
+            throw new HttpError(403, "Only the owner can do that");
+        }
+
+        let router: RouterConfig;
+
+        try {
+            router = checkRouter(
+                input,
+                (spec) => this.resolveModelSpec(spec),
+                THINKING_LEVELS,
+                listAgents(this.dataDir).map((agent) => agent.name),
+                this.skills(this.defaultCwd).map((skill) => skill.name),
+            );
+        } catch (error) {
+            throw new HttpError(400, describe(error));
+        }
+
+        saveRouter(this.dataDir, router);
+
+        return this.routers(true).find((each) => each.id === router.id)!;
+    }
+
+    /** Delete a saved router (the owner); a detected one with its id shows again. */
+    deleteRouter(user: User, id: unknown): void {
+        if (user.role !== "owner") {
+            throw new HttpError(403, "Only the owner can do that");
+        }
+
+        if (typeof id !== "string" || !deleteRouter(this.dataDir, id)) {
+            throw new HttpError(404, "No saved router by that id");
+        }
+
+        this.routers(true);
+    }
+
+    /** What the router editor shows: the routers, each with its prompt as it is now, and the roles there are. */
+    routerEditorState() {
+        return {
+            routers: this.routers(true).map((router) => ({
+                ...router,
+                promptText: promptOf(router) ?? "",
+            })),
+            thinkingLevels: THINKING_LEVELS,
+            // What a stage can start from, and the skills installed here that a stage can read first.
+            templates: TEMPLATE_INFO,
+            skills: this.skills(this.defaultCwd).map((skill) => ({
+                name: skill.name,
+                description: skill.description,
+            })),
+            roles: listAgents(this.dataDir).map((agent) => ({
+                name: agent.name,
+                ...(agent.model === undefined ? {} : { model: agent.model }),
+                ...(agent.description === undefined ? {} : { description: agent.description }),
+            })),
+        };
+    }
+
+    /** `provider/modelId` (or a bare model id) to a model HADAL may use now, or an error that says why not. */
+    resolveModelSpec(spec: string): ModelRef {
+        return resolveModel(this.models, spec, this.signInNeeded);
+    }
+
+    /** Agent definitions, read again at most every few seconds: a room asks for them each time it sends its state. */
+    #definitions: { at: number; list: AgentDefinition[] } | undefined;
+
     /**
-     * The owner picks the models Pi may start subagents on (`provider/modelId`, models Pi
-     * knows). Empty, the default: none, and the subagent tool offers Pi no choice of model at all. The tool is rebuilt
-     * to match, so its description and parameters say what Pi may do. This replaces the whole list; the Providers sheet
+     * What a session's subagents may run on, for its people: its choice (`SubagentPolicyDoc`), that choice in a word for
+     * the message box's chip, and the models it allows besides the session's own and the owner's.
+     */
+    subagentsView(
+        policy: SubagentPolicy | undefined,
+        own: ModelRef | undefined,
+    ): { mode: SubagentMode; label: string; models: string[]; allowed: string[] } {
+        const now = Date.now();
+
+        if (this.#definitions === undefined || now - this.#definitions.at > 5000) {
+            this.#definitions = { at: now, list: listAgents(this.dataDir) };
+        }
+
+        const mode = policy?.mode ?? "auto";
+        const allowed = policyModels(policy, own, this.#definitions.list, (spec) =>
+            this.resolveModelSpec(spec),
+        ).filter((spec) => own === undefined || spec !== `${own.provider}/${own.modelId}`);
+
+        return { mode, label: policyLabel(mode, allowed), models: policy?.models ?? [], allowed };
+    }
+
+    /**
+     * The owner picks the models HADAL may start subagents on (`provider/modelId`, models HADAL
+     * knows). Empty, the default: none, and the subagent tool offers HADAL no choice of model at all. The tool is rebuilt
+     * to match, so its description and parameters say what HADAL may do. This replaces the whole list; the Providers sheet
      * changes one model at a time (`allowSubagentModel`).
      */
     async setSubagentModels(user: User, models: unknown): Promise<void> {
@@ -4046,7 +4601,7 @@ export class PocketApp {
                     : undefined;
 
             if (model === undefined) {
-                throw new HttpError(400, `${spec} is not a model Pi knows (provider/modelId).`);
+                throw new HttpError(400, `${spec} is not a model HADAL knows (provider/modelId).`);
             }
 
             const key = `${model.provider}/${model.id}`;
@@ -4062,7 +4617,7 @@ export class PocketApp {
     /**
      * The owner allows one model for subagents, or stops allowing it, and keeps the rest as they are now: what the
      * Providers sheet sends, so two quick taps, or two tabs, never undo each other. The list is read and written with no
-     * wait between, so changes that come together all count. A model stopped need not be one Pi still knows. Returns the
+     * wait between, so changes that come together all count. A model stopped need not be one HADAL still knows. Returns the
      * list as it is then.
      */
     async allowSubagentModel(
@@ -4089,7 +4644,7 @@ export class PocketApp {
                     : undefined;
 
             if (found === undefined) {
-                throw new HttpError(400, `${model} is not a model Pi knows (provider/modelId).`);
+                throw new HttpError(400, `${model} is not a model HADAL knows (provider/modelId).`);
             }
 
             const key = `${found.provider}/${found.id}`;
@@ -4173,6 +4728,7 @@ export class PocketApp {
     close(): Promise<void> {
         this.#closing ??= (async () => {
             clearTimeout(this.#sessionsTimer);
+            clearTimeout(this.#gpuSent);
             this.alerts.close();
             this.themes.close();
             await this.cacheKeeper.close();
@@ -4229,6 +4785,8 @@ export class PocketApp {
                 for (const env of this.#envs.values()) {
                     await env.cleanup(context);
                 }
+
+                await this.hosts.close().catch(() => {});
             } finally {
                 // After the harness: a browser call cut off by the stop resumes as interrupted, not as failed.
                 await this.browsers.closeAll({ final: true }).catch(() => {});
@@ -4244,11 +4802,60 @@ export class PocketApp {
 }
 
 /**
- * Continue on the runtime's calls: after Pi and the caller shaped a request, each shaper may replace the payload, the
+ * Continue on the runtime's calls: after HADAL and the caller shaped a request, each shaper may replace the payload, the
  * last one closest to the wire. With no shaper, the call goes on untouched. A shaper may answer with a promise. One
  * that throws is logged and skipped: a faulty module must not fail the model call. A shaped call sends its whole
  * request: an Anthropic thread continuation would leave out the system blocks and tools a shaper may have changed.
  */
+/**
+ * Requests to a llama-swap take their turn on its card (`Gpu.acquire`): the turn starts once the request is built, as
+ * it is about to go, and ends when its answer does. The first event of the answer says the model is on the card.
+ */
+export function installGpuLane(
+    models: { streamSimple: ModelRuntime["streamSimple"] },
+    gpu: Gpu,
+): void {
+    const stream = models.streamSimple.bind(models);
+
+    models.streamSimple = (model, context, options) => {
+        if (!Gpu.may(model)) {
+            return stream(model, context, options);
+        }
+
+        let held: ReturnType<Gpu["acquire"]> | undefined;
+        const answer = stream(model, context, {
+            ...options,
+            onPayload: async (payload, payloadModel) => {
+                const asked = await options?.onPayload?.(payload, payloadModel);
+
+                held ??= gpu.acquire(model, options?.signal);
+                await held;
+
+                return asked;
+            },
+        });
+        const push = answer.push.bind(answer);
+        let first = true;
+
+        answer.push = (event) => {
+            if (first && held !== undefined) {
+                first = false;
+                void held.then((turn) => turn.started());
+            }
+
+            push(event);
+        };
+
+        // An answer that called tools means the run goes on: its model keeps the card for the next turn.
+        answer.result().then(
+            (message) => void held?.then((turn) => turn.release(message.stopReason === "toolUse")),
+            () => void held?.then((turn) => turn.release()),
+        );
+
+        return answer;
+    };
+}
+
 export function installRequestShaping(
     models: { streamSimple: ModelRuntime["streamSimple"] },
     shapers: readonly ModelRequestShaper[],

@@ -511,7 +511,7 @@ function legacySize(cwd: string): number | null {
     }
 }
 
-// The engine's own message is written for Pi ("Fix them and call again"), so the problems are shown instead.
+// The engine's own message is written for HADAL ("Fix them and call again"), so the problems are shown instead.
 function refusal(error: unknown): { failed: string; problems: SystemProblem[] } {
     const list = (error as { problems?: unknown } | null)?.problems;
     const problems: SystemProblem[] = (Array.isArray(list) ? list : [])

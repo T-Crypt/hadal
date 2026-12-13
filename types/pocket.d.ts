@@ -1,5 +1,5 @@
 /**
- * Pi Pocket's public extension API: what a module gets on the server (`Host`, `Web`, `CommandContext`), and what its
+ * HADAL's public extension API: what a module gets on the server (`Host`, `Web`, `CommandContext`), and what its
  * browser module gets in the app (`Pocket`).
  *
  * Import these types with `import type`. Node erases that import, so it has no effect when the module runs. Do not use
@@ -9,9 +9,9 @@
  * import type { Host, Web } from "./_pocket.d.ts";
  * ```
  *
- * `@since` gives the first Pi Pocket release that has a member. `@experimental` marks a member that can change in any
+ * `@since` gives the first HADAL release that has a member. `@experimental` marks a member that can change in any
  * release. A member without it is stable. The reference is in `docs/extensions/reference/`. `test/public-types.ts`
- * fails when this file and Pi Pocket's code do not agree.
+ * fails when this file and HADAL's code do not agree.
  */
 import type { Context } from "@earendil-works/chord/context";
 import type { Api, Model, ModelThinkingLevel } from "@earendil-works/pi-ai";
@@ -39,7 +39,7 @@ import type {
 // ─── Common ──────────────────────────────────────────────────────────────────
 
 /**
- * A person's role in Pi Pocket.
+ * A person's role in HADAL.
  * @since 0.14.0
  */
 export type Role = "owner" | "guest" | "viewer";
@@ -88,7 +88,7 @@ export interface Module {
         web: Web,
     ): Extension | readonly Extension[] | void | Promise<Extension | readonly Extension[] | void>;
     /**
-     * The version of the extension API that the module needs. An older Pi Pocket does not set it up.
+     * The version of the extension API that the module needs. An older HADAL does not set it up.
      * @since 0.14.0
      */
     pocketApi?: number;
@@ -115,12 +115,12 @@ export interface WorkspaceProvider {
  */
 export interface Host {
     /**
-     * Pi Pocket's data folder.
+     * HADAL's data folder.
      * @since 0.1.0
      */
     readonly dataDir: string;
     /**
-     * The running server's Pi Pocket package version, not the extension API level.
+     * The running server's HADAL package version, not the extension API level.
      * @since 0.16.0
      */
     readonly pocketVersion: string;
@@ -213,7 +213,7 @@ export interface Host {
      */
     roleOf(personId: string): Role | undefined;
     /**
-     * Listens to what happens in the app: sessions made, renamed, and archived, messages people send to Pi, and runs that start and end. Returns how to stop: pass it to `web.onDispose`. PiP's conversations send none.
+     * Listens to what happens in the app: sessions made, renamed, and archived, messages people send to Pi, and runs that start and end. Returns how to stop: pass it to `web.onDispose`. Lantern's conversations send none.
      * @since 0.22.0
      * @experimental
      */
@@ -883,7 +883,7 @@ export interface LinkedSessions {
     /**
      * Starts a session linked to `source`, in `cwd` or the source's folder, and sends it `message` as its first
      * message. `model` is `provider/modelId`; `thinking` is any level (since 0.25.0; before, no higher than the source's). `cwd` is since 0.19.0:
-     * an older Pi Pocket ignores it, and starts the session in the source's folder. A blank `cwd` counts as none; a
+     * an older HADAL ignores it, and starts the session in the source's folder. A blank `cwd` counts as none; a
      * relative one resolves against the server process's folder, not the source's.
      * @since 0.14.0
      * @experimental
@@ -2381,7 +2381,7 @@ export interface MessageInfo {
  */
 export interface ComposerBox {
     /**
-     * Which box: the session's message box, or PiP's.
+     * Which box: the session's message box, or Lantern's.
      * @since 0.20.0
      * @experimental
      */
@@ -2414,7 +2414,7 @@ export interface ComposerBox {
 }
 
 /**
- * A key in the message boxes, the session's and PiP's. It comes before the box's own keys.
+ * A key in the message boxes, the session's and Lantern's. It comes before the box's own keys.
  * @since 0.20.0
  * @experimental
  */
@@ -2666,25 +2666,25 @@ export interface SwitchProps {
 }
 
 /**
- * What `pocket.pip.ask` answers. It does not throw when PiP is not there: `reason` tells why nothing happened. `sent` is
- * false when the text waits in PiP's message box.
+ * What `pocket.pip.ask` answers. It does not throw when Lantern is not there: `reason` tells why nothing happened. `sent` is
+ * false when the text waits in Lantern's message box.
  * @since 0.26.0
  * @experimental
  */
 export type PipAskResult = { ok: true; sent: boolean } | { ok: false; reason: string };
 
 /**
- * The part of `pocket` that talks to PiP.
+ * The part of `pocket` that talks to Lantern.
  * @since 0.26.0
  * @experimental
  */
 export interface PipApi {
     /**
-     * Gives PiP text as the person's own message. By default it opens PiP and puts the text in its message box, after
+     * Gives Lantern text as the person's own message. By default it opens Lantern and puts the text in its message box, after
      * what is there, for the person to read, edit, and send. With `send: true` it sends the text at once, but only just
      * after the person tapped or pressed a key: one tap serves for 5 seconds and for one send. The text starts with the
-     * module's title, so the person and PiP see where it came from. It resolves with `{ ok: false, reason }` when the
-     * person has no PiP, and when `send` has no tap to use. Text that is empty or past 100,000 characters throws.
+     * module's title, so the person and Lantern see where it came from. It resolves with `{ ok: false, reason }` when the
+     * person has no Lantern, and when `send` has no tap to use. Text that is empty or past 100,000 characters throws.
      * @since 0.26.0
      * @experimental
      */
@@ -2702,7 +2702,7 @@ export interface Pocket {
      */
     readonly version: number;
     /**
-     * The connected server's Pi Pocket package version; undefined with a server older than 0.16.0.
+     * The connected server's HADAL package version; undefined with a server older than 0.16.0.
      * @since 0.16.0
      */
     readonly pocketVersion: string | undefined;
@@ -2955,7 +2955,7 @@ export interface Pocket {
      */
     sessionSearch(spec: SessionSearchSpec): Added<SessionSearchSpec>;
     /**
-     * Adds a key in the message boxes, the session's and PiP's, before the box's own keys.
+     * Adds a key in the message boxes, the session's and Lantern's, before the box's own keys.
      * @since 0.20.0
      * @experimental
      */
@@ -2979,7 +2979,7 @@ export interface Pocket {
      */
     insertText(text: string, options?: { inline?: boolean }): void;
     /**
-     * Gives text to the person's PiP, their assistant.
+     * Gives text to the person's Lantern, their assistant.
      * @since 0.26.0
      * @experimental
      */

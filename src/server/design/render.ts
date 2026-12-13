@@ -8,6 +8,7 @@ import { Chromium, type Json } from "../browser/cdp.ts";
 import { findBrowser, profileFolder } from "../browser/discovery.ts";
 import type { PocketHost } from "../host.ts";
 import type { DesignBundle } from "./bundle.ts";
+import { env } from "../env.ts";
 
 export const VIEWPORTS = {
     mobile: { width: 390, height: 844 },
@@ -844,7 +845,7 @@ export async function withRender<T>(
     const executable = findBrowser();
 
     if (executable === undefined) {
-        throw new Error("Install Chromium or set PI_POCKET_BROWSER to render designs.");
+        throw new Error("Install Chromium or set HADAL_BROWSER to render designs.");
     }
 
     // The time limit starts when the render does, not while it waits.
@@ -868,7 +869,7 @@ export async function withRender<T>(
         server = await serveBundle(bundle);
         browser = await Chromium.launch(executable, profile, [
             "--force-webrtc-ip-handling-policy=disable_non_proxied_udp",
-            ...(process.env.PI_POCKET_BROWSER_ARGS?.split(/\s+/).filter(Boolean) ?? []),
+            ...(env("BROWSER_ARGS")?.split(/\s+/).filter(Boolean) ?? []),
         ]);
         controller.signal.throwIfAborted();
         const context = await browser.connection.send("Target.createBrowserContext");

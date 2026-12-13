@@ -1,4 +1,4 @@
-// The Browser panel: the session's page in the server's browser, the same one Pi uses with its browser tool. Frames
+// The Browser panel: the session's page in the server's browser, the same one HADAL uses with its browser tool. Frames
 // come as JPEGs by long polling (which passes any tunnel); taps, drags, scrolls, and keys go back as input events. Wide
 // screens show it as a window beside the conversation; phones show it full screen.
 
@@ -526,6 +526,8 @@ function TypeBar({ send, onClose, input, shown }) {
 /** The page's console: logs, errors, failed loads, and dialogs, with a line where each page began. */
 function ConsolePane({ conversationId, logs, steer, onClose }) {
     const [entries, setEntries] = useState(null);
+    // Other sites' failed loads (trackers a DNS blocker refused, mostly) stay folded away unless asked for.
+    const [showOther, setShowOther] = useState(false);
     const list = useRef(null);
     const pending = useRef(null);
     const mounted = useRef(true);
@@ -562,13 +564,29 @@ function ConsolePane({ conversationId, logs, steer, onClose }) {
         }
     }, [entries]);
     const source = (text) => text?.replace(/^https?:\/\/[^/]+/, "");
+    const other = (entry) => entry.level === "net" && entry.other;
+    const hidden = (entries ?? [])
+        .filter(other)
+        .reduce((sum, entry) => sum + (entry.count ?? 1), 0);
+    const shown = (entries ?? []).filter((entry) => showOther || !other(entry));
 
     return html`<section class="browser-console" aria-label="Console">
         <header>
             <strong>Console</strong>
             <span class="muted small">
-                ${entries ? `${entries.filter((entry) => entry.level !== "nav").length} lines` : ""}
+                ${entries ? `${shown.filter((entry) => entry.level !== "nav").length} lines` : ""}
             </span>
+            ${
+                hidden > 0 &&
+                html`<button
+                    class="link small"
+                    title="Failed loads to other sites than the page's: analytics and trackers, usually blocked on purpose"
+                    onClick=${() => setShowOther(!showOther)}
+                >
+                    ${showOther ? "Hide" : "Show"} ${hidden} other-site failed
+                    ${hidden === 1 ? " load" : " loads"}
+                </button>`
+            }
             <span class="spacer"></span>
             ${
                 steer &&
@@ -584,16 +602,20 @@ function ConsolePane({ conversationId, logs, steer, onClose }) {
             ${
                 entries === null
                     ? html`<div class="muted small">Loading…</div>`
-                    : entries.length === 0
+                    : shown.length === 0
                       ? html`<div class="muted small">
-                          Nothing yet. Logs, errors, and failed loads show here.
+                          ${hidden > 0 ? "Nothing from the page itself." : "Nothing yet. Logs, errors, and failed loads show here."}
                       </div>`
-                      : entries.map((entry) =>
+                      : shown.map((entry) =>
                             entry.level === "nav"
                                 ? html`<div key=${entry.seq} class="console-nav">
                                     ${displayUrl(entry.text) || entry.text}
                                 </div>`
                                 : html`<div key=${entry.seq} class=${`console-line ${entry.level}`}>
+                                    ${
+                                        entry.count > 1 &&
+                                        html`<span class="console-count">${entry.count}</span>`
+                                    }
                                     <span class="console-text">${entry.text}</span>
                                     ${
                                         entry.source &&
@@ -627,7 +649,7 @@ function StartScreen({ steer }) {
     return html`<div class="browser-start">
         <h2>Browser</h2>
         <p>
-            ${steer ? "Type an address above, such as localhost:5173, or ask Pi to open one." : "Nothing is open yet. Pi, or someone who can steer, opens pages here."}
+            ${steer ? "Type an address above, such as localhost:5173, or ask HADAL to open one." : "Nothing is open yet. HADAL, or someone who can steer, opens pages here."}
         </p>
         ${owner && servers === null && html`<${Spinner} label="Looking for servers" />`}
         ${
@@ -701,7 +723,7 @@ const REOPEN_MS = 2 * 60_000;
 
 export function BrowserPanel({ leaving = false }) {
     const { conversationId, browser: state, me, view } = store.state;
-    // Using the page takes what steering Pi takes: while take turns is on, the wheel.
+    // Using the page takes what steering HADAL takes: while take turns is on, the wheel.
     const turns = view.turns;
     const steer = canSteer() && (!turns?.on || turns.driver === me?.id);
     const visible = useVisible();
@@ -776,7 +798,7 @@ export function BrowserPanel({ leaving = false }) {
     };
 
     const run = (action, body = {}) => attempt(() => browserApi(action, body));
-    // A size that is no preset is a fitted (or Pi's own) one.
+    // A size that is no preset is a fitted (or HADAL's own) one.
     const preset = PRESETS.find((each) => each.id === (state?.preset ?? "fit"));
     const nextPreset = PRESETS[(PRESETS.indexOf(preset) + 1) % PRESETS.length];
 
@@ -794,7 +816,7 @@ export function BrowserPanel({ leaving = false }) {
     };
 
     // Fitted here, the page follows the panel's size (a dragged edge, a folded sidebar, a resized window) once it
-    // settles; not a size Pi or another tab chose since, which reads as "fit" too.
+    // settles; not a size HADAL or another tab chose since, which reads as "fit" too.
     const fitted = open && steer && preset.id === "fit";
     const shown = useRef(state?.viewport);
 
@@ -855,7 +877,7 @@ export function BrowserPanel({ leaving = false }) {
         stage = html`<div class="browser-note">
             <${Icon} name="globe" size=${28} />
             <p>
-                No browser was found on the machine Pi Pocket runs on. Install Chromium or Google Chrome there (or set <code>PI_POCKET_BROWSER</code> to a browser's path), then restart Pi Pocket.
+                No browser was found on the machine HADAL runs on. Install Chromium or Google Chrome there (or set <code>HADAL_BROWSER</code> to a browser's path), then restart HADAL.
             </p>
         </div>`;
     } else if (!open && why) {

@@ -1,4 +1,4 @@
-// The Running now board: everything Pi is doing, and everything it will do, in the conversation's place, as the
+// The Running now board: everything HADAL is doing, and everything it will do, in the conversation's place, as the
 // subagents board shows. A timeline at the top puts each session's scheduled messages on one lane, with how long it has
 // been at work; under it, one row per session with what runs there now beside what is scheduled; and at the side, what
 // needs you, what goes out next, and the schedule selected. Phones get one column, a timeline that pans, and a bar at
@@ -147,7 +147,7 @@ const dollars = (amount) => (amount >= 100 ? `$${amount.toFixed(0)}` : `$${amoun
 
 const shortPath = (path) => path?.replace(/^\/home\/[^/]+/, "~").replace(/^\/root/, "~");
 
-/** Who set a schedule up, as its sheet says: you, a person, or Pi (for someone). */
+/** Who set a schedule up, as its sheet says: you, a person, or HADAL (for someone). */
 function setBy(schedule) {
     const { users, me } = store.state;
     const name = (id) =>
@@ -157,7 +157,9 @@ function setBy(schedule) {
         return name(schedule.by);
     }
 
-    return schedule.requestedBy === undefined ? "Pi" : `Pi, for ${name(schedule.requestedBy)}`;
+    return schedule.requestedBy === undefined
+        ? "HADAL"
+        : `HADAL, for ${name(schedule.requestedBy)}`;
 }
 
 function useMatches(query) {

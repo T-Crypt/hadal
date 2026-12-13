@@ -1,11 +1,11 @@
 /**
- * OpenAI-compatible endpoints the owner adds from the Providers sheet. Each is a provider in Pi's `models.json`
+ * OpenAI-compatible endpoints the owner adds from the Providers sheet. Each is a provider in HADAL's `models.json`
  * (`~/.pi/agent/models.json`, made with its folder when missing), with `api: "openai-completions"`, a base URL, and
  * the models the owner chose. Its API key goes into Pi's sign-ins (`auth.json`), as an API-key sign-in does, never into
- * `models.json`; an endpoint without a key gets the placeholder `none`, as Pi's docs do for Ollama.
+ * `models.json`; an endpoint without a key gets the placeholder `none`, as HADAL's docs do for Ollama.
  *
- * Pi Pocket rewrites `models.json` only when it is plain JSON that Pi accepts: a file with comments or trailing commas
- * (which Pi reads) or one that Pi refuses is left alone, with a message, so a hand-made file never loses anything.
+ * HADAL rewrites `models.json` only when it is plain JSON that HADAL accepts: a file with comments or trailing commas
+ * (which HADAL reads) or one that HADAL refuses is left alone, with a message, so a hand-made file never loses anything.
  * Fields it does not manage (headers, compat, a model's metadata) are kept as they are.
  */
 import {
@@ -27,7 +27,7 @@ import { MODELS_JSON_REFUSED } from "./model-refresh.ts";
 
 /** The API every endpoint here speaks. */
 const API = "openai-completions";
-/** What an endpoint without a key sends: Pi needs some key to count the provider as signed in. */
+/** What an endpoint without a key sends: HADAL needs some key to count the provider as signed in. */
 const NO_KEY = "none";
 const MAX_MODELS = 500;
 const MAX_ID = 200;
@@ -48,7 +48,7 @@ export interface CustomProvider {
     name: string;
     baseUrl: string;
     models: string[];
-    /** Where its key is: Pi's sign-ins, `models.json` (a hand-made entry), none (the placeholder), or nowhere. */
+    /** Where its key is: HADAL's sign-ins, `models.json` (a hand-made entry), none (the placeholder), or nowhere. */
     key: "stored" | "file" | "none" | "missing";
 }
 
@@ -62,7 +62,7 @@ export interface CustomProviderInput {
 
 type Json = Record<string, unknown>;
 
-/** Pi's `models.json`, as `ModelRuntime.create()` finds it. */
+/** HADAL's `models.json`, as `ModelRuntime.create()` finds it. */
 function modelsPath(): string {
     return join(getAgentDir(), "models.json");
 }
@@ -79,7 +79,7 @@ function text(value: unknown, name: string, max: number): string {
     return value.trim();
 }
 
-/** An http(s) URL without a trailing slash: Pi adds `/chat/completions` to it. */
+/** An http(s) URL without a trailing slash: HADAL adds `/chat/completions` to it. */
 function baseUrlOf(value: unknown): string {
     const raw = text(value, "a base URL", MAX_URL);
     let url: URL;
@@ -146,7 +146,7 @@ function rawModels(): string | undefined {
     }
 }
 
-/** A provider id from its name: lowercase words joined by `-`, not one Pi already has. */
+/** A provider id from its name: lowercase words joined by `-`, not one HADAL already has. */
 export function idFor(name: string, taken: (id: string) => boolean): string {
     const base =
         name
@@ -206,7 +206,7 @@ export class CustomProviders {
     list(): CustomProvider[] {
         let config: Json | undefined;
 
-        // A file Pi Pocket does not rewrite (comments, trailing commas) has no endpoints to edit here.
+        // A file HADAL does not rewrite (comments, trailing commas) has no endpoints to edit here.
         try {
             config = this.#read();
         } catch {
@@ -293,7 +293,7 @@ export class CustomProviders {
 
                 moved = new URL(String(entry.baseUrl)).origin !== new URL(baseUrl).origin;
 
-                // The saved key goes only where it was saved for, as in `discover`: also one Pi stored.
+                // The saved key goes only where it was saved for, as in `discover`: also one HADAL stored.
                 if (
                     key === undefined &&
                     moved &&
@@ -358,7 +358,7 @@ export class CustomProviders {
         });
     }
 
-    /** Take an endpoint out of `models.json`, and its key out of Pi's sign-ins. */
+    /** Take an endpoint out of `models.json`, and its key out of HADAL's sign-ins. */
     remove(id: string): Promise<void> {
         return this.#serial(async () => {
             const config = await this.#editable();
@@ -420,7 +420,7 @@ export class CustomProviders {
         }
 
         if (key !== undefined && key !== NO_KEY) {
-            // One Authorization header, also where Pi's own (`authHeader`) carries the same key.
+            // One Authorization header, also where HADAL's own (`authHeader`) carries the same key.
             headers.set("authorization", `Bearer ${key}`);
         }
 
@@ -512,7 +512,7 @@ export class CustomProviders {
         return text(input.apiKey, "an API key", MAX_KEY);
     }
 
-    /** `models.json` as Pi Pocket may rewrite it: plain JSON that Pi accepts, or a new one. */
+    /** `models.json` as HADAL may rewrite it: plain JSON that HADAL accepts, or a new one. */
     async #editable(): Promise<Json> {
         this.#seen = rawModels();
         const config = this.#read();
@@ -530,7 +530,10 @@ export class CustomProviders {
         }
 
         if ((await refusal(modelsPath())) !== undefined) {
-            throw new HttpError(409, "Pi cannot read models.json as it is. Fix it by hand first.");
+            throw new HttpError(
+                409,
+                "HADAL cannot read models.json as it is. Fix it by hand first.",
+            );
         }
 
         return config;
@@ -566,14 +569,14 @@ export class CustomProviders {
             throw new HttpError(
                 409,
                 "models.json is not plain JSON (it may have comments or trailing commas), " +
-                    "so Pi Pocket leaves it alone. Edit it by hand.",
+                    "so HADAL leaves it alone. Edit it by hand.",
             );
         }
     }
 
     /**
      * Write the whole file at once (a temporary file, then a rename), private, with its folder made when missing.
-     * A file Pi would refuse is not written: Pi then loads none of its providers.
+     * A file HADAL would refuse is not written: HADAL then loads none of its providers.
      */
     async #write(config: Json): Promise<void> {
         const link = modelsPath();
@@ -590,10 +593,10 @@ export class CustomProviders {
         if (refused !== undefined) {
             rmSync(temp, { force: true });
 
-            throw new HttpError(400, `Pi did not accept the endpoint: ${refused}`);
+            throw new HttpError(400, `HADAL did not accept the endpoint: ${refused}`);
         }
 
-        // Another server or Pi changed the file since it was read: writing now would undo that change.
+        // Another server or HADAL changed the file since it was read: writing now would undo that change.
         if (rawModels() !== this.#seen) {
             rmSync(temp, { force: true });
 
@@ -603,7 +606,7 @@ export class CustomProviders {
         renameSync(temp, path);
     }
 
-    /** Pi's runtime reads the provider again: its models come, change, or go, and every tab gets them. */
+    /** HADAL's runtime reads the provider again: its models come, change, or go, and every tab gets them. */
     async #applied(id: string): Promise<void> {
         const models = this.#app.models;
         const { errors } = await models.refresh({ allowNetwork: false, providers: [id] });
@@ -614,12 +617,12 @@ export class CustomProviders {
         this.#app.providers.modelsChanged();
 
         if (problem !== undefined) {
-            throw new HttpError(400, `Pi did not accept the endpoint: ${problem}`);
+            throw new HttpError(400, `HADAL did not accept the endpoint: ${problem}`);
         }
 
         // Not the error itself, which can come from the sign-in store.
         if (errors.has(id)) {
-            throw new HttpError(500, "Pi could not load the endpoint. Try Refresh models.");
+            throw new HttpError(500, "HADAL could not load the endpoint. Try Refresh models.");
         }
     }
 
@@ -647,7 +650,7 @@ export class CustomProviders {
         }
     }
 
-    /** Whether auth.json has a key for the endpoint now: also one that Pi in a terminal stored. */
+    /** Whether auth.json has a key for the endpoint now: also one that HADAL in a terminal stored. */
     async #stored(id: string): Promise<boolean> {
         return (await this.#app.models.listCredentials()).some((each) => each.providerId === id);
     }
@@ -663,7 +666,7 @@ export class CustomProviders {
     }
 }
 
-/** What Pi says when it refuses a `models.json` file, by the field it refuses; undefined when Pi reads the file. */
+/** What HADAL says when it refuses a `models.json` file, by the field it refuses; undefined when HADAL reads the file. */
 async function refusal(path: string): Promise<string | undefined> {
     const runtime = await ModelRuntime.create({ modelsPath: path, refreshOnCreate: false });
     const error = runtime.getError() ?? "";

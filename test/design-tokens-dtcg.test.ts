@@ -1,16 +1,16 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
-import { writeDesignSystem } from "../src/server/design/tokens.ts";
+import { loadDesignSystem, writeDesignSystem } from "../src/server/design/tokens.ts";
 
 const dirs: string[] = [];
 
 after(() => dirs.forEach((dir) => rmSync(dir, { recursive: true, force: true })));
 
 const project = () => {
-    const dir = mkdtempSync(join(tmpdir(), "pi-pocket-dtcg-"));
+    const dir = mkdtempSync(join(tmpdir(), "hadal-dtcg-"));
 
     dirs.push(dir);
 
@@ -18,7 +18,7 @@ const project = () => {
 };
 
 const tokens = (format?: string) => ({
-    $extensions: { "com.pi-pocket": { name: "Demo", ...(format === undefined ? {} : { format }) } },
+    $extensions: { "com.hadal": { name: "Demo", ...(format === undefined ? {} : { format }) } },
     color: {
         $type: "color",
         base: { $value: { colorSpace: "srgb", components: [0.1, 0.2, 0.4], alpha: 1 } },
@@ -91,7 +91,7 @@ test("the default is the string forms of the 2021 drafts, whatever form the toke
     const light = JSON.parse(compiled.modes!.light!);
 
     assert.match(light.$description, /2021 to 2024 drafts' string forms \(the default\)/);
-    assert.equal(light.$extensions["com.pi-pocket"].format, "2021");
+    assert.equal(light.$extensions["com.hadal"].format, "2021");
     assert.equal(light.color.base.$value, "#1a3366", "a color object is written as hex");
     assert.equal(
         light.color.glass.$value,
@@ -124,7 +124,7 @@ test('format "2025.10": a color is { colorSpace, components, alpha, hex }, a dim
 
     assert.equal(system.dtcgFormat, "2025.10");
     assert.match(light.$description, /DTCG draft 2025\.10/);
-    assert.equal(light.$extensions["com.pi-pocket"].format, "2025.10");
+    assert.equal(light.$extensions["com.hadal"].format, "2025.10");
     assert.deepEqual(light.color.base.$value, {
         colorSpace: "srgb",
         components: [0.1, 0.2, 0.4],
@@ -239,4 +239,18 @@ test("the files on disk: the studio file is written with the others, and the com
     assert.match(compact.about, /compact summary/);
     assert.match(compact.about, /tokens\.<mode>\.resolved\.json/);
     assert.match(compact.about, /tokens\.studio\.json/);
+});
+
+test("a design system written with the old namespace (com.pi-pocket) loads as if written with com.hadal", () => {
+    const dir = project();
+    const old = JSON.parse(
+        JSON.stringify(tokens()).replaceAll("com.hadal", "com.pi-pocket"),
+    ) as Record<string, unknown>;
+
+    mkdirSync(join(dir, ".pi", "design"), { recursive: true });
+    writeFileSync(join(dir, ".pi", "design", "tokens.json"), JSON.stringify(old));
+
+    const system = loadDesignSystem(dir);
+
+    assert.equal(system?.name, "Demo");
 });

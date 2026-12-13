@@ -12,7 +12,7 @@ import { VIEWPORTS } from "../src/server/browser/viewport.ts";
 import { parseEntry, pinOf } from "../src/server/gallery/entry.ts";
 import { createHandler } from "../src/server/http.ts";
 
-const INDEX = "https://raw.githubusercontent.com/TannerMidd/pi-pocket-extensions/HEAD/index.json";
+const INDEX = "https://raw.githubusercontent.com/example/hadal-extensions/HEAD/index.json";
 const NAME = "hub-clock";
 const FILE = `${NAME}.ts`;
 const served = new Map<string, string>();
@@ -83,6 +83,8 @@ test(
         });
         app.gallery.fetch = async (url) =>
             served.has(url) ? new Response(served.get(url)) : new Response("", { status: 404 });
+        // HADAL reads no index until the owner picks one: these tests pick theirs.
+        await app.gallery.setIndex("example/hadal-extensions");
         await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
         const base = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
         const page = await browsers.open(1);
@@ -230,6 +232,8 @@ test(
         });
         app.gallery.fetch = async (url) =>
             served.has(url) ? new Response(served.get(url)) : new Response("", { status: 404 });
+        // HADAL reads no index until the owner picks one: these tests pick theirs.
+        await app.gallery.setIndex("example/hadal-extensions");
         await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
         const base = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
         const page = await browsers.open(1);

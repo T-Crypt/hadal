@@ -15,6 +15,10 @@ with one open session, measured 2026-10-11; that is a good base but not a budget
 default, and their tools and prompt sections load before a session shows whether it needs them. The CLI covers the
 loop but not every approval and switch a browser does. No side-by-side task comparison exists against OpenCode 2.
 
+Distribution is part of the same problem. The npm package `@t-crypt/hadal` returns 404 today, so the documented
+install fails on a clean machine, and the last tag is v0.29.0 from 2026-11-17. Pi packages are pinned at 1.5.2
+while 1.10.0 is current, and Pi Durable migrations run one way. A user meets these before any feature.
+
 ## Principles
 
 1. **The server owns the state.** Sessions, runs, usage, and approvals live in the database. Clients are tabs;
@@ -63,6 +67,20 @@ and CLI coverage.
 | CLI coverage        | Approvals with fields, attachments, `/stop`, model and thinking switches, `hadal run --json`, and a compact status line at 80 columns                                  | Actions that need a browser, per task: 0                              |
 | CLI start           | Lazy imports; a start that prints the session before the model list arrives                                                                                            | Time to first prompt: 150 ms or less                                  |
 | Stream and recovery | Reconnect with backoff on both clients; a reattached tab gets a full view; an interrupted send retries with the same request id; a crash test kills the server mid-run | Runs lost or with an unknown outcome, per week: 0                     |
+
+### Table stakes
+
+The 2026-12-12 peer review found four gaps that a new user checks first. They sit in this track because each one
+costs time or tokens on every task.
+
+| Gap            | What changes                                                                                                                                                                     | Metric                                                             |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| MCP core       | A server-side MCP client on `pi-mcp` that reads `mcp-servers.json`, routes tools through tool search and codemode with deferred schemas, reconnects, and keeps the catalog fresh | MCP tools with no drop-in; reconnects that keep their tools        |
+| LSP tool       | A diagnostics tool after an edit, with settings for each language server; a language with no server is not a failure                                                             | Type errors caught before the first test run                       |
+| Sandbox mode   | Shell and codemode calls wrapped in bubblewrap on Linux: read-only, workspace-write, and full access, network off by default; a warning where bwrap is missing                   | Escapes per audit; tasks that need full access                     |
+| ACP endpoint   | A stdio JSON-RPC adapter that maps ACP sessions onto Pi Durable sessions, for Zed, JetBrains, and Neovim                                                                         | Editor-driven sessions per week                                    |
+| Pi upgrade     | Pi 1.10 behind a fixture-DB migration test, with a backup step first                                                                                                             | Migration test green; user rows lost: 0                            |
+| Release health | A published npm package on each release, a tag per release, and a changelog built from the release notes                                                                         | Days since the last release; npm 404s on the documented install: 0 |
 
 The benchmark table goes in [performance.md](performance.md) with the date and the exact versions. HADAL does not
 copy OpenCode's number from a blog post; the number is this machine's, on the same task.

@@ -3524,6 +3524,15 @@ export class PocketApp {
         return this.#sessions[String(id)];
     }
 
+    /** When a session last moved up: the newer of its catalogue time and its stored activity. */
+    sessionUpdatedAt(id: ConversationId): number | undefined {
+        const meta = this.#sessions[String(id)];
+
+        return meta === undefined
+            ? undefined
+            : Math.max(meta.updatedAt, this.#activity.get(String(id)) ?? 0);
+    }
+
     /** Every session's catalogue entry, Lantern's included, by id. */
     sessionCatalogue(): Readonly<Record<string, SessionMeta>> {
         return this.#sessions;

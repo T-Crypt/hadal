@@ -18,7 +18,7 @@ import {
     scriptedModel,
     until,
 } from "./helpers.ts";
-import { SessionsDoc } from "../src/server/docs.ts";
+import { SessionActivityDoc, SessionsDoc } from "../src/server/docs.ts";
 
 const DAY = 24 * 60 * 60 * 1000;
 const BASELINE = Date.UTC(2026, 11, 22, 12, 0);
@@ -55,6 +55,7 @@ async function age(id: ConversationId, updatedAt: number): Promise<void> {
 
         assert.ok(meta, "the session is catalogued");
         meta.updatedAt = updatedAt;
+        (await tx.doc(SessionActivityDoc, id)).at = updatedAt;
     }, context);
 }
 
@@ -180,6 +181,27 @@ test("archiving deletes no entries or documents", async () => {
     assert.equal(
         app.sessions().some((session) => session.id === Number(id)),
         true,
+    );
+});
+
+test("recent activity keeps a session with an old catalogue time active", async () => {
+    const id = await newSession(app);
+    const { submissionId } = await app.commands.submit(id, owner(app), {
+        text: "recent work",
+        requestId: crypto.randomUUID(),
+    });
+
+    await (await app.harness.submission(submissionId, context))!.wait(context);
+    await app.harness.commit(async (tx) => {
+        (await tx.doc(SessionsDoc)).items[String(id)]!.updatedAt = BASELINE - 90 * DAY;
+    }, context);
+
+    assert.equal(app.sessionMeta(id)?.updatedAt, BASELINE - 90 * DAY);
+    await app.autoArchive.run(BASELINE);
+    assert.equal(
+        app.sessionMeta(id)?.archived,
+        undefined,
+        "the recent message's activity keeps it active",
     );
 });
 

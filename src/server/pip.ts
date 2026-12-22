@@ -831,7 +831,7 @@ export class Pip {
                 ? "about to start"
                 : "idle";
 
-        return `/s/${String(sessionId)} now: ${state}${waiting > 0 ? `, ${String(waiting)} message${waiting === 1 ? "" : "s"} waiting` : ""}${meta.archived === true ? ", archived" : ""}, last active ${ago(meta.updatedAt, Date.now())}.`;
+        return `/s/${String(sessionId)} now: ${state}${waiting > 0 ? `, ${String(waiting)} message${waiting === 1 ? "" : "s"} waiting` : ""}${meta.archived === true ? ", archived" : ""}, last active ${ago(app.sessionUpdatedAt(id) ?? meta.updatedAt, Date.now())}.`;
     }
 
     // ─── What Lantern's tools do ────────────────────────────────────────────────

@@ -113,7 +113,7 @@ HADAL's own features are extensions on Pi Durable. The owner turns them on in **
 - Your **Extensions** (from the gallery and your own drop-ins), each with how it stands now: **On**, **Off**, **Did not load** (with the error under it), **Off in this tab** (its browser part failed here), **Edited since install**, or **Revoked**.
 - Your **Themes** (from the gallery, and your own, marked **Yours**, which open Appearance).
 - A module's row shows its tools, the routes, commands, and browser module it adds to the app, and any load error, in this browser too.
-- The owner can turn Artifacts, Design, Browser, Subagents, Scheduled messages, Done when, Plan mode, Codemode, Memory, Lantern, Triggers, Extension gallery, HADAL updates, Agent Teams, Session tags, Lancet Guard, or a drop-in off and on, or reload one.
+- The owner can turn Artifacts, Design, Browser, Subagents, Scheduled messages, Auto-archive, Done when, Plan mode, Codemode, Memory, Lantern, Triggers, Extension gallery, HADAL updates, Agent Teams, Session tags, Lancet Guard, or a drop-in off and on, or reload one.
 - The change applies to every session at once, stays after restarts (`disabledExtensions` and `enabledExtensions` in `~/.hadal/config.json`), and everyone in a session sees who changed what.
 - Turning Lancet Guard off first shows a warning card with **Keep it on** and **Turn off**.
 - Only **Turn off** applies the change.

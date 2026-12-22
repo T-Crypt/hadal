@@ -75,6 +75,7 @@ type Internal =
     | "guard"
     | "schedules"
     | "background"
+    | "autoArchive"
     | "goals"
     | "browsers"
     | "memory"

@@ -1944,6 +1944,20 @@ const handlers = {
             moving: kept(state.moving, stillMoving(state.moving, sessions)),
         });
     },
+    // A session got activity: move that row up without sending the whole list. Other rows keep their identity.
+    "session-touched": ({ id, at }) => {
+        const state = store.state;
+        const index = state.sessions.findIndex((session) => session.id === id);
+
+        if (index < 0 || !(at > state.sessions[index].updatedAt)) {
+            return;
+        }
+
+        const sessions = state.sessions.slice();
+
+        sessions[index] = { ...sessions[index], updatedAt: at };
+        setChanged({ sessions });
+    },
     "folder-favorites": (folderFavorites) =>
         setChanged({ folderFavorites: kept(store.state.folderFavorites, folderFavorites) }),
     models: (models) => setChanged({ models: kept(store.state.models, models) }),

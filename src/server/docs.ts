@@ -56,6 +56,17 @@ export type SessionMeta = {
     pip?: string;
 };
 
+/** When a session last got a message or a run started, kept apart from the catalogue so a message does not rewrite it. */
+export const SessionActivityDoc = defineDoc<{ at: number }>({
+    kind: "pocket.activity",
+    version: 1,
+    ...rebased,
+    scope: "conversation",
+    history: "latest",
+    fork: "initial",
+    initial: () => ({ at: 0 }),
+});
+
 /** The catalogue of user-facing sessions: ownerless conversations created by the app. Subagents are not listed. */
 export const SessionsDoc = defineDoc<{ items: Record<string, SessionMeta> }>({
     kind: "pocket.sessions",

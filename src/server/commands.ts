@@ -50,6 +50,7 @@ import {
     PlanDoc,
     RouterDoc,
     type Schedule,
+    SessionActivityDoc,
     SessionsDoc,
     STOPPED,
     SubagentPolicyDoc,
@@ -1271,7 +1272,7 @@ export class Commands {
                 return;
             }
 
-            meta.updatedAt = Date.now();
+            (await tx.doc(SessionActivityDoc, id)).at = Date.now();
 
             if (meta.title === undefined && text !== "") {
                 meta.title = provisional = text.replace(/\s+/g, " ").slice(0, 80);

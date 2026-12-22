@@ -23,6 +23,7 @@ import type { RouterConfig } from "./routers.ts";
 import type { Pip } from "./pip.ts";
 import type { PipCompaction } from "./pip-compact.ts";
 import type { Pruner } from "./pruner.ts";
+import type { AutoArchive } from "./auto-archive.ts";
 import type { Schedules } from "./schedules.ts";
 import type { BackgroundTasks } from "./background.ts";
 import type { Updates } from "./updates.ts";
@@ -562,6 +563,8 @@ export interface PocketHost {
         BackgroundTasks,
         "start" | "read" | "stop" | "list" | "limits" | "task" | "describe"
     >;
+    /** Sessions idle for a while are archived by the auto-archive module (`auto-archive.ts`): its days and its run. */
+    readonly autoArchive: Pick<AutoArchive, "idleDays" | "run">;
     /** Sessions' goals: the goals extension runs their checks and counts them. */
     readonly goals: Pick<Goals, "get" | "run" | "record" | "mayContinue">;
     /** The built-in browser: a page per conversation, which the people in it watch and use too. */

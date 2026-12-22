@@ -80,6 +80,7 @@ const ORDER = [
     "updates.ts",
     "design.ts",
     "tool-search.ts",
+    "auto-archive.ts",
 ];
 /**
  * Modules installed after every other one, drop-ins included: the day is the one prompt line that changes on its own,
@@ -136,6 +137,7 @@ const TITLES: Record<string, string> = {
     "updates.ts": "HADAL updates",
     "design.ts": "Design",
     "tool-search.ts": "Tool search",
+    "auto-archive.ts": "Auto-archive",
 };
 
 /**

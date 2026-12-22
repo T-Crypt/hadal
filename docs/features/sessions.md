@@ -72,6 +72,13 @@ How HADAL keeps work, how a session changes, and how people share one.
 - Archiving a session that has repeating schedules says how many keep running there, with a tap to see them, and its Schedules sheet marks it as archived.
 - Nothing stops or moves (since 0.28.0).
 
+## Auto-archive
+
+- Auto-archive is an extension that is on by default. Every 6 hours, the first time 2 minutes after the server starts, it archives sessions with no messages or runs for 30 days.
+- Archiving only sets the reversible archived flag. Nothing is deleted: messages, documents, and the session stay, and the session can be brought back from the Archived tab.
+- Sessions with a run in progress, already archived sessions, and sessions with repeating schedules stay as they are.
+- Menu → Extensions → Auto-archive sets the idle days, from 0 to 3650. 0 turns auto-archive off.
+
 ## Done when
 
 - `/until npm test`: after each of HADAL's answers, the check runs in the session's folder.

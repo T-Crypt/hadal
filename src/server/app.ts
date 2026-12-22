@@ -51,6 +51,7 @@ import { AccountCredentialStore, AccountStore } from "./accounts.ts";
 import { type AgentDefinition, listAgents } from "./agents.ts";
 import { Alerts } from "./alerts.ts";
 import { Attribution, type Missing } from "./attribution.ts";
+import { AutoArchive } from "./auto-archive.ts";
 import { Browsers } from "./browser.ts";
 import type { BrowserState } from "./browser/page.ts";
 import { Collab, REACTIONS } from "./collab.ts";
@@ -494,6 +495,8 @@ export class PocketApp {
     readonly schedules = new Schedules(this);
     /** Commands HADAL runs in the background, watched until they end (`background.ts`). */
     readonly background = new BackgroundTasks(this);
+    /** Archives sessions that stay idle past the owner's days (`auto-archive.ts`). */
+    readonly autoArchive = new AutoArchive(this);
     readonly goals = new Goals(this);
     readonly shell = new Shell(this);
     readonly spend = new Spend(this);
@@ -1038,6 +1041,7 @@ export class PocketApp {
             cwdOf: (conversationId) => this.cwdOf(conversationId),
             schedules: this.schedules,
             background: this.background,
+            autoArchive: this.autoArchive,
             goals: this.goals,
             browsers: this.browsers,
             pip: this.pip,

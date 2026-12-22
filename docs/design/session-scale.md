@@ -1,7 +1,12 @@
 # Sessions at scale: the archive without the lag
 
-Design note, 2026-12-12. Not implemented. This page says why a large archive makes HADAL slow and how to make it
-cold, with the checks that prove each step. It does not change what a session is, what is stored, or what is deleted.
+Design note, 2026-12-12. Phase 2 and the `session-touched` refinement are implemented (2026-12-22). Phases 1, 3,
+and 4 are not. This page says why a large archive makes HADAL slow and how to make it cold, with the checks that
+prove each step. It does not change what a session is, what is stored, or what is deleted.
+
+**Status (2026-12-22):** Phase 2 (the activity document, so messages stop rewriting the session catalogue) and the
+`session-touched` event are implemented. Phase 1 (active-only wire list and paged archive), Phase 3 (lazy startup),
+and Phase 4 (bulk archive) are not.
 
 ## What this fixes
 

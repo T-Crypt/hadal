@@ -165,7 +165,7 @@ Pi Durable publishes each commit's changes in no set order. `#committed` handles
 
 1. **Usage first** (`spend.usageChanged`): what a commit's usage cost belongs to whoever HADAL worked for before a message in the same commit changes that.
 2. **Then each change:**
-    - Document changes go to `#documentCommitted`. It tracks busy and ended runs, agents, the session list, and the documents the rooms show (`ROOM_DOCS`).
+    - Document changes go to `#documentCommitted`. It tracks busy and ended runs, agents, the session list, and the documents the rooms show (`ROOM_DOCS`). A session's activity (`SessionActivityDoc`, `pocket.activity`) is a conversation document: a message or a run start writes it instead of the session catalogue, `sessions()` orders by the newer of `updatedAt` and activity, and an activity change sends `session-touched` `{ id, at }` to tabs that may see the session without scheduling the full list.
     - Submissions go to `attribution.submissionCommitted`.
 
 It gets each commit once it is stored (`Harness.observeCommits`). Since Pi Durable 1.5, a partial answer and running tool output are stored later than they are shown: with the next commit that reads `pi.live` (the end of the answer, a tool that settles, the end of a run), and at the latest after `settings.progress.persistWithinMs` (1 second). A room's watch of its conversation's view (`Conversation.watch`) shows each at once. A crash loses up to about a second of a streamed answer. Pi Durable detaches an observer that throws, so `#committed` catches what one commit throws, and the app keeps hearing of the next ones.
@@ -200,7 +200,7 @@ Browser drafts, and the panel each session last showed (`pocket.person.<person>:
 
 A tab whose server says it can (`hello.server.switches`) goes to another session on the connection it has: `POST /api/switch` with the connection id its `hello` carried, the session (`c`, none for the list), what it kept of it (`have`, as above), and a number (`seq`) that grows with each switch, so the server drops one that arrives after a newer one (`PocketApp.switchTo`). The server takes the tab out of the old session's room, answers `switched` with that number, and sends the new session as a new connection gets it (`#enter`): its view, chat, notes, and browser. A connection opened anew sent its person's profile, the session list, and Lantern's state again, and its person left the app and came back in every other tab's list of who is here, and the session showed "connecting" until all of it came. Until `switched` comes, the tab drops events about a session (its view, chat, notes, people, browser, and missing): the server sent those of the session it left before it heard of the switch. A view or `missing` of another session than the one shown is dropped too. A switch the server cannot take (the connection closed, or the server started again) opens a new connection, which names the session, as before; a server without `switches` gets that too.
 
-The session list goes to a tab only when it differs from the one that tab last got (`Client.sessionsSent`): it is large, and it is worked out again for many changes that leave it as it was.
+The session list goes to a tab only when it differs from the one that tab last got (`Client.sessionsSent`): it is large, and it is worked out again for many changes that leave it as it was. A `session-touched` event updates one row in `web/store.js`, moving that session by its new `updatedAt` and keeping every other row's identity.
 
 ## Who HADAL works for
 

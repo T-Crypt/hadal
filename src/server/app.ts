@@ -79,6 +79,7 @@ import {
     MemoryDoc,
     RouterDoc,
     RunFailureDoc,
+    SessionActivityDoc,
     type SessionMeta,
     SessionsDoc,
     SpendDoc,
@@ -576,6 +577,8 @@ export class PocketApp {
     /** Each conversation's subagents, and those with a report on its way to it: for the board and the session list. */
     readonly #subagents = new Map<ConversationId, SubagentsOf>();
     #sessions: Record<string, SessionMeta> = {};
+    /** Each catalogue session's activity time, read at startup and kept from activity commits. */
+    readonly #activity = new Map<string, number>();
     #sessionsTimer: NodeJS.Timeout | undefined;
     /** The extensions installed now: every conversation runs with them, except Lantern's own, which Lantern alone selects. */
     #registry: Registry | undefined;
@@ -1223,7 +1226,13 @@ export class PocketApp {
                     this.#busy.add(id);
                 }
 
-                if (this.#sessions[String(id)] !== undefined) {
+                const catalogue = this.#sessions[String(id)];
+
+                if (catalogue !== undefined) {
+                    const activity = await this.harness.snapshot(SessionActivityDoc, id, context);
+
+                    this.#activity.set(String(id), activity?.at ?? catalogue.updatedAt);
+
                     // The settled submission is what lasted. The failure line is written after it, so a crash can leave
                     // that line missing or stale: this puts it back, or clears it when a run is still going.
                     const failure = await this.#failureOf(storage, id, live);
@@ -1383,8 +1392,14 @@ export class PocketApp {
                 .commit(async (tx) => {
                     const meta = (await tx.doc(SessionsDoc)).items[String(id)];
 
-                    if (meta !== undefined && meta.updatedAt < at) {
-                        meta.updatedAt = Date.now();
+                    if (meta === undefined || meta.updatedAt >= at) {
+                        return;
+                    }
+
+                    const activity = await tx.doc(SessionActivityDoc, id);
+
+                    if (activity.at < at) {
+                        activity.at = Date.now();
                     }
                 }, context)
                 .catch((error: unknown) => this.log(`session not moved up: ${describe(error)}`));
@@ -1497,6 +1512,28 @@ export class PocketApp {
             }
 
             sessionsChanged = true;
+        } else if (kind === SessionActivityDoc.definition.kind && id !== undefined) {
+            const at = (value as { at?: number } | null)?.at;
+            const meta = this.#sessions[String(id)];
+
+            if (at === undefined) {
+                this.#activity.delete(String(id));
+            } else {
+                this.#activity.set(String(id), at);
+
+                if (meta !== undefined && meta.pip === undefined) {
+                    const updatedAt = Math.max(meta.updatedAt, at);
+
+                    for (const client of this.#clients) {
+                        if (
+                            client.user.sessions === undefined ||
+                            client.user.sessions.includes(String(id))
+                        ) {
+                            client.send("session-touched", { id: Number(id), at: updatedAt });
+                        }
+                    }
+                }
+            }
         } else if (kind === SessionsDoc.definition.kind) {
             const before = this.#sessions;
 
@@ -1505,6 +1542,12 @@ export class PocketApp {
             };
             sessionsChanged = true;
             this.#sessionEvents(before, this.#sessions);
+
+            for (const key of this.#activity.keys()) {
+                if (this.#sessions[key] === undefined) {
+                    this.#activity.delete(key);
+                }
+            }
 
             // Views show a session's title, limit, and worktree from here.
             for (const pending of this.#rooms.values()) {
@@ -3404,6 +3447,7 @@ export class PocketApp {
                 return {
                     id: Number(id),
                     ...shown,
+                    updatedAt: Math.max(meta.updatedAt, this.#activity.get(id) ?? 0),
                     ...linkage,
                     busy,
                     waiting: waiting.has(id),

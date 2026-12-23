@@ -1132,20 +1132,38 @@ export default function createSubagents(host: PocketHost, web?: ExtensionWeb) {
                 );
             }
 
-            const fork = action === "spawn" && args.fork === true;
+            const requestedFork = action === "spawn" && args.fork === true;
+            const forkConflict =
+                args.agent !== undefined ||
+                (args as { model?: unknown }).model !== undefined ||
+                args.thinking !== undefined ||
+                args.tools !== undefined ||
+                args.skills !== undefined;
 
-            if (
-                fork &&
-                (args.agent !== undefined ||
-                    (args as { model?: unknown }).model !== undefined ||
-                    args.thinking !== undefined ||
-                    args.tools !== undefined ||
-                    args.skills !== undefined)
-            ) {
+            if (requestedFork && forkConflict) {
                 throw new Error(
                     "A fork runs as you: on your model, thinking, tools, and skills. Leave agent, model, thinking, tools, and skills out, or spawn without fork.",
                 );
             }
+
+            // Fork policy comes from the session's model profile. denied refuses fork: true; preferred forks a plain
+            // spawn that names no conflicting option; allowed (the default) keeps fork opt-in as before.
+            const parentProfile =
+                parent.model === undefined
+                    ? undefined
+                    : host.profileFor(`${parent.model.provider}/${parent.model.modelId}`);
+            const forkPolicy = parentProfile?.profile.fork ?? "allowed";
+
+            if (requestedFork && forkPolicy === "denied") {
+                throw new Error(
+                    `The profile ${parentProfile?.name ?? "default"} does not allow forked subagents (fork: true is refused).`,
+                );
+            }
+
+            const fork =
+                action === "spawn" &&
+                (requestedFork ||
+                    (args.fork === undefined && forkPolicy === "preferred" && !forkConflict));
 
             // Skills for this spawn, on top of its definition's: checked here, so a wrong name fails without side effects.
             const spawnSkills = action === "spawn" ? [...new Set(args.skills ?? [])] : [];
@@ -1235,9 +1253,29 @@ export default function createSubagents(host: PocketHost, web?: ExtensionWeb) {
 
             // Every tool given that waits for a search, also one this session loaded: the subagent has no search.
             const waiting = (tools ?? []).filter((tool) => tool.deferred === true);
-            // TypeBox infers no type from a union built from a list; the schema itself checks the value.
-            const asked = (args.thinking ?? stageThinking ?? definition?.thinking) as
+            // TypeBox infers no type from a union built from a list; the schema itself checks the value. A profile's
+            // thinking default for the role applies only where the call, stage, and definition leave thinking out.
+            const explicitThinking = (args.thinking ?? stageThinking ?? definition?.thinking) as
                 ModelThinkingLevel | undefined;
+            const runRef = model ?? parent.model;
+            const runProfile =
+                runRef === undefined
+                    ? undefined
+                    : host.profileFor(`${runRef.provider}/${runRef.modelId}`);
+            const roleNames = [
+                definition?.name,
+                pipelineStage?.role,
+                pipelineStage?.id,
+                pipelineStage?.template,
+            ].filter((each): each is string => typeof each === "string" && each !== "");
+            const roleDefault = roleNames
+                .map((role) => runProfile?.profile.thinking.roles[role])
+                .find((level) => level !== undefined);
+            const asked = (explicitThinking ??
+                roleDefault ??
+                runProfile?.profile.thinking.default ??
+                undefined) as ModelThinkingLevel | undefined;
+            const fromProfile = explicitThinking === undefined && asked !== undefined;
             // The session's own level is the most a subagent may think: its person chose it. A router's stage level is
             // its person's choice too, and may be higher.
             const most =
@@ -1248,7 +1286,7 @@ export default function createSubagents(host: PocketHost, web?: ExtensionWeb) {
             const notes: string[] = [];
             let thinking: ModelThinkingLevel | undefined;
 
-            if (asked !== undefined && rank(asked) > rank(most)) {
+            if (!fromProfile && asked !== undefined && rank(asked) > rank(most)) {
                 notes.push(`no higher than this session's ${most}`);
             }
 

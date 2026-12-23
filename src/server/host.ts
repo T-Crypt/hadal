@@ -35,6 +35,7 @@ import type { CommandEnvProvider, HiddenValue } from "./hidden.ts";
 import type { AppEventName, AppEvents } from "./app-events.ts";
 import type { SettingField, SettingValue } from "./extension-settings.ts";
 import type { Sandbox } from "./sandbox.ts";
+import type { ProfileSelection } from "./profiles/store.ts";
 
 export type { SettingField, SettingValue } from "./extension-settings.ts";
 
@@ -420,6 +421,13 @@ export interface PocketHost {
               cost?: { input: number; output: number };
           }
         | undefined;
+    /**
+     * The active model profile for `provider/modelId` (or a bare id), with the local facts it used and why. Reads
+     * local table, `models.json` metadata, and cached llama-swap metadata only: never loads or contacts a model.
+     */
+    profileFor(spec: string): ProfileSelection;
+    /** The active model profile for a conversation's current model; never loads or contacts a model. */
+    profileForConversation(conversationId: ConversationId): Promise<ProfileSelection>;
     /** HADAL's configured extra skill paths, from its settings. */
     skillPaths(): string[];
     /** HADAL's skills for a session working in `cwd`, from the places HADAL looks (`skills.ts`). */

@@ -51,22 +51,22 @@ const get = (path: string, headers: Record<string, string>) =>
     });
 
 test("a web file goes compressed, and not again to a browser that has it", async () => {
-    const file = readFileSync(new URL("../web/style.css", import.meta.url));
-    const first = await get("/style.css", { "accept-encoding": "br, gzip" });
+    const file = readFileSync(new URL("../web/styles/base.css", import.meta.url));
+    const first = await get("/styles/base.css", { "accept-encoding": "br, gzip" });
 
     assert.equal(first.headers["content-encoding"], "br");
     assert.ok(first.body.length < file.length / 3);
 
-    const again = await get("/style.css", {
+    const again = await get("/styles/base.css", {
         "accept-encoding": "gzip",
         "if-none-match": String(first.headers.etag),
     });
 
-    assert.equal(again.status, 304, "the same bytes in another encoding are still the same file");
     assert.equal(
-        (await get("/style.css", { "accept-encoding": "identity" })).body.length,
+        (await get("/styles/base.css", { "accept-encoding": "identity" })).body.length,
         file.length,
     );
+    assert.equal(again.status, 304, "the same bytes in another encoding are still the same file");
 });
 
 test("a compressed event stream delivers each event as it happens", async () => {

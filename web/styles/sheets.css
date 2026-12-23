@@ -1,0 +1,2096 @@
+/* ─── Sheets ───────────────────────────────────────────────── */
+
+/* omarchy-shell's scrim: the desktop's darkest color over everything, at about half. */
+.overlay {
+    position: fixed;
+    inset: 0;
+    background: var(--scrim);
+    z-index: 20;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    animation: fade var(--t-fade) var(--ease-almost);
+}
+
+/* Phones: a sheet from the bottom edge, rounded on top. Wide screens: a rounded popup near the top that floats. */
+.sheet {
+    background: var(--panel);
+    width: 100%;
+    max-width: 560px;
+    max-height: 86dvh;
+    border-radius: calc(var(--r-sheet) + 8px) calc(var(--r-sheet) + 8px) 0 0;
+    box-shadow:
+        0 -1px 0 var(--hair-2),
+        0 -20px 40px -20px var(--sh);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    animation: sheet-up var(--t-in) var(--ease-out);
+    padding-bottom: env(safe-area-inset-bottom);
+    outline: none;
+}
+
+@keyframes sheet-up {
+    from {
+        transform: translateY(100%);
+    }
+}
+
+@keyframes sheet-down {
+    to {
+        transform: translateY(100%);
+    }
+}
+
+/* Closing: Hyprland's windowsOut, short and linear. */
+.leaving {
+    pointer-events: none;
+}
+
+.leaving .overlay {
+    animation: fade-out var(--t-out) linear forwards;
+}
+
+.leaving .sheet {
+    animation: sheet-down 0.2s var(--ease-in-out) forwards;
+}
+
+@media (min-width: 700px) {
+    .overlay {
+        align-items: flex-start;
+        /* A sheet keeps 16px from the sides, and clear of a notch. */
+        padding: 7vh max(16px, var(--inset-r)) 16px max(16px, var(--inset-l));
+    }
+    /* The drawer keeps its place, and its rail clears the notch itself (below). It fills the room inside the margins,
+       not the whole screen's height, which would put its foot below the screen (a phone on its side). */
+    .overlay.drawer-overlay {
+        padding-left: 16px;
+    }
+    .overlay.drawer-overlay .drawer {
+        height: auto;
+        border-radius: var(--r-sheet);
+    }
+    .sheet {
+        max-width: 500px;
+        border-radius: var(--r-sheet);
+        box-shadow: var(--pop);
+        animation: pop 0.28s var(--ease-out);
+    }
+    .sheet.wide {
+        max-width: 760px;
+    }
+    /* Pending memories (Lantern's strip): as tall as a full Memory sheet (its 86dvh, inside the overlay's 7vh and 16px), not
+       a short card high on the screen. */
+    .sheet.pending-memories {
+        min-height: min(86dvh, calc(93dvh - 16px));
+    }
+    .leaving .sheet {
+        animation: pop-out var(--t-out) linear forwards;
+    }
+}
+
+/* The drawer: the session list sliding in from the left on narrow screens. Over `.overlay`'s place for sheets. */
+.overlay.drawer-overlay {
+    align-items: stretch;
+    justify-content: flex-start;
+}
+
+.drawer {
+    display: flex;
+    width: min(86vw, 340px);
+    height: 100dvh;
+    background: var(--panel);
+    border-radius: 0 var(--r-sheet) var(--r-sheet) 0;
+    box-shadow:
+        1px 0 0 var(--hair-2),
+        20px 0 40px -20px var(--sh);
+    overflow: hidden;
+    animation: drawer-in var(--t-in) var(--ease-out);
+}
+
+/* The drawer's rail keeps its buttons clear of the notch, as the home list's does; its line stays at their edge. */
+.drawer > .rail {
+    width: calc(56px + var(--inset-l));
+    padding-left: var(--inset-l);
+}
+
+/* Wide enough for `.overlay`'s 16px margin, the drawer starts that far in: the notch is that much nearer. */
+@media (min-width: 700px) {
+    .drawer > .rail {
+        width: calc(56px + max(0px, var(--inset-l) - 16px));
+        padding-left: max(0px, calc(var(--inset-l) - 16px));
+    }
+}
+
+@keyframes drawer-in {
+    from {
+        transform: translateX(-100%);
+    }
+}
+
+.leaving .drawer {
+    animation: drawer-out 0.2s var(--ease-in-out) forwards;
+}
+
+@keyframes drawer-out {
+    to {
+        transform: translateX(-100%);
+    }
+}
+
+/* ─── Pop-up menus: the model and branch pickers ───────────── */
+
+/* A menu up from the control that opens it (the model chip, the branch), over the conversation without dimming it. */
+.pop-overlay {
+    background: none;
+    animation: none;
+}
+
+.pop-menu {
+    position: fixed;
+    display: flex;
+    flex-direction: column;
+    background: var(--h-glass);
+    backdrop-filter: var(--h-glass-blur);
+    -webkit-backdrop-filter: var(--h-glass-blur);
+    border-radius: var(--h-r-control);
+    box-shadow: var(--pop);
+    overflow: hidden;
+    outline: none;
+    animation: pop 0.25s var(--ease-out);
+}
+
+@supports not (backdrop-filter: blur(1px)) {
+    .pop-menu {
+        background: var(--h-depth-2);
+    }
+}
+
+.session-menu {
+    width: max-content;
+    min-width: 200px;
+    max-width: min(300px, calc(100vw - 16px));
+    max-height: calc(100dvh - 16px);
+    overflow-y: auto;
+    padding: 4px;
+    border-radius: var(--r-card);
+    animation-duration: 0.15s;
+}
+
+.session-menu-group + .session-menu-group {
+    margin-top: 4px;
+    padding-top: 4px;
+    border-top: 1px solid var(--hair);
+}
+
+.session-menu-item {
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    width: 100%;
+    padding: 6px 10px;
+    border-radius: var(--r-row);
+    color: var(--text);
+    font-size: 13px;
+    text-align: left;
+    white-space: nowrap;
+}
+
+.session-menu-item:focus-visible {
+    outline: none;
+    background: var(--hover);
+}
+
+@media (hover: hover) {
+    .session-menu-item:hover {
+        background: var(--hover);
+    }
+}
+
+.session-menu-hint {
+    margin-left: auto;
+    color: var(--faint);
+    font-size: 11.5px;
+}
+
+/* No chip to open from: in the middle of the screen. */
+.pop-menu.free {
+    position: relative;
+    width: min(420px, calc(100vw - 16px));
+    max-height: 80dvh;
+    margin: auto;
+}
+
+.leaving .pop-menu {
+    animation: pop-out var(--t-out) linear forwards;
+}
+
+/* A menu down from a control near the top (the branch in the top bar): it comes and goes from above. */
+.pop-menu.down {
+    animation-name: pop-menu-down;
+}
+
+.leaving .pop-menu.down {
+    animation: pop-menu-up var(--t-out) linear forwards;
+}
+
+@keyframes pop-menu-down {
+    from {
+        opacity: 0;
+        transform: translateY(-8px);
+    }
+}
+
+@keyframes pop-menu-up {
+    to {
+        opacity: 0;
+        transform: translateY(-8px);
+    }
+}
+
+.pop-menu-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+    padding: 0.55rem 0.8rem;
+    border-bottom: 1px solid var(--line);
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: var(--text);
+}
+
+.pop-menu-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.75rem;
+    font-weight: 400;
+    color: var(--muted);
+    transition: color var(--t-hover) var(--ease-out);
+}
+
+@media (hover: hover) {
+    .pop-menu-link:hover {
+        color: var(--accent);
+    }
+}
+
+.pop-menu-search {
+    margin: 0.5rem 0.6rem 0.25rem;
+}
+
+/* The field's frame shows the focus. */
+.pop-menu-search input:focus-visible {
+    outline: none;
+}
+
+.pop-menu-list {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.pop-menu-row {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    width: 100%;
+    padding: 0.5rem 0.8rem;
+    text-align: left;
+    border-bottom: 1px solid var(--line);
+    color: var(--text);
+}
+
+.pop-menu-row:last-child {
+    border-bottom: 0;
+}
+
+.pop-menu-row.on {
+    background: var(--card-2);
+    box-shadow: inset 0 0 0 1px var(--edge);
+}
+
+.pop-menu-row-text {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.pop-menu-row-name {
+    font-size: 0.86rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.pop-menu-row-sub {
+    font-size: 0.7rem;
+    color: var(--muted);
+}
+
+.pop-menu-row .icon {
+    color: var(--accent);
+}
+
+.pop-menu-note {
+    margin: 0;
+    padding: 0.6rem 0.8rem;
+}
+
+.pop-menu-foot {
+    padding: 0.4rem 0.8rem 0.7rem;
+    border-top: 1px solid var(--line);
+}
+
+.pop-menu-foot p {
+    margin: 0.2rem 0 0;
+}
+
+/* Under the thinking levels: the owner's Make default, or in the default's picker, how the default works. */
+.pop-menu-default {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.3rem 0.8rem;
+    padding-block: 0.55rem;
+    font-size: 0.75rem;
+}
+
+.pop-menu-foot + .pop-menu-default {
+    border-top: 0;
+    padding-top: 0;
+}
+
+.pop-menu-default-mark {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    color: var(--ok);
+}
+
+.pop-menu-head-sub {
+    margin-left: 0.4rem;
+    font-weight: 400;
+    color: var(--muted);
+}
+
+/* A heading between a menu's groups of rows. */
+.pop-menu-label {
+    padding: 10px 10px 4px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--faint);
+}
+
+/* The branch picker: what is checked out beside its title, and how far each branch is from its remote one. */
+.branch-picker {
+    background: var(--bg);
+}
+
+.branch-picker.down {
+    animation-name: pop;
+}
+
+.branch-picker .pop-menu-head {
+    padding: 12px 14px;
+    border-color: var(--hair);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.branch-picker .pop-menu-list {
+    padding: 6px;
+}
+
+.branch-picker .pop-menu-foot {
+    border-color: var(--hair);
+    font-size: 12px;
+}
+
+.branch-picker .pop-menu-row {
+    border: 0;
+    border-radius: var(--r-row);
+    padding: 8px 10px;
+}
+
+.branch-picker .pop-menu-row.on {
+    background: var(--card);
+    box-shadow: none;
+    color: var(--text);
+}
+
+.branch-picker .pop-menu-row-name {
+    font-size: 13px;
+}
+
+.branch-picker .pop-menu-row-sub {
+    font-size: 11.5px;
+    color: var(--faint);
+}
+
+.branch-head {
+    display: inline-flex;
+    padding: 2px 8px;
+    border-radius: calc(var(--r-tag) + 1px);
+    background: var(--card);
+    font-size: 12px;
+    align-items: center;
+    gap: 0.3rem;
+    min-width: 0;
+    overflow: hidden;
+    font-weight: 400;
+    color: var(--muted);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.branch-track {
+    flex: none;
+    font: 0.7rem var(--mono);
+    color: var(--muted);
+}
+
+.branch-track.warn {
+    color: var(--warn);
+}
+
+/* A branch checked out in another worktree: listed, but switched to only there. */
+.pop-menu-row.elsewhere {
+    color: var(--muted);
+}
+
+/*
+ * The model picker, above the model chip: a header with the way to Providers, a row per model (its provider under its
+ * name, a check on the current one), and Thinking's levels in one track.
+ */
+.model-menu .pop-menu-head {
+    padding: 12px 14px 8px;
+    border-bottom: 0;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--muted);
+}
+
+.model-menu .pop-menu-link {
+    gap: 5px;
+    font-size: 12.5px;
+    color: var(--accent);
+}
+
+.model-menu .pop-menu-list {
+    padding: 0 6px 6px;
+}
+
+.model-menu .pop-menu-row {
+    gap: 10px;
+    padding: 8px 10px;
+    border-bottom: 0;
+    border-radius: var(--r-row);
+}
+
+.model-menu .pop-menu-row.current {
+    background: var(--card);
+}
+
+.model-menu .pop-menu-row.on {
+    background: var(--hover);
+    box-shadow: none;
+}
+
+.model-menu .pop-menu-row-text {
+    line-height: 1.35;
+}
+
+.model-menu .pop-menu-row-name {
+    font-size: 13.5px;
+}
+
+.model-menu .pop-menu-row.current .pop-menu-row-name {
+    font-weight: 500;
+}
+
+.model-menu .pop-menu-row-sub {
+    font: 11px var(--mono);
+    color: var(--faint);
+}
+
+.model-menu .pop-menu-foot {
+    padding: 10px 14px 14px;
+    border-top: 1px solid var(--hair);
+}
+
+.model-menu .pop-menu-foot .label {
+    margin-bottom: 8px;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--muted);
+}
+
+.model-scope {
+    display: inline-flex;
+    align-items: center;
+    margin-left: 5px;
+    font-size: 11px;
+    font-weight: 400;
+    white-space: nowrap;
+}
+
+.model-scope button {
+    padding: 6px 3px;
+    color: var(--muted);
+    font: inherit;
+}
+
+.model-scope button.on {
+    color: var(--accent);
+}
+
+/*
+ * On a touch screen scoped and all keep their size; each one's hit area reaches out to about 45px high, away from the
+ * other and within the header. Providers stays on top where the two meet on a narrow phone.
+ */
+@media (pointer: coarse) {
+    .model-scope button,
+    .model-menu .pop-menu-head > .pop-menu-link {
+        position: relative;
+    }
+    .model-scope button::before {
+        content: "";
+        position: absolute;
+        inset: -8px -1px -8px -14px;
+    }
+    .model-scope button:last-of-type::before {
+        inset: -8px -18px -8px -1px;
+    }
+}
+
+/* Thinking: the levels in one track, the chosen one raised. Past the general segmented rules, which come later. */
+.segmented.model-levels {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    gap: 0;
+    padding: 3px;
+    border: 0;
+    border-radius: var(--r-control);
+    background: var(--card);
+}
+
+.segmented.model-levels button {
+    height: 26px;
+    min-width: 0;
+    padding: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    border: 0;
+    border-radius: var(--r-seg);
+    background: none;
+    color: var(--muted);
+    font-size: 11.5px;
+    font-weight: 500;
+}
+
+.segmented.model-levels button.on {
+    background: var(--raised);
+    color: var(--text);
+}
+
+@media (hover: hover) {
+    .segmented.model-levels button:not(.on):hover {
+        color: var(--text);
+    }
+}
+
+/* ─── Sheet parts and controls ───────────────────────────────── */
+
+.sheet-head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: calc(42px + 14px * var(--space-y));
+    flex: none;
+    padding: 0 10px 0 calc(20px * var(--space-x));
+    border-bottom: 1px solid var(--hair);
+    position: relative;
+}
+
+.sheet-head > .icon-button {
+    width: 34px;
+    height: 34px;
+}
+
+.sheet-head > .sheet-back {
+    width: 32px;
+    height: 32px;
+    margin-left: -10px;
+}
+
+@media (max-width: 699px) {
+    .sheet-head {
+        padding-top: 14px;
+        min-height: calc(56px + 14px * var(--space-y));
+    }
+    .sheet-head > .icon-button {
+        width: 40px;
+        height: 40px;
+    }
+}
+
+.grip {
+    display: none;
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    width: 36px;
+    height: 5px;
+    margin-left: -18px;
+    border-radius: var(--r-mark);
+    background: var(--hair-2);
+}
+
+@media (max-width: 699px) {
+    .grip {
+        display: block;
+    }
+    /* A menu a swipe closes: its grip at the edge it goes from, with room. */
+    .pop-menu > .grip + .pop-menu-head {
+        padding-top: 20px;
+    }
+    .pop-menu.down {
+        padding-bottom: 16px;
+    }
+    .pop-menu.down > .grip {
+        top: auto;
+        bottom: 6px;
+    }
+}
+
+.sheet-head h2 {
+    flex: 1;
+    min-width: 0;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text);
+    margin: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.sheet-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+    padding: calc(16px * var(--space-y)) calc(20px * var(--space-x)) calc(20px * var(--space-y));
+    display: flex;
+    flex-direction: column;
+    gap: calc(14px * var(--space-y));
+}
+
+.sheet-body > * {
+    flex-shrink: 0;
+}
+
+.sheet-body p {
+    margin: 0;
+}
+
+.sheet-body .small {
+    font-size: 12px;
+}
+
+.sheet-list {
+    overflow: hidden;
+    border: 1px solid var(--hair);
+    border-radius: var(--r-card);
+    background: var(--bg);
+}
+
+.sheet-list > :not(:first-child) {
+    border-top: 1px solid var(--hair);
+}
+
+.sheet-list > .list-item {
+    border-radius: 0;
+    margin: 0;
+}
+
+/* Rows that are controls themselves: the ring inside the list, which cuts off what is past its edges. */
+.sheet-list > :is(button, .list-item):focus-visible {
+    outline-offset: -2px;
+}
+
+.sheet-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+/* Shared menu rows: inset groups in sheets, quiet standalone rows elsewhere. */
+.list-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    /* 44px, 40px, and 37px. */
+    min-height: calc(32px + 12px * var(--space-y));
+    text-align: left;
+    padding: calc(12px * var(--space-y)) calc(14px * var(--space-x));
+    border-radius: var(--r-row);
+    background: var(--bg);
+    border: 0;
+    font-size: 13.5px;
+    color: var(--text);
+    text-decoration: none;
+    margin-bottom: 2px;
+    transition:
+        background-color var(--t-hover) var(--ease-out),
+        border-color var(--t-hover) var(--ease-out),
+        color var(--t-hover) var(--ease-out),
+        padding var(--t-in) var(--ease-out);
+}
+
+@media (hover: hover) {
+    .list-item:hover {
+        background: var(--card);
+    }
+}
+
+.list-item:active {
+    background: var(--pressed);
+}
+
+.list-item > span:first-child {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+}
+
+.list-item.active {
+    background: var(--accent-soft);
+    color: var(--accent);
+}
+
+.group-title,
+.label {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--faint);
+    margin: calc(4px * var(--space-y)) 2px calc(6px * var(--space-y));
+}
+
+.field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+}
+
+.field > .label {
+    margin: 0;
+    color: var(--muted);
+    font-size: 12.5px;
+}
+
+.field input,
+.field textarea {
+    font-size: 14.5px;
+    border-radius: calc(var(--r-control) + 1px);
+}
+
+@media (pointer: coarse) {
+    .field input,
+    .field textarea {
+        font-size: 16px;
+    }
+}
+
+/* Native checkbox semantics and label targets, drawn in the shared sheet palette. */
+.check input[type="checkbox"],
+.subagent-model input[type="checkbox"] {
+    appearance: none;
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: 14px;
+    height: 14px;
+    margin: 0;
+    padding: 0;
+    border: 1.5px solid var(--hair-2);
+    border-radius: calc(var(--r-tag) - 1px);
+    background: var(--card);
+    color: var(--accent-ink);
+    cursor: pointer;
+}
+
+.check input[type="checkbox"]::before,
+.subagent-model input[type="checkbox"]::before {
+    content: "";
+    width: 4px;
+    height: 7px;
+    margin-top: -2px;
+    border: solid currentColor;
+    border-width: 0 1.5px 1.5px 0;
+    transform: rotate(45deg);
+    opacity: 0;
+}
+
+.check input[type="checkbox"]:checked,
+.subagent-model input[type="checkbox"]:checked {
+    border-color: var(--accent-fill);
+    background: var(--accent-fill);
+}
+
+.check input[type="checkbox"]:checked::before,
+.subagent-model input[type="checkbox"]:checked::before {
+    opacity: 1;
+}
+
+.check input[type="checkbox"]:disabled,
+.subagent-model input[type="checkbox"]:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+.row {
+    display: flex;
+    gap: 0.45rem;
+    align-items: center;
+}
+
+.row input {
+    flex: 1;
+}
+
+.button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    min-height: 38px;
+    border: 1px solid transparent;
+    background: var(--card-2);
+    border-radius: var(--r-control);
+    padding: 7px 16px;
+    font-size: 13.5px;
+    font-weight: 500;
+    text-decoration: none;
+    color: var(--text);
+    white-space: nowrap;
+    transition:
+        background-color var(--t-hover) var(--ease-out),
+        border-color var(--t-hover) var(--ease-out),
+        color var(--t-hover) var(--ease-out),
+        transform 90ms var(--ease-out);
+}
+
+@media (hover: hover) {
+    .button:hover {
+        background: var(--raised);
+    }
+}
+
+.button:active:not(:disabled) {
+    transform: scale(0.97);
+}
+
+.button.primary {
+    background: var(--accent-fill);
+    border-color: var(--accent-fill);
+    color: var(--accent-ink);
+    font-weight: 600;
+}
+
+@media (hover: hover) {
+    .button.primary:hover {
+        background: color-mix(in oklab, var(--accent-fill) 85%, var(--text));
+    }
+}
+
+.button kbd {
+    background: transparent;
+    color: inherit;
+    opacity: 0.7;
+    border-color: currentColor;
+}
+
+.button.ghost {
+    background: none;
+    border-color: var(--hair-2);
+    color: var(--muted);
+}
+
+@media (hover: hover) {
+    .button.ghost:hover {
+        background: var(--hover);
+        color: var(--err);
+    }
+}
+
+.button.sheet-footer {
+    min-height: 40px;
+    border-radius: calc(var(--r-control) + 1px);
+}
+
+/* Away from Save, in the color of what cannot be undone here. */
+.button.sheet-footer.signout {
+    margin-top: 14px;
+    color: var(--err);
+}
+
+.button.small {
+    min-height: 30px;
+    padding: 4px 11px;
+    border-radius: calc(var(--r-row) - 1px);
+    font-size: 12.5px;
+}
+
+.button.wide {
+    width: 100%;
+}
+
+.button:disabled {
+    opacity: 0.5;
+}
+
+.link {
+    color: var(--accent);
+    font-size: 0.85rem;
+}
+
+.segmented {
+    display: flex;
+    flex-wrap: wrap;
+    align-self: flex-start;
+    gap: 0;
+    padding: 3px;
+    border-radius: var(--r-control);
+    background: var(--card);
+}
+
+.segmented button {
+    min-height: 28px;
+    border: 0;
+    border-radius: var(--r-seg);
+    padding: 4px 11px;
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--muted);
+    background: none;
+    transition:
+        background-color var(--t-hover) var(--ease-out),
+        color var(--t-hover) var(--ease-out);
+}
+
+@media (hover: hover) {
+    .segmented button:hover {
+        background: var(--hover);
+        color: var(--text);
+    }
+}
+
+.segmented button.on {
+    background: var(--raised);
+    color: var(--text);
+}
+
+/*
+ * The folder picker, laid out as a desktop's file dialog: the path and New folder on top, places beside the folders,
+ * and the folder Open takes with Cancel and Open at the bottom. A fixed height: only the places and the folders scroll.
+ */
+.sheet.folder-sheet {
+    height: min(86dvh, 600px);
+}
+
+.folder-sheet .sheet-body {
+    flex: 1;
+    min-height: 0;
+    gap: 0.5rem;
+    padding-bottom: 0.75rem;
+}
+
+.fp-bar {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.fp-bar > .icon-button,
+.fp-new {
+    background: var(--card);
+    border-radius: var(--r-row);
+}
+
+.fp-bar > .icon-button:disabled {
+    opacity: 0.35;
+    pointer-events: none;
+}
+
+.fp-new {
+    flex: none;
+    gap: 0.3rem;
+}
+
+.fp-crumbs {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    overflow-x: auto;
+    scrollbar-width: none;
+    white-space: nowrap;
+    min-height: 34px;
+    padding: 0 6px;
+    border-radius: var(--r-row);
+    background: var(--card);
+    font: 13px var(--mono);
+}
+
+.fp-crumbs::-webkit-scrollbar {
+    display: none;
+}
+
+/* A path too long for the field fades in from its start rather than being cut there (folder.js marks it cut). */
+.fp-crumbs.cut::before {
+    content: "";
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    flex: none;
+    align-self: stretch;
+    width: 28px;
+    margin: 0 -22px 0 -6px;
+    background: linear-gradient(to right, var(--card) 6px, transparent);
+    pointer-events: none;
+}
+
+.fp-crumb {
+    flex: none;
+    padding: 0.3rem 0.35rem;
+    border-radius: var(--radius);
+    color: var(--muted);
+}
+
+@media (hover: hover) {
+    .fp-crumb:hover {
+        background: var(--hover);
+        color: var(--accent);
+    }
+}
+
+.fp-crumb.here {
+    color: var(--text);
+    font-weight: 600;
+}
+
+.fp-sep {
+    flex: none;
+    color: var(--line-strong);
+}
+
+/* A path or a new folder's name being typed. */
+.fp-line {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.fp-line input {
+    flex: 1;
+    min-width: 0;
+    height: 34px;
+    padding: 0.3rem 0.5rem;
+    font-size: 0.85rem;
+}
+
+.fp-line .icon-button {
+    width: 32px;
+    height: 32px;
+    color: var(--muted);
+}
+
+.fp-path-input {
+    flex: 1;
+    min-width: 0;
+}
+
+.fp-naming {
+    padding: 0.35rem 0.4rem 0.35rem 0.6rem;
+    border-bottom: 1px solid var(--line);
+    background: var(--accent-soft);
+}
+
+/* A small phone's folder list is narrow: the name takes the whole line, OK and Cancel go under it. */
+@media (max-width: 480px) {
+    .fp-naming {
+        flex-wrap: wrap;
+        justify-content: flex-end;
+    }
+    .fp-naming input {
+        flex-basis: 100%;
+    }
+}
+
+/* A typed path that is not there, with Create it. */
+.folder-missing {
+    flex: none;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.3rem 0.6rem;
+    padding: 0.3rem 0.3rem 0.3rem 0.6rem;
+    border: 1px solid var(--warn-line);
+    background: var(--warn-soft);
+    font-size: 0.82rem;
+    color: var(--body);
+    overflow-wrap: anywhere;
+}
+
+.fp-missing-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.2rem;
+}
+
+.fp-missing-actions .icon-button {
+    width: 32px;
+    height: 32px;
+}
+
+/* Places beside the folders, as in a file dialog's sidebar. */
+.fp-main {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    gap: 12px;
+    overflow: hidden;
+}
+
+.fp-places {
+    flex: none;
+    width: clamp(7rem, 28%, 11rem);
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    padding: 0.3rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--bg);
+}
+
+.fp-place {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    width: 100%;
+    min-height: 2rem;
+    padding: 0.25rem 0.45rem;
+    border-radius: var(--radius);
+    text-align: left;
+    font-size: 0.82rem;
+    color: var(--body);
+}
+
+.fp-place span {
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.fp-place .icon {
+    flex: none;
+    color: var(--muted);
+}
+
+@media (hover: hover) {
+    .fp-place:hover {
+        background: var(--hover);
+    }
+}
+
+.fp-place.on {
+    background: var(--accent-soft);
+    color: var(--accent);
+}
+
+.fp-place.on .icon {
+    color: var(--accent);
+}
+
+/* A favorite's shortcut, Ctrl/⌘+1…9, at the end of its place. */
+.fp-key {
+    flex: none;
+    margin-left: auto;
+    font: 11px var(--mono);
+    color: var(--faint);
+}
+
+/* Pin default workspace to always open there for new sessions. */
+.fp-pin {
+    flex: none;
+    margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    border-radius: var(--radius-sm, 4px);
+    color: var(--faint);
+    opacity: 0;
+    transition:
+        opacity var(--t-fast, 0.15s),
+        color var(--t-fast, 0.15s);
+}
+
+.fp-place:hover .fp-pin,
+.fp-pin.on {
+    opacity: 1;
+}
+
+.fp-pin.on {
+    color: var(--brand);
+}
+
+@media (hover: hover) {
+    .fp-pin:hover {
+        color: var(--accent);
+    }
+
+    .fp-pin.on:hover {
+        color: var(--brand);
+    }
+}
+
+.fp-places-title {
+    margin: 10px 10px 4px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--faint);
+}
+
+.fp-pi {
+    margin: auto 0.45rem 0.2rem;
+    padding-top: 0.6rem;
+    text-align: left;
+    font-size: 0.78rem;
+}
+
+.fp-list {
+    flex: 1;
+    min-width: 0;
+    padding: 4px;
+    border: 1px solid var(--hair);
+    border-radius: var(--r-card);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--bg);
+}
+
+.fp-list:focus-visible {
+    outline: none;
+}
+
+.fp-row {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    width: 100%;
+    min-height: 34px;
+    padding: 6px 10px;
+    border-radius: calc(var(--r-row) - 1px);
+    text-align: left;
+    font: 13px var(--mono);
+    color: var(--body);
+    user-select: none;
+}
+
+@media (hover: hover) {
+    .fp-row:hover {
+        background: var(--hover);
+    }
+}
+
+/* The selected folder: what Open takes. */
+.fp-row.on {
+    background: var(--accent-soft);
+    color: var(--accent);
+}
+
+.fp-row .icon {
+    flex: none;
+    color: var(--accent);
+}
+
+.fp-row .fp-chev {
+    margin-left: auto;
+    color: var(--muted);
+}
+
+.fp-name {
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.fp-note {
+    margin: 0;
+    padding: 0.8rem;
+    font-size: 0.82rem;
+    color: var(--muted);
+}
+
+/* The bottom: the folder Open takes, the options, then Cancel and Open, as a file dialog's. */
+.fp-foot {
+    flex: none;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem 0.9rem;
+}
+
+.fp-target {
+    flex: 1 0 100%;
+    min-width: 0;
+    display: flex;
+    gap: 0.4rem;
+    font-size: 0.82rem;
+    white-space: nowrap;
+}
+
+.fp-target .mono {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--text);
+}
+
+/* Star the folder Open takes, to keep it among the places as a favorite. */
+.fp-target .fp-star {
+    flex: none;
+    width: 28px;
+    height: 28px;
+    margin: -6px 0;
+    color: var(--muted);
+}
+
+.fp-star.on {
+    color: var(--accent);
+}
+
+.fp-star.on .icon {
+    fill: currentColor;
+}
+
+@media (pointer: coarse) {
+    .fp-target .fp-star {
+        width: 40px;
+        height: 40px;
+        margin: -12px 0;
+    }
+}
+
+.fp-options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.2rem 0.9rem;
+}
+
+.fp-options .check {
+    margin-bottom: 0;
+}
+
+.fp-buttons {
+    display: flex;
+    gap: 0.5rem;
+    margin-left: auto;
+}
+
+.fp-buttons .button {
+    min-width: 6.5rem;
+    justify-content: center;
+}
+
+/* Phones: the buttons share the width, under the options. */
+@media (max-width: 699px) {
+    .fp-new {
+        padding-inline: 0.6rem;
+    }
+    .fp-buttons {
+        flex: 1 0 100%;
+    }
+    .fp-buttons .button {
+        flex: 1;
+    }
+    .fp-places {
+        width: 8.5rem;
+    }
+    .fp-row,
+    .fp-place {
+        min-height: 40px;
+    }
+}
+
+.check {
+    display: flex;
+    gap: 0.4rem;
+    align-items: center;
+    font-size: 0.82rem;
+    color: var(--muted);
+    margin-bottom: 0.35rem;
+}
+
+/* One provider in the Providers sheet: its row, and the models open under it. */
+.provider-block {
+    display: flex;
+    flex-direction: column;
+}
+
+.provider {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    padding: 14px 16px;
+    background: var(--bg);
+}
+
+.provider-info {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.provider-name {
+    font-weight: 500;
+}
+
+.provider .provider-needs {
+    display: inline-block;
+    padding: 1px 7px;
+    border-radius: var(--r-pill);
+    background: var(--warn-soft);
+    font-size: 11.5px;
+    font-weight: 500;
+}
+
+@media (max-width: 699px) {
+    .provider {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+    }
+}
+
+/* Providers by state: what needs a sign-in first, then what works, then the rest. */
+.providers-main {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-width: 0;
+}
+
+.providers-main > *,
+.providers-side > * {
+    flex-shrink: 0;
+}
+
+/* A group's title, with a quiet aside about where sign-ins live at its right end. */
+.provider-group-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 2px 12px;
+    margin: 0 2px;
+}
+
+.provider-group-top .provider-group-head {
+    margin: 0;
+}
+
+.providers-note {
+    margin: 0 0 0 auto;
+    min-width: 0;
+    font-size: 12px;
+    font-style: italic;
+    color: var(--faint);
+    overflow-wrap: anywhere;
+}
+
+.providers-note .mono {
+    font-style: normal;
+    font-size: 11px;
+}
+
+.provider-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.provider-group-head {
+    margin: 0 2px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--faint);
+}
+
+.provider-group-head .muted {
+    margin-left: 4px;
+}
+
+.providers-side {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+/*
+ * Wide screens: provider controls on the left, a full-height model library on the right.
+ * Each side scrolls on its own. Narrower: the model library comes first, as on a phone.
+ */
+@media (min-width: 700px) {
+    .sheet.providers-sheet.with-side {
+        max-width: 760px;
+    }
+}
+
+@media (min-width: 1000px) {
+    .sheet.providers-sheet.with-side {
+        max-width: 1280px;
+        height: min(90dvh, 960px);
+    }
+    .providers-sheet.with-side .sheet-body {
+        overflow-y: hidden;
+    }
+    .providers-sheet .providers-layout {
+        flex: 1;
+        min-height: 0;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 24px;
+    }
+    .providers-sheet .providers-main {
+        grid-column: 1;
+        grid-row: 1;
+        min-height: 0;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        padding-right: 6px;
+    }
+    .providers-sheet .providers-side {
+        grid-column: 2;
+        grid-row: 1;
+        min-height: 0;
+        padding: 16px;
+        gap: 4px;
+        border: 1px solid var(--hair);
+        border-radius: var(--r-card);
+        background: var(--card);
+        overflow-y: auto;
+        overscroll-behavior: contain;
+    }
+    .providers-side .subagent-models {
+        flex: 1 1 0;
+        min-height: 0;
+        margin: 0;
+        padding: 0;
+        border: 0;
+    }
+    .providers-side .subagent-models-list {
+        flex: 1 1 0;
+        min-height: 12rem;
+        max-height: none;
+        background: var(--bg);
+    }
+    .providers-main .search {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        flex: none;
+        min-height: 40px;
+        /* Opaque, so rows scrolling under it do not show through. */
+        background: linear-gradient(var(--card), var(--card)), var(--panel);
+    }
+}
+
+/* The models a provider offers the pickers: searched above, switched one by one below. */
+.provider-models {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    padding: 0.4rem 0.2rem 0.7rem;
+    border-bottom: 1px solid var(--line);
+}
+
+.provider-models .setting {
+    margin-top: 0;
+}
+
+.provider-models .setting .mono {
+    font-size: 0.72rem;
+}
+
+.provider-models .row {
+    padding: 0.15rem 0 0.25rem;
+}
+
+.provider-actions {
+    display: flex;
+    gap: 0.35rem;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+}
+
+/*
+ * What a provider's buttons open, under its row and inside the list: its sign-in, or the endpoint form. The row and the
+ * panel share one tint, so they read as one item; the panel grows open and shrinks closed.
+ */
+.provider-item {
+    display: flex;
+    flex-direction: column;
+    /* Opened, it scrolls to the top of the list, clear of the sticky search box. */
+    scroll-margin-top: 64px;
+}
+
+.provider {
+    transition: background-color 180ms ease;
+}
+
+.provider.open,
+.provider-panel {
+    background: linear-gradient(var(--accent-soft), var(--accent-soft)), var(--bg);
+}
+
+.provider-panel {
+    display: grid;
+    grid-template-rows: 1fr;
+    animation: provider-panel-open 220ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.provider-panel.closing {
+    grid-template-rows: 0fr;
+    opacity: 0;
+    animation: provider-panel-close 180ms ease-in;
+}
+
+@keyframes provider-panel-open {
+    from {
+        grid-template-rows: 0fr;
+        opacity: 0;
+    }
+}
+
+@keyframes provider-panel-close {
+    from {
+        grid-template-rows: 1fr;
+        opacity: 1;
+    }
+}
+
+.provider-panel-clip {
+    min-height: 0;
+    overflow: hidden;
+}
+
+.provider-panel-body {
+    margin: 0 16px;
+    padding: 14px 0 16px;
+    border-top: 1px solid var(--accent-line);
+}
+
+/* Inside a row's panel, a sign-in or a form has no card of its own: the panel is its card. */
+.provider-panel .auth-inline {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+}
+
+.provider-panel .auth-inline-head {
+    margin-bottom: 10px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .provider,
+    .provider-panel,
+    .provider-panel.closing {
+        transition: none;
+        animation: none;
+    }
+}
+
+.custom-endpoint-models-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.custom-endpoint-models {
+    display: flex;
+    flex-direction: column;
+    max-height: 280px;
+    overflow-y: auto;
+    border: 1px solid var(--hair);
+    border-radius: var(--r-control);
+    background: var(--bg);
+}
+
+.custom-endpoint-model.check {
+    min-height: 40px;
+    margin: 0;
+    padding: 0 12px;
+    color: var(--text);
+    overflow-wrap: anywhere;
+}
+
+.custom-endpoint-model + .custom-endpoint-model {
+    border-top: 1px solid var(--hair);
+}
+
+.custom-endpoint-buttons {
+    justify-content: flex-end;
+}
+
+/* What a provider said when it would not renew a sign-in. */
+.provider-why {
+    overflow-wrap: anywhere;
+}
+
+/* Refresh sits in the Models heading; its feedback stays under the heading and wraps provider messages as plain text. */
+.model-refresh-button[aria-busy="true"] svg {
+    animation: model-refresh-turn 0.9s linear infinite;
+}
+
+@keyframes model-refresh-turn {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .model-refresh-button[aria-busy="true"] svg {
+        animation: none;
+    }
+}
+
+.model-refresh-status {
+    max-height: 22dvh;
+    overflow-y: auto;
+    overflow-wrap: anywhere;
+    overscroll-behavior: contain;
+}
+
+.model-refresh-status:empty {
+    display: none;
+}
+
+.model-refresh-status p {
+    margin: 0.35rem 0 0;
+}
+
+/* The owner's choice of how long a run waits for a provider's limit to clear. */
+.limit-wait {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    padding: 0.6rem 0 0.8rem;
+    margin-bottom: 0.4rem;
+    border-bottom: 1px solid var(--line);
+}
+
+.limit-wait p {
+    margin: 0;
+}
+
+.limit-wait .segmented {
+    flex-wrap: wrap;
+}
+
+/* The owner's choice of models for subagents, above the providers. */
+.subagent-models {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 0.6rem 0 0.8rem;
+    margin-bottom: 0.4rem;
+    border-bottom: 1px solid var(--line);
+}
+
+.subagent-models-heading {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-block: -8px;
+}
+
+.subagent-models-heading .label {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text);
+}
+
+.subagent-models p {
+    margin: 0;
+}
+
+/* The count stays compact even with many models allowed, at the end of the heading row. */
+.subagent-models-chosen {
+    margin-left: auto;
+    padding: 3px 8px;
+    border: 1px solid var(--hair);
+    border-radius: var(--r-card);
+    color: var(--muted);
+    white-space: nowrap;
+}
+
+.subagent-models-legend {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: -6px;
+    padding: 0 18px;
+    font-size: 12px;
+    color: var(--faint);
+}
+
+.subagent-models-legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.model-filters {
+    align-self: flex-start;
+}
+
+.model-menu > .model-filters {
+    margin: 0 10px 8px;
+}
+
+.model-filters button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 40px;
+}
+
+.subagent-models .search {
+    margin-bottom: 0;
+}
+
+/* Every model, by provider. A long list scrolls in its own box, so the providers stay near. */
+.subagent-models-list {
+    max-height: min(22rem, 45dvh);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border: 1px solid var(--hair);
+    border-radius: var(--r-card);
+}
+
+.subagent-models-list > p {
+    padding: 0.6rem;
+}
+
+.subagent-models-head {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding: 6px 12px;
+    background: var(--card);
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--faint);
+}
+
+.subagent-model {
+    display: flex;
+    align-items: center;
+    min-height: 60px;
+    padding-right: 6px;
+    border-top: 1px solid var(--hair);
+}
+
+.subagent-model-choice {
+    display: flex;
+    align-items: center;
+    align-self: stretch;
+    flex: 1;
+    min-width: 0;
+    gap: 12px;
+    padding: 10px 12px;
+    cursor: pointer;
+}
+
+.subagent-model-choice > span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.subagent-model:has(input:checked) {
+    background: var(--accent-soft);
+}
+
+.model-favorite {
+    flex: none;
+    min-width: 44px;
+    min-height: 44px;
+    color: var(--faint);
+}
+
+.model-favorite[aria-pressed="true"] {
+    color: var(--accent);
+}
+
+.model-favorite[aria-pressed="true"] svg {
+    fill: currentColor;
+}
+
+@media (hover: hover) {
+    .subagent-model:hover {
+        background: var(--hover);
+    }
+}
+
+.subagent-model .muted {
+    display: block;
+}
+
+.invite {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    align-items: stretch;
+}
+
+.qr {
+    background: #fff;
+    border-radius: var(--radius);
+    padding: 0.6rem;
+    /* Smaller on short screens, so the invite sheet fits a laptop window without scrolling. */
+    width: min(70vw, clamp(160px, 25dvh, 260px));
+    align-self: center;
+}
+
+.qr svg {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+/* The invite code, for typing on the other device: easy to spot and to read out. */
+.invite-details {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.invite-details .qr {
+    flex: none;
+    width: 150px;
+    border-radius: var(--r-window);
+}
+
+.invite-code {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+@media (max-width: 480px) {
+    .invite-details {
+        flex-direction: column;
+    }
+    .invite-code {
+        align-self: stretch;
+    }
+}
+
+.invite-code-head {
+    align-self: stretch;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--muted);
+}
+
+.invite-code-value {
+    display: flex;
+    gap: 0.6em;
+    font: 600 24px var(--mono);
+    letter-spacing: 0.08em;
+    color: var(--text);
+    user-select: all;
+}
+
+.code-big {
+    font: 600 22px var(--mono);
+    letter-spacing: 0.12em;
+    text-align: center;
+    padding: 6px;
+    border-radius: var(--r-control);
+    background: var(--bg);
+}
+
+.auth-card {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 16px;
+    border-radius: var(--r-window);
+    border: 1px solid var(--accent-line);
+    background: var(--accent-soft);
+}
+
+.auth-inline {
+    padding: 16px;
+    border-radius: var(--r-window);
+    border: 1px solid var(--accent-line);
+    background: var(--accent-soft);
+}
+
+.auth-inline-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 12px;
+    color: var(--text);
+}
+
+.auth-inline-head strong {
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.auth-inline .auth-card {
+    padding: 0;
+    border: 0;
+    background: none;
+}
+
+.auth-event {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+}

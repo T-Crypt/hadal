@@ -31,7 +31,10 @@ and subagent in SQLite, and serves the same session to a browser, a phone, and a
 endpoint works, local or cloud.
 
 <p align="center">
-    <img src="site/shots/desktop.webp" alt="HADAL on a desktop, mid-session" width="82%">
+    <picture>
+        <source media="(prefers-color-scheme: light)" srcset="site/shots/desktop-light.webp">
+        <img src="site/shots/desktop.webp" alt="HADAL on a desktop, mid-session" width="82%">
+    </picture>
 </p>
 
 ## What it does

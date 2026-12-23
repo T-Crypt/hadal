@@ -1,0 +1,1204 @@
+/* ─── Files tile ───────────────────────────────────────────── */
+
+/* Phones and narrow windows: over the conversation, as the Browser panel is. Wide screens: a window beside it. */
+.files-tile {
+    position: fixed;
+    inset: 0;
+    z-index: 15;
+    padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+    display: flex;
+    flex-direction: column;
+    background: var(--bg);
+    animation: popin var(--t-in) var(--ease-out);
+}
+
+.files-resize {
+    display: none;
+}
+
+/* Over the conversation, below 1100px: no frame of its own. */
+@media (max-width: 1099px) {
+    :root[data-tiling="on"] .files-tile.window {
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+    }
+}
+
+@media (min-width: 1100px) {
+    .layout.filing .files-tile {
+        position: relative;
+        inset: auto;
+        z-index: auto;
+        flex: 0 0 var(--files-w, 44%);
+        max-width: calc(100% - 440px);
+        height: 100dvh;
+        border-left: 1px solid var(--hair);
+        padding-inline: 0 var(--inset-r);
+        animation-delay: 90ms;
+    }
+    :root[data-tiling="on"] .layout.filing .files-tile {
+        height: auto;
+    }
+    .files-resize {
+        display: block;
+        left: 0;
+        right: auto;
+    }
+}
+
+/* ─── Extension panels ─────────────────────────────────────── */
+
+/* An extension's panel takes the Files tile's place: over the conversation below 1100px, a window beside it above. */
+.ext-panel {
+    position: fixed;
+    inset: 0;
+    z-index: 15;
+    padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+    display: flex;
+    flex-direction: column;
+    background: var(--bg);
+    animation: popin var(--t-in) var(--ease-out);
+}
+
+@media (max-width: 1099px) {
+    :root[data-tiling="on"] .ext-panel.window {
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+    }
+}
+
+@media (min-width: 1100px) {
+    .layout.paneling .ext-panel {
+        position: relative;
+        inset: auto;
+        z-index: auto;
+        flex: 0 0 var(--ext-panel-w, 400px);
+        max-width: calc(100% - 440px);
+        height: 100dvh;
+        border-left: 1px solid var(--hair);
+        padding-inline: 0 var(--inset-r);
+        animation-delay: 90ms;
+    }
+    .layout.paneling .ext-panel.wide {
+        --ext-panel-w: 44%;
+    }
+    :root[data-tiling="on"] .layout.paneling .ext-panel {
+        height: auto;
+    }
+}
+
+.ext-panel-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: none;
+    height: calc(58px + env(safe-area-inset-top));
+    padding: env(safe-area-inset-top) 10px 0 14px;
+    border-bottom: 1px solid var(--hair);
+}
+
+.ext-panel-bar .icon-button {
+    width: 34px;
+    height: 34px;
+    color: var(--muted);
+}
+
+.ext-panel-bar .ext-panel-back {
+    width: 44px;
+    height: 44px;
+    margin-left: -8px;
+    color: var(--text);
+}
+
+@media (hover: hover) {
+    .ext-panel-bar .icon-button:hover {
+        color: var(--text);
+    }
+}
+
+.ext-panel-title {
+    flex: 1;
+    min-width: 0;
+}
+
+.ext-panel-title h2 {
+    margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.ext-panel-sub {
+    color: var(--faint);
+    font-size: 11.5px;
+}
+
+.ext-panel-body {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    padding: 14px 14px calc(14px + env(safe-area-inset-bottom));
+}
+
+/* The bar: Files and Changes as a switch, the folder, and close. */
+/* The porthole cap: a tight header on a hairline, like the readout rail — not a card's title bar. */
+.files-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: none;
+    height: calc(50px + env(safe-area-inset-top));
+    padding: env(safe-area-inset-top) 10px 0 14px;
+    border-bottom: 1px solid var(--hair);
+}
+
+.files-bar .icon-button {
+    width: 34px;
+    height: 34px;
+    color: var(--muted);
+}
+
+@media (hover: hover) {
+    .files-bar .icon-button:hover {
+        color: var(--text);
+    }
+}
+
+.files-root {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--faint);
+    font: 11.5px var(--mono);
+}
+
+/* The switch between Files and Changes, and the review's layout: an etched, mono segmented control on a hairline —
+ * the same knob as the console tray, not a filled track. The chosen one is raised on the plate and lit. */
+.files-tabs,
+.dr-layout {
+    display: flex;
+    flex: none;
+    border: 1px solid var(--hair-2);
+    border-radius: var(--r-control);
+}
+
+.files-tabs button,
+.dr-layout button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 26px;
+    padding: 0 11px;
+    border-radius: var(--r-control);
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: var(--muted);
+    transition:
+        background-color var(--t-hover) var(--ease-out),
+        color var(--t-hover) var(--ease-out);
+}
+
+.files-tabs button + button,
+.dr-layout button + button {
+    border-left: 1px solid var(--hair-2);
+}
+
+@media (hover: hover) {
+    .files-tabs button:hover,
+    .dr-layout button:hover {
+        color: var(--text);
+    }
+}
+
+.files-tabs button.on,
+.dr-layout button.on {
+    background: var(--hover);
+    color: var(--text);
+}
+
+.dr-layout {
+    padding: 2px;
+    border-radius: var(--r-row);
+}
+
+.dr-layout button {
+    height: 26px;
+    padding: 0 10px;
+    font-size: 12px;
+}
+
+/* The changed-file count: an etched chip on the tab, the signal only where a change waits. */
+.files-count {
+    display: grid;
+    place-items: center;
+    min-width: 15px;
+    height: 15px;
+    padding: 0 4px;
+    border: 1px solid var(--accent-line);
+    border-radius: var(--r-control);
+    color: var(--accent);
+    font: 600 10px/1 var(--mono);
+}
+
+.files-body {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+}
+
+/* As wide as the tile, never as wide as what is inside: a long line or a wide page scrolls within it instead. */
+.files-bar,
+.files-body {
+    width: 100%;
+}
+
+.files-body[hidden] {
+    display: none;
+}
+
+/* Files: the tree, and the open file beside it when the tile is wide enough, or instead of it when not. */
+.ft {
+    display: flex;
+    height: 100%;
+    min-height: 0;
+}
+
+.ft-pane {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+}
+
+.ft.side .ft-pane {
+    flex: 0 0 220px;
+    border-right: 1px solid var(--hair);
+}
+
+.ft-tools {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 10px 8px 6px 10px;
+}
+
+.ft-tools .icon-button {
+    width: 28px;
+    height: 28px;
+    border-radius: calc(var(--r-row) - 1px);
+    color: var(--muted);
+}
+
+@media (hover: hover) {
+    .ft-tools .icon-button:hover {
+        color: var(--text);
+    }
+}
+
+.ft-tree {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    padding: 2px 6px 10px;
+}
+
+.ft-spacer {
+    width: 12px;
+    flex: none;
+}
+
+.ft-row.dot .ft-name {
+    color: var(--muted);
+}
+
+.ft-row.changed.deleted .ft-name {
+    color: var(--err);
+    text-decoration: line-through;
+}
+
+/* M, A, D: what changed in a file, at the row's end; a folder with changes inside has a dot. */
+.ft-kind {
+    margin-left: auto;
+    padding-left: 6px;
+    font: 600 10px var(--mono);
+}
+
+.ft-kind.modified,
+.ft-kind.renamed {
+    color: var(--warn);
+}
+
+.ft-kind.new,
+.ft-kind.added {
+    color: var(--ok);
+}
+
+.ft-kind.deleted {
+    color: var(--err);
+}
+
+.ft-dot {
+    width: 6px;
+    height: 6px;
+    margin-left: auto;
+    border-radius: 50%;
+    background: var(--warn);
+    flex: none;
+}
+
+/* Matches for what was typed in Go to file: an icon, the name, then its folder. */
+.ft-row.match {
+    padding-left: 8px;
+}
+
+.ft-row.match .icon {
+    flex: none;
+    color: var(--muted);
+}
+
+.ft-row mark {
+    background: none;
+    color: var(--accent);
+    font-weight: 800;
+}
+
+.ft-parent {
+    min-width: 0;
+    margin-left: auto;
+    padding-left: 0.6rem;
+    color: var(--faint);
+    font-size: 11px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    direction: rtl;
+}
+
+.ft-note {
+    padding: 0.5rem 0.8rem;
+}
+
+.ft-view {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    overflow: auto;
+}
+
+.ft-view-head {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: none;
+    min-height: 42px;
+    padding: 0 10px 0 14px;
+    background: var(--bg);
+    border-bottom: 1px solid var(--hair);
+}
+
+.ft-view-head .icon-button {
+    width: 28px;
+    height: 28px;
+    border-radius: calc(var(--r-row) - 1px);
+    color: var(--muted);
+}
+
+.ft-view-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font: 600 12.5px var(--mono);
+    color: var(--text);
+}
+
+/* In the tile, the file's code fills the view on the code's ground; the bar above it is the viewer's own buttons. */
+.ft-view .file-viewer {
+    flex: 1;
+    gap: 0;
+}
+
+.ft-view .file-viewer > :not(.file-tools, .file-view) {
+    margin: 10px 14px;
+}
+
+.ft-view .file-tools {
+    padding: 6px 10px 6px 14px;
+}
+
+.ft-view .file-view {
+    flex: 1;
+    border: 0;
+    border-radius: 0;
+}
+
+.ft-empty {
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    color: var(--faint);
+}
+
+/* The file viewer, in the tile and the sheet: a bar of what the file is and what can be done with it, then the file. */
+.file-viewer {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    min-width: 0;
+}
+
+.file-tools {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.file-tools .file-path {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.file-tools .icon-button {
+    width: 32px;
+    height: 32px;
+}
+
+/* ─── Browser ──────────────────────────────────────────────── */
+
+/* Phones and narrow windows: the page full screen, over the conversation and under sheets. Wide screens: a window
+ * beside the conversation, tiled like the others. */
+.browser {
+    position: fixed;
+    inset: 0;
+    z-index: 15;
+    padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+    display: flex;
+    flex-direction: column;
+    background: var(--bg);
+    animation: popin var(--t-in) var(--ease-out);
+}
+
+.browser-resize {
+    display: none;
+}
+
+/* Over the conversation, below 1100px: no frame of its own. */
+@media (max-width: 1099px) {
+    :root[data-tiling="on"] .browser.window {
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+    }
+}
+
+@media (min-width: 1100px) {
+    .layout.browsing .browser {
+        position: relative;
+        inset: auto;
+        z-index: auto;
+        flex: 0 0 var(--browser-w, clamp(420px, 36vw, 520px));
+        max-width: calc(100% - 440px);
+        height: 100dvh;
+        border-left: 1px solid var(--line);
+        padding-inline: 0 var(--inset-r);
+        animation-delay: 90ms;
+    }
+    :root[data-tiling="on"] .layout.browsing .browser {
+        height: auto;
+    }
+    .browser-resize {
+        display: block;
+        left: 0;
+        right: auto;
+    }
+}
+
+.browser-bar {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 58px;
+    flex: none;
+    padding: env(safe-area-inset-top) 8px 0 10px;
+    border-bottom: 1px solid var(--hair);
+    background: var(--bg);
+}
+
+.browser-bar .icon-button {
+    width: 30px;
+    height: 30px;
+    flex: none;
+    border-radius: calc(var(--r-row) - 1px);
+    color: var(--muted);
+}
+
+.browser-bar .badge {
+    border-radius: var(--r-pill);
+    font: 600 9.5px var(--mono);
+}
+
+.browser-bar .badge.err {
+    background: var(--warn-soft);
+    color: var(--warn);
+}
+
+.browser-bar .icon-button:disabled {
+    opacity: 0.35;
+    cursor: default;
+    background: none;
+    transform: none;
+}
+
+.browser-bar .icon-button.on {
+    color: var(--accent);
+    background: var(--accent-soft);
+}
+
+.browser-address {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1;
+    min-width: 0;
+    height: 34px;
+    margin: 0 4px;
+    padding: 0 12px;
+    border: 1px solid var(--hair);
+    border-radius: var(--r-control);
+    background: var(--card);
+}
+
+.browser-address:focus-within {
+    border-color: var(--accent-line);
+}
+
+.browser-live {
+    width: 7px;
+    height: 7px;
+    flex: none;
+    border-radius: 50%;
+    background: var(--ok);
+}
+
+.browser-address input {
+    height: 32px;
+    min-width: 0;
+    border: 0;
+    border-radius: 0;
+    outline: 0;
+    padding: 0;
+    background: transparent;
+    font: 12.5px var(--mono);
+    text-overflow: ellipsis;
+}
+
+.browser-address input[readonly] {
+    color: var(--muted);
+}
+
+@media (pointer: coarse) {
+    .browser-address {
+        height: 40px;
+    }
+
+    .browser-address input {
+        font-size: 16px;
+    }
+}
+
+@media (max-width: 480px) {
+    .browser-forward {
+        display: none !important;
+    }
+}
+
+.badge-host .badge.err {
+    background: var(--err);
+    color: var(--accent-ink);
+}
+
+/* The topbar's mark while the session has a page open. */
+.browser-dot {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 6px;
+    height: 6px;
+    border-radius: var(--radius);
+    background: var(--accent);
+    animation: popin var(--t-in) var(--ease-out);
+}
+
+/* Loading: a short bar sweeping under the address bar. */
+.browser-progress {
+    position: relative;
+    height: 2px;
+    flex: none;
+    overflow: hidden;
+}
+
+.browser-progress.on::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 35%;
+    background: var(--accent);
+    animation: browser-load 1.1s var(--ease-in-out) infinite;
+}
+
+@keyframes browser-load {
+    from {
+        transform: translateX(-100%);
+    }
+    to {
+        transform: translateX(300%);
+    }
+}
+
+.browser-stage {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    background: var(--code-bg);
+    overflow: hidden;
+}
+
+.browser-frame {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+}
+
+/* The frame keeps its shape: it is as large as fits, so a tap's place on it is its place on the page. */
+.browser-screen {
+    display: block;
+    max-width: 100%;
+    max-height: 100%;
+    width: auto;
+    height: auto;
+    background: #fff;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    touch-action: none;
+    outline: none;
+}
+
+.browser-screen.live:focus {
+    outline: 1px solid var(--accent);
+    outline-offset: -1px;
+}
+
+/* A page that crashed keeps its last frame, with the news over it. */
+.browser-crashed {
+    position: absolute;
+    top: 0.6rem;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    max-width: calc(100% - 1.2rem);
+    padding: 0.45rem 0.6rem 0.45rem 0.8rem;
+    background: var(--panel);
+    border: 1px solid var(--err-line);
+    color: var(--err);
+    animation: popin var(--t-in) var(--ease-out);
+}
+
+.browser-note {
+    margin: auto;
+    max-width: 30rem;
+    padding: 2rem 1.5rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.7rem;
+    text-align: center;
+    color: var(--muted);
+}
+
+.browser-note p {
+    margin: 0;
+}
+
+.browser-start {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: center;
+    gap: 14px;
+    padding: 24px;
+    overflow-y: auto;
+    text-align: left;
+    color: var(--muted);
+    background: var(--code-bg);
+    animation: fade var(--t-fade) var(--ease-almost);
+}
+
+.browser-start > * {
+    width: 100%;
+    max-width: 372px;
+    margin-left: auto;
+    margin-right: auto;
+    flex-shrink: 0;
+}
+
+.browser-start h2 {
+    color: var(--text);
+    font-size: 15px;
+    font-weight: 600;
+    margin-top: 0;
+    margin-bottom: -10px;
+}
+
+.browser-note .browser-start {
+    position: static;
+    background: none;
+    padding: 0;
+}
+
+.browser-start p {
+    margin-top: 0;
+    margin-bottom: 0;
+    font-size: 13px;
+    text-wrap: pretty;
+}
+
+.browser-servers {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.browser-servers-label {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--faint);
+}
+
+.browser-server-list {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    border: 1px solid var(--hair);
+    border-radius: var(--r-card);
+    overflow: hidden;
+    background: var(--hair);
+}
+
+.browser-server {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 14px;
+    background: var(--bg);
+    color: var(--text);
+    text-align: left;
+}
+
+@media (hover: hover) {
+    .browser-server:hover {
+        background: var(--card);
+    }
+}
+
+.browser-server .mono {
+    font-size: 13px;
+    flex: none;
+}
+
+.browser-server-title {
+    min-width: 0;
+    margin-left: auto;
+    font-size: 12px;
+    color: var(--faint);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Typing on touch screens: a field of the app's own, whose keyboard sends text to the page. */
+.browser-type {
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.4rem 0.4rem calc(env(safe-area-inset-bottom) + 0.4rem);
+    border-top: 1px solid var(--field-edge);
+    background: var(--panel);
+}
+
+/* Hidden, it stays focusable (not display: none), so the tap that shows it can open the phone's keyboard. */
+.browser-type.hidden {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(100%);
+}
+
+.browser-type input {
+    flex: 1;
+    min-width: 0;
+    padding: 0.4rem 0.6rem;
+}
+
+.browser-type .key {
+    min-width: 34px;
+    height: 34px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--card);
+    color: var(--text);
+}
+
+.browser-type .key:active {
+    background: var(--pressed);
+}
+
+.browser-console {
+    flex: none;
+    height: min(42%, 150px);
+    display: flex;
+    flex-direction: column;
+    border-top: 1px solid var(--line);
+    background: var(--panel);
+    animation: fade var(--t-fade) var(--ease-almost);
+}
+
+.browser-console header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 32px;
+    padding: 0 8px 0 12px;
+    font-size: 12px;
+    border-bottom: 1px solid var(--hair);
+}
+
+.browser-console header strong {
+    font-weight: 500;
+}
+
+.browser-console .spacer {
+    flex: 1;
+}
+
+.browser-console-lines {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    padding: 6px 0;
+    font-size: 11.5px;
+    line-height: 1.7;
+}
+
+.console-line {
+    display: flex;
+    gap: 0.6rem;
+    padding: 0 12px;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+.console-text {
+    flex: 1;
+    min-width: 0;
+}
+
+.console-source {
+    flex: none;
+    max-width: 40%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--faint);
+}
+
+.console-line.error {
+    color: var(--err);
+    background: var(--err-soft);
+}
+
+.console-line.warn {
+    color: var(--warn);
+    background: var(--warn-soft);
+}
+
+.console-line.dialog {
+    color: var(--accent);
+}
+
+.console-line.debug {
+    color: var(--faint);
+}
+
+.console-line.net {
+    color: var(--muted);
+}
+
+.console-count {
+    flex: none;
+    align-self: flex-start;
+    min-width: 1.4em;
+    padding: 0 0.35em;
+    border-radius: 999px;
+    background: var(--line);
+    color: var(--muted);
+    font-size: 0.7rem;
+    text-align: center;
+}
+
+.console-nav {
+    margin-top: 4px;
+    padding: 2px 12px;
+    border-bottom: 1px solid var(--hair);
+    color: var(--faint);
+    font-size: 11px;
+}
+
+.browser-foot {
+    padding: 0.3rem 0.8rem calc(env(safe-area-inset-bottom) + 0.3rem);
+    border-top: 1px solid var(--line);
+    text-align: center;
+}
+
+/* ─── Files, commands, and find ──────────────────────────────── */
+
+/* File paths in replies (inline code that names a file) open the viewer. */
+.md code[data-path] {
+    cursor: pointer;
+    text-decoration: underline dotted color-mix(in srgb, var(--accent) 60%, transparent);
+    text-underline-offset: 3px;
+}
+
+@media (hover: hover) {
+    .md code[data-path]:hover {
+        color: var(--accent);
+    }
+}
+
+/* @mentions of files in messages, and the files sent along. */
+.file-mention {
+    color: var(--accent);
+    font: inherit;
+    padding: 0;
+    text-decoration: underline dotted;
+    text-underline-offset: 3px;
+}
+
+.skill-chip {
+    margin-bottom: 0.3rem;
+}
+
+.tool-open {
+    align-self: flex-start;
+}
+
+/* `!` commands people ran, and notes about what people did. */
+.shell-row {
+    animation: rise-in 0.3s var(--ease-out);
+}
+
+.shell-card {
+    background: var(--card);
+    border: 1px solid var(--hair);
+    border-radius: var(--r-card);
+    padding: 10px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+}
+
+.shell-card > .link {
+    align-self: flex-start;
+}
+
+.shell-card.failed {
+    border-color: var(--err-line);
+}
+
+.shell-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.3rem 0.6rem;
+    font-size: 13px;
+}
+
+.shell-command {
+    color: var(--ok);
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+}
+
+.shell-card:not(.open) .shell-command {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.note-line {
+    text-align: center;
+    font-size: 12.5px;
+    color: var(--muted);
+}
+
+.link.danger {
+    color: var(--err);
+    font-weight: 700;
+}
+
+/* The file viewer: line numbers, the line asked for marked, long lines wrapped. */
+.file-path {
+    overflow-wrap: anywhere;
+    margin-top: 0;
+}
+
+.file-view {
+    font: 12px/1.7 var(--mono);
+    background: var(--code-bg);
+    border: 1px solid var(--hair);
+    border-radius: var(--r-card);
+    padding: 10px 0;
+    overflow-x: auto;
+}
+
+.file-line {
+    display: flex;
+    min-width: 0;
+}
+
+.file-line .ln {
+    flex: none;
+    width: 42px;
+    padding-right: 14px;
+    text-align: right;
+    color: var(--faint);
+    user-select: none;
+}
+
+.file-line .lt {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    min-width: 0;
+    color: var(--body);
+    padding-right: 12px;
+}
+
+.file-line.on {
+    background: var(--accent-soft);
+}
+
+.file-line.on .ln {
+    color: var(--accent);
+}
+
+.file-image {
+    max-width: 100%;
+    border: 1px solid var(--hair);
+    border-radius: var(--radius);
+}
+
+.file-entry {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+}
+
+/* Find in session. */
+.find-input {
+    width: 100%;
+    min-height: 42px;
+    border-radius: calc(var(--r-control) + 1px);
+}
+
+.find-search .find-input {
+    min-height: 40px;
+}
+
+.find-count {
+    color: var(--faint);
+    font-size: 11.5px;
+}
+
+.find-results {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.find-result {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    text-align: left;
+    padding: 9px 12px;
+    border-radius: var(--r-control);
+    border: 0;
+    transition: background-color var(--t-hover) var(--ease-out);
+}
+
+.find-result.on {
+    background: var(--hover);
+}
+
+@media (hover: hover) {
+    .find-result:hover {
+        background: var(--hover);
+    }
+}
+
+.find-who {
+    font-size: 12px;
+    color: var(--faint);
+}
+
+.find-snippet {
+    font-size: 13.5px;
+    overflow-wrap: anywhere;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.find-snippet mark {
+    padding: 0 2px;
+    border-radius: var(--r-mark);
+    background: var(--accent-soft);
+    color: var(--accent);
+}
+
+/* Ctrl+R: messages sent before. */
+.history-text {
+    color: var(--text);
+}

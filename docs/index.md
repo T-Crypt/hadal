@@ -10,7 +10,7 @@ These pages cover using HADAL, extending it, and changing its code. HADAL's syst
     - `hadal.sqlite` has all sessions.
     - `extensions/` has the owner's drop-in extensions.
     - `themes/` has the owner's themes.
-    - Change the data through the app, never in these files: the server keeps them in memory, and writes over them. There are two exceptions: `extensions/`, where drop-ins go ([extensions.md](extensions.md)), and `themes/`, where themes go ([extensions/themes.md](extensions/themes.md)).
+    - Change the data through the app, never in these files: the server keeps them in memory, and writes over them. There are three exceptions: `extensions/`, where drop-ins go ([extensions.md](extensions.md)), `themes/`, where themes go ([extensions/themes.md](extensions/themes.md)), and `harness.yaml`, the canonical harness config ([harness-config.md](harness-config.md)), which the owner or a bridge writes and HADAL rereads on next use.
 - **HADAL's own files** are in `~/.pi/agent/`: sign-ins, models, settings, `AGENTS.md`, skills, and prompt templates. HADAL uses them as HADAL does. It only reads HADAL's sessions (`sessions/`), so that the owner can continue one here.
 
 ## Pick the lightest change
@@ -47,6 +47,7 @@ A drop-in extension stays when HADAL updates, and the owner can turn it off in t
 - [conformance.md](conformance.md): the tool-call conformance suite: 40 scripted calls, scoring, JSON output, and the role threshold before a model gets a role.
 - [profiles.md](profiles.md): model profiles by architecture: detection from local engine metadata, owner overrides in `profiles/*.json`, each knob and its default, and the conformance role threshold.
 - [ledger.md](ledger.md): the run ledger and metabolism review: what is recorded, privacy and bounds, CLI and owner-only routes, proposals, approval boundaries, and weekly metrics.
+- [harness-config.md](harness-config.md): the canonical `harness.yaml`: roles, skills, MCP servers, permissions and policies, the `hadal harness` CLI, exporters for the other harnesses, and how HADAL's MCP runtime merges it with `mcp-servers.json`.
 - [customizing.md](customizing.md): how to change how HADAL works, without code.
 - [extensions.md](extensions.md): how to write extensions: tools, prompt sections, hooks, and pages, buttons, and routes in the app. It is an index: read it, then the guides in [extensions/](extensions/) that your task needs.
     - The members of `host`, `web`, and `pocket` are in [extensions/reference/](extensions/reference/host.md).

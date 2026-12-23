@@ -6,6 +6,8 @@
  */
 import { readFileSync, watch, type FSWatcher } from "node:fs";
 import { join } from "node:path";
+import { harnessMcpConfig } from "../harness/mcp.ts";
+import { HarnessConfigStore, HARNESS_FILE } from "../harness/store.ts";
 import type { Context } from "@earendil-works/chord/context";
 import {
     createMcpToolName,
@@ -85,17 +87,23 @@ function safeMessage(error: unknown): string {
     return (flat || (error instanceof Error ? error.name : "unknown error")).slice(0, 300);
 }
 
-function parseConfig(text: string, source: string): { servers: ServerSpec[]; errors: string[] } {
+type ParsedConfig = {
+    servers: ServerSpec[];
+    errors: string[];
+    raw: Record<string, unknown>;
+};
+
+function parseConfig(text: string, source: string): ParsedConfig {
     let root: unknown;
 
     try {
         root = JSON.parse(text);
     } catch {
-        return { servers: [], errors: [`${source} is not valid JSON.`] };
+        return { servers: [], errors: [`${source} is not valid JSON.`], raw: {} };
     }
 
     if (!isRecord(root)) {
-        return { servers: [], errors: [`${source} must be a JSON object.`] };
+        return { servers: [], errors: [`${source} must be a JSON object.`], raw: {} };
     }
 
     const rawServers = root.mcpServers ?? root.servers;
@@ -104,6 +112,7 @@ function parseConfig(text: string, source: string): { servers: ServerSpec[]; err
         return {
             servers: [],
             errors: [`${source} needs an "mcpServers" object of server entries.`],
+            raw: {},
         };
     }
 
@@ -155,7 +164,7 @@ function parseConfig(text: string, source: string): { servers: ServerSpec[]; err
         });
     }
 
-    return { servers, errors };
+    return { servers, errors, raw: rawServers };
 }
 
 export default async function createMcp(host: HadalHost, web: ExtensionWeb) {
@@ -173,6 +182,7 @@ export default async function createMcp(host: HadalHost, web: ExtensionWeb) {
 
     const stateByName = new Map<string, ServerState>();
     const assignedNames = new Map<string, string>();
+    const harnessStore = new HarnessConfigStore({ dataDir: host.dataDir });
     const extension: MutableExtension = {
         name: "pocket-mcp",
         tools: [],
@@ -606,23 +616,53 @@ export default async function createMcp(host: HadalHost, web: ExtensionWeb) {
             }
 
             const source = readConfig();
+            const harness = harnessMcpConfig(harnessStore);
+            const legacy: ParsedConfig =
+                source.text === undefined
+                    ? { servers: [], errors: [], raw: {} }
+                    : parseConfig(source.text, source.source);
+            let final: ParsedConfig;
+
+            if (source.text !== undefined && Object.keys(harness.servers).length > 0) {
+                // harness.yaml entries merge under mcp-servers.json; the legacy file wins on the same name.
+                final = parseConfig(
+                    JSON.stringify({ mcpServers: { ...harness.servers, ...legacy.raw } }),
+                    "harness.yaml and mcp-servers.json",
+                );
+            } else if (source.text !== undefined) {
+                final = legacy;
+            } else if (Object.keys(harness.servers).length > 0) {
+                final = parseConfig(
+                    JSON.stringify({ mcpServers: harness.servers }),
+                    "harness.yaml",
+                );
+            } else {
+                final = { servers: [], errors: [], raw: {} };
+            }
+
+            const messages = new Set<string>();
 
             if (source.error !== undefined) {
-                host.notice("warning", `MCP config: ${source.error}`);
-
-                return;
+                messages.add(source.error);
             }
 
-            const parsed =
-                source.text === undefined
-                    ? { servers: [] as ServerSpec[], errors: [] as string[] }
-                    : parseConfig(source.text, source.source);
-
-            for (const error of parsed.errors) {
-                host.notice("warning", `MCP config: ${error}`);
+            for (const error of final.errors) {
+                messages.add(error);
             }
 
-            const desired = new Map(parsed.servers.map((spec) => [spec.name, spec]));
+            for (const error of harness.errors) {
+                messages.add(error);
+            }
+
+            for (const warning of harness.warnings) {
+                messages.add(warning);
+            }
+
+            for (const message of messages) {
+                host.notice("warning", `MCP config: ${message}`);
+            }
+
+            const desired = new Map(final.servers.map((spec) => [spec.name, spec]));
             const removals: ServerState[] = [];
             const starts: ServerState[] = [];
 
@@ -707,7 +747,7 @@ export default async function createMcp(host: HadalHost, web: ExtensionWeb) {
                     ? undefined
                     : (String(filename).split(/[\\/]/).pop() ?? String(filename));
 
-            if (base !== undefined && base !== CONFIG_FILE) {
+            if (base !== undefined && base !== CONFIG_FILE && base !== HARNESS_FILE) {
                 return;
             }
 

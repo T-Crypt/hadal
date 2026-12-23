@@ -47,6 +47,12 @@ Some state lives in this process alone, and a restart forgets it. For example:
 
 `HadalApp.refreshExtension` publishes an extension again when a module changes its own tools or namespaces in place. `mcp` uses it when its live server tool catalog refreshes; the extension module checks that `host.refreshExtension` exists before calling it. The `mcp` and `lsp` extensions own their stdio processes and close them on disposal; their config files are watched for changes.
 
+## Harness config and other harnesses
+
+`src/server/harness/` makes `<data folder>/harness.yaml` the canonical definition of roles, skills, MCP servers, permissions and policies ([harness-config.md](harness-config.md)). `HarnessConfigStore` in `store.ts` validates strictly on next use with a stat signature and reports errors without crashing the server; `render.ts` applies filters, substitutions and env-reference resolution for target harnesses. `extensions/mcp.ts` builds HADAL's own MCP entries with `harness/mcp.ts` and merges them under the legacy `mcp-servers.json` (or its setting): the legacy file wins on the same name, `harness.yaml` supplies entries when no legacy file exists, an invalid file contributes nothing, and both files are watched for changes. `mcp-servers.json`, `lsp-servers.json`, `profiles/*.json`, `agents/*.md` and stored document kinds keep their old behavior. `hadal harness` (`src/cli/harness.ts`) reads, validates, imports and exports the same module without starting a server; homelab's bridge and apply scripts are clients of the CLI and keep their current files as a fallback. Tests: `test/harness-config.test.ts`, `test/harness-cli.test.ts`, `test/harness-mcp.test.ts`.
+
+## Waiting for a provider's limit
+
 **What stays on `HadalApp`** (the parts call these rather than keeping copies):
 
 - **Access:** `canSee`, `requireSee`, `requireSteer`, `requireDriver`.

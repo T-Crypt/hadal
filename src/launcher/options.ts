@@ -12,6 +12,7 @@ Usage: hadal [options]
        hadal run -p "text"         send one message, wait for the run, and exit
        hadal acp [options]         serve the Agent Client Protocol for editors (hadal acp --help)
        hadal conformance [options] score a served model's tool calls (hadal conformance --help)
+       hadal harness <command>     canonical harness config: init, import, show, validate, export
        hadal serve                 run the server without the app (the same as hadal)
 
   -a, --access MODE   How other devices reach this server:

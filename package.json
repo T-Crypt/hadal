@@ -80,12 +80,12 @@
         "jiti": "2.7.0",
         "katex": "^0.19.1",
         "marked": "^18.4.1",
-        "minimatch": "11.0.12",
+        "minimatch": "11.0.19",
         "pele": "^1.13.0",
         "preact": "^11.3.0",
         "proper-lockfile": "4.1.2",
         "qrcode": "^1.5.4",
-        "typebox": "1.4.8",
+        "typebox": "1.4.10",
         "undici": "8.14.1"
     },
     "overrides": {
@@ -99,7 +99,7 @@
         "axe-core": "^4.14.1",
         "eslint": "^10.16.0",
         "eslint-config-prettier": "10.2.0",
-        "prettier": "3.10.2",
+        "prettier": "3.10.3",
         "typescript": "^6.0.3",
         "typescript-eslint": "^8.75.0"
     }

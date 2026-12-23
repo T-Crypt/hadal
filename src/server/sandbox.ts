@@ -124,8 +124,14 @@ function socketPaths(): string[] {
 }
 
 /** Mask a host path from a sandbox: an empty read-only directory, or /dev/null where a socket or file was. */
-function maskPath(args: string[], path: string): void {
+function maskPath(args: string[], path: string, maskedDirs: string[]): void {
     if (!path.startsWith("/")) {
+        return;
+    }
+
+    // A path inside a directory that is already masked read-only cannot be mounted over: bwrap cannot create
+    // the mountpoint there. The directory mask already hides it, so skip it.
+    if (maskedDirs.some((dir) => path === dir || path.startsWith(`${dir}/`))) {
         return;
     }
 
@@ -139,6 +145,7 @@ function maskPath(args: string[], path: string): void {
 
     if (stat.isDirectory()) {
         args.push("--tmpfs", path, "--remount-ro", path);
+        maskedDirs.push(path);
     } else {
         args.push("--ro-bind", "/dev/null", path);
     }
@@ -297,13 +304,15 @@ export class Sandbox implements SandboxInfo {
         const uid = process.getuid?.() ?? userInfo().uid;
         const username = userInfo().username;
 
-        maskPath(args, `/run/user/${uid}`);
-        maskPath(args, "/run/dbus/system_bus_socket");
-        maskPath(args, `/tmp/tmux-${uid}`);
-        maskPath(args, `/run/screen/S-${username}`);
+        const maskedDirs: string[] = [];
+
+        maskPath(args, `/run/user/${uid}`, maskedDirs);
+        maskPath(args, "/run/dbus/system_bus_socket", maskedDirs);
+        maskPath(args, `/tmp/tmux-${uid}`, maskedDirs);
+        maskPath(args, `/run/screen/S-${username}`, maskedDirs);
 
         for (const path of socketPaths()) {
-            maskPath(args, path);
+            maskPath(args, path, maskedDirs);
         }
 
         return args;

@@ -2,6 +2,7 @@
 // bubblewrap in read-only, workspace-write (default), and full-access modes, with the network off by default in the
 // restricted modes. The real bubblewrap tests skip where bubblewrap is not installed; the fallback tests always run.
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import {
     existsSync,
     mkdirSync,
@@ -10,6 +11,7 @@ import {
     readFileSync,
     readlinkSync,
     rmSync,
+    statSync,
     symlinkSync,
     writeFileSync,
 } from "node:fs";
@@ -46,6 +48,14 @@ const contextValue = BACKGROUND_CONTEXT;
 const bwrap = ["/usr/bin/bwrap", "/bin/bwrap"].find((path) => existsSync(path));
 const skip = bwrap === undefined ? "bubblewrap is not installed" : false;
 const created = new Set<string>();
+const runtimeDir = `/run/user/${process.getuid?.() ?? 0}`;
+const runtimeUsable = (() => {
+    try {
+        return statSync(runtimeDir).uid === process.getuid?.();
+    } catch {
+        return false;
+    }
+})();
 
 function place() {
     const base = mkdtempSync(join(tmpdir(), "hadal-sandbox-case-"));
@@ -426,6 +436,41 @@ test(
             assert.equal(network.code, 0, network.text);
             assert.match(network.text, /NET:pong/);
         } finally {
+            sandbox.close();
+        }
+    },
+);
+
+test(
+    "a socket inside the masked runtime directory does not break bubblewrap startup",
+    { skip: skip || !runtimeUsable },
+    () => {
+        const socketPath = join(runtimeDir, `hadal-sandbox-bus-${process.pid}`);
+        const previous = process.env.DBUS_SESSION_BUS_ADDRESS;
+        const sandbox = new Sandbox();
+
+        writeFileSync(socketPath, "");
+        process.env.DBUS_SESSION_BUS_ADDRESS = `unix:path=${socketPath}`;
+        sandbox.set({ mode: "workspace-write", network: false });
+
+        try {
+            const args = sandbox.args(sandbox.policy()!, { workspace: process.cwd() });
+
+            assert.equal(args.includes(socketPath), false, "the masked directory already hides it");
+
+            const result = spawnSync(sandbox.bwrap!, [...args, "--", "true"], {
+                encoding: "utf8",
+            });
+
+            assert.equal(result.status, 0, result.stderr);
+        } finally {
+            if (previous === undefined) {
+                delete process.env.DBUS_SESSION_BUS_ADDRESS;
+            } else {
+                process.env.DBUS_SESSION_BUS_ADDRESS = previous;
+            }
+
+            rmSync(socketPath, { force: true });
             sandbox.close();
         }
     },

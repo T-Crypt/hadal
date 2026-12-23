@@ -116,17 +116,20 @@ Add a provider in the app, or run `npx pi` and `/login` first.
 hadal cli                     # join the last session here, or start one
 hadal cli --session 12        # join the session open at /s/12
 hadal run -p "run the tests"  # one message, wait for the run, exit 0, or 1 if it failed
+hadal conformance --base-url http://127.0.0.1:9090/v1 --model <model> --min-score 90
 ```
 
 Ctrl+C detaches and prints the command to return with. The run stays on the server.
 [docs/cli.md](docs/cli.md) covers approvals, `/stop`, `/open`, and `--json`.
+`hadal conformance` scores a served model's tool calls before it gets a role
+([docs/conformance.md](docs/conformance.md)).
 
 ## Documentation
 
 - [Documentation site](https://t-crypt.github.io/hadal/docs/): every page, searchable.
 - [Quick start](docs/quick-start.md) and [phone guide](docs/phone.md).
 - [Features](docs/features.md): what each feature does, in short bullets.
-- [The terminal client](docs/cli.md) and [performance](docs/performance.md).
+- [The terminal client](docs/cli.md), [tool-call conformance](docs/conformance.md), and [performance](docs/performance.md).
 - [Writing extensions](docs/extensions.md) and [the roadmap](docs/ROADMAP.md).
 
 ## Development

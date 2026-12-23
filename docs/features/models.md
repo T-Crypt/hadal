@@ -2,6 +2,14 @@
 
 Providers, model choice, context, and local inference.
 
+## Tool-call conformance
+
+- `hadal conformance` scores any served OpenAI-compatible model on 40 scripted tool calls (single, parallel, nested
+  arguments, strings, unicode, thinking, recovery after a tool error) with valid and malformed call counts and a JSON
+  report.
+- It never loads or swaps a model. Load or warm the model first, then run it with `--min-score` set for the role.
+- See [conformance.md](../conformance.md) for the flags, scenario list, scoring and threshold guidance.
+
 ## A lean prompt
 
 - A new session gets only the tools most conversations use.

@@ -100,6 +100,7 @@ export const SIDEBAR = [
             ["CONTRIBUTING.md", "Contributing"],
             ["docs/embedders.md", "Embedders"],
             ["docs/self-editing.md", "Changing the code"],
+            ["docs/conformance.md", "Tool-call conformance"],
             ["docs/parity.md", "Interface parity"],
             ["docs/map.md", "Project map"],
             ["docs/architecture.md", "Architecture"],

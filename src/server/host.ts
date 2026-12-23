@@ -19,10 +19,13 @@ import type { Goals } from "./goals.ts";
 import type { LancetGuard } from "./lancet.ts";
 import type { LoopGuard } from "./loop-guard.ts";
 import type { Memory } from "./memory.ts";
+import type { Ledger } from "./ledger/ledger.ts";
+import type { EndpointRegistry } from "./endpoints/registry.ts";
 import type { RouterConfig } from "./routers.ts";
 import type { Pip } from "./pip.ts";
 import type { PipCompaction } from "./pip-compact.ts";
 import type { Pruner } from "./pruner.ts";
+import type { AutoArchive } from "./auto-archive.ts";
 import type { Schedules } from "./schedules.ts";
 import type { BackgroundTasks } from "./background.ts";
 import type { Updates } from "./updates.ts";
@@ -33,6 +36,8 @@ import type { BrowserControl } from "./browser/page.ts";
 import type { CommandEnvProvider, HiddenValue } from "./hidden.ts";
 import type { AppEventName, AppEvents } from "./app-events.ts";
 import type { SettingField, SettingValue } from "./extension-settings.ts";
+import type { Sandbox } from "./sandbox.ts";
+import type { ProfileSelection } from "./profiles/store.ts";
 
 export type { SettingField, SettingValue } from "./extension-settings.ts";
 
@@ -103,6 +108,25 @@ export interface LinkedSessionsApi {
     ): Promise<{ archived: boolean; repeating: number }>;
     /** The sessions linked to `source`, at any distance, that the person HADAL works for there sees. */
     list(source: ConversationId): Promise<LinkedSession[]>;
+    /**
+     * Read a bounded slice of a linked peer's finished assistant answer, without waking it.
+     * Passing `report` (`r-<entryId>`) pins the read to that exact answer entry and flags `superseded`
+     * if a newer finished answer exists. Requires the requester and every viewer of `source` to see the target.
+     * `stopReason` is `"length"` when the selected answer hit the output limit, and omitted otherwise.
+     */
+    read?(
+        source: ConversationId,
+        request: { to: string; report?: string; from?: number; limit?: number },
+    ): Promise<{
+        report?: string;
+        stopReason?: "length";
+        text: string;
+        total: number;
+        from: number;
+        end: number;
+        more: boolean;
+        superseded?: boolean;
+    }>;
 }
 
 /**
@@ -284,6 +308,7 @@ export class Approvals {
         { request: ApprovalRequest; resolve: (answer: ApprovalAnswer) => void }
     >();
     readonly #listeners = new Set<(conversationId: ConversationId) => void>();
+    readonly #asked = new Set<(request: ApprovalRequest) => void>();
     readonly #requesterOf: (conversationId: ConversationId) => string | undefined;
 
     /** `requesterOf`: who HADAL works for in a conversation right now. */
@@ -306,6 +331,14 @@ export class Approvals {
         const answered = new Promise<ApprovalAnswer>((resolve) => {
             this.#pending.set(request.id, { request, resolve });
         });
+
+        for (const listener of this.#asked) {
+            try {
+                listener(request);
+            } catch {
+                // An observer of approvals never stops the card from showing.
+            }
+        }
 
         this.#emit(request.conversationId);
 
@@ -345,6 +378,13 @@ export class Approvals {
         this.#listeners.add(listener);
 
         return () => this.#listeners.delete(listener);
+    }
+
+    /** Hear each approval request as it is shown, for the run ledger. Returns how to stop. */
+    onAsked(listener: (request: ApprovalRequest) => void): () => void {
+        this.#asked.add(listener);
+
+        return () => this.#asked.delete(listener);
     }
 
     #emit(conversationId: ConversationId): void {
@@ -399,7 +439,7 @@ export interface WorkspaceProvider {
 }
 
 /** What the app gives its extensions. Extensions are reloaded on edit; the host is not. */
-export interface PocketHost {
+export interface HadalHost {
     readonly guard: LancetGuard;
     readonly approvals: Approvals;
     readonly agentDir: string;
@@ -418,6 +458,15 @@ export interface PocketHost {
               cost?: { input: number; output: number };
           }
         | undefined;
+    /**
+     * The active model profile for `provider/modelId` (or a bare id), with the local facts it used and why. Reads
+     * local table, `models.json` metadata, and cached llama-swap metadata only: never loads or contacts a model.
+     */
+    profileFor(spec: string): ProfileSelection;
+    /** The active model profile for a conversation's current model; never loads or contacts a model. */
+    profileForConversation(conversationId: ConversationId): Promise<ProfileSelection>;
+    /** Whether any loaded profile sets `editStyle: "anchored"`; read when tools are resolved. */
+    profileHasAnchoredEdit(): boolean;
     /** HADAL's configured extra skill paths, from its settings. */
     skillPaths(): string[];
     /** HADAL's skills for a session working in `cwd`, from the places HADAL looks (`skills.ts`). */
@@ -444,6 +493,11 @@ export interface PocketHost {
     modelProblem(ref: ModelRef, fresh?: boolean): Promise<string | undefined>;
     /** The file system a conversation works in: its environment, rooted at the conversation's working directory. */
     envFor(conversationId: ConversationId): ExecutionEnv;
+    /**
+     * The general OS sandbox for shell and codemode commands (`sandbox.ts`): the sandbox module sets its policy from
+     * its settings. Internal to the built-in modules.
+     */
+    readonly sandbox: Sandbox;
     /**
      * Register a model provider with HADAL's model runtime, as a HADAL extension does: `config` is HADAL's own provider
      * configuration, including the models it starts with and how it refreshes them. The last registration of a name
@@ -562,6 +616,8 @@ export interface PocketHost {
         BackgroundTasks,
         "start" | "read" | "stop" | "list" | "limits" | "task" | "describe"
     >;
+    /** Sessions idle for a while are archived by the auto-archive module (`auto-archive.ts`): its days and its run. */
+    readonly autoArchive: Pick<AutoArchive, "idleDays" | "run">;
     /** Sessions' goals: the goals extension runs their checks and counts them. */
     readonly goals: Pick<Goals, "get" | "run" | "record" | "mayContinue">;
     /** The built-in browser: a page per conversation, which the people in it watch and use too. */
@@ -603,12 +659,24 @@ export interface PocketHost {
     /** Lessons HADAL keeps across sessions (`memory.ts`): the memory tool saves them, and its section lists them. */
     readonly memory: Pick<Memory, "project" | "applying" | "inForce" | "add" | "change">;
     /**
+     * Run ledger and metabolism (`ledger/`): recording hooks, summaries, proposals, and owner decisions. Internal to
+     * the built-in modules.
+     */
+    readonly ledger?: Ledger;
+    /**
+     * Endpoint registry (`endpoints/`): configured OpenAI-compatible endpoints, health, load, queue, selection, and
+     * model providers. Internal to the built-in modules.
+     */
+    readonly endpoints?: EndpointRegistry;
+    /**
      * Tools whose calls only read for some arguments, by tool name: plan mode lets those calls through. An extension
      * sets its tools here when it loads; a reload sets them again.
      */
     readonly readOnlyCalls: Map<string, (args: Record<string, unknown>) => boolean>;
     /** Load a built-in module's file again (`reload.ts`), as an edit does: for a module whose settings shape it. */
     reloadModule(file: string): Promise<void>;
+    /** Publish an extension its module changes while it runs, such as live MCP tools and their schemas. */
+    refreshExtension(extension: Extension): void;
     /**
      * Text from elsewhere made safe for HADAL to read (`fence.ts`): `quoted` gives one line, cut to `max`, without
      * invisible characters or any tag, in quotes it cannot close; `defang` keeps the lines, but no closing tag survives,
@@ -812,7 +880,7 @@ export interface PresentEntry {
  * loads; they go with it when it reloads or is turned off.
  */
 export interface ExtensionWeb {
-    /** The version of this API (`POCKET_API` in `extension-web.ts`). */
+    /** The version of this API (`HADAL_API` in `extension-web.ts`). */
     readonly api: number;
     /** The module's name: its file's, without `.ts`. Its routes are under `/api/x/<module>/`. */
     readonly module: string;
@@ -874,6 +942,8 @@ export interface ExtensionWeb {
     settings(fields: readonly SettingField[]): void;
     /** A setting's value now: the owner's, or its default. */
     setting(name: string): SettingValue | undefined;
+    /** Whether the owner has explicitly set this setting; false means `setting` returns the field's default. */
+    settingSet(name: string): boolean;
     /** Hear when the owner changes the module's settings. Returns how to stop; it stops when this version goes. */
     onSettings(listener: () => void): () => void;
 }
@@ -882,9 +952,12 @@ export interface ExtensionWeb {
 export type ExtensionModule = {
     /** Builds the module's extensions; a module that only adds to the app returns nothing. It may be async. */
     default: (
-        host: PocketHost,
+        host: HadalHost,
         web: ExtensionWeb,
     ) => Extension | readonly Extension[] | void | Promise<Extension | readonly Extension[] | void>;
     /** The version of the extension API the module needs, when it says: a newer one than the app's is not loaded. */
     pocketApi?: unknown;
 };
+
+/** @deprecated Use `HadalHost`. This alias stays for code written before the rename. */
+export type PocketHost = HadalHost;

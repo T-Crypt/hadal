@@ -1,6 +1,6 @@
 // Scheduled messages of this session.
 import { useState } from "preact/hooks";
-import { actions, attempt, canSteer, closeSheet, store } from "../store.js";
+import { actions, attempt, canSteer, closeSheet, sessionById, store } from "../store.js";
 import { formatWhen, html, Icon, Sheet } from "../ui.js";
 
 /** Messages that go to HADAL later or on repeat: set one up, see what is coming, cancel one. */
@@ -8,9 +8,9 @@ export function SchedulesSheet() {
     const { view, users, me } = store.state;
     const [when, setWhen] = useState("");
     const steer = canSteer();
-    const archived = store.state.sessions.some(
-        (session) => session.id === store.state.conversationId && session.archived,
-    );
+    const archived =
+        sessionById(store.state.conversationId)?.archived === true ||
+        view.conversation?.archived === true;
     const setBy = (id) =>
         id === undefined
             ? "HADAL"

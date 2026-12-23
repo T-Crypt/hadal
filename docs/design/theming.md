@@ -208,7 +208,7 @@ Remove moves the folder to `themes/.removed/`, which is not listed, so a mistake
 
 - **Extensions.** Their stylesheets go into the `pocket` layer and win or lose as they do now. A drop-in that adds its own `<link>`, without `pocket.style()`, would now beat the app; the docs already say to use `pocket`. Themes can style extension pages (`[data-part="extension-page"][data-module="x"]`).
 - **i18n (#64).** Parts are attributes, never text. Themes must not select on `aria-label`, `title`, or words, and built-in themes put no words in `content:`. Both sweeps change the same templates, so add parts one file at a time, before the i18n sweep or in the same change for each screen. The examples use logical properties, in case right-to-left languages come later.
-- **Accessibility.** A theme cannot turn reduced motion back on (checked). Focus rings use `--focus-ring`, and the docs require a visible ring. In phase 2, Appearance warns, but does not block, when the contrast of text, muted text, or accent ink is below 4.5:1. `order` and `row-reverse` do not change the focus order, so the docs limit them to whole regions. Text size and density stay each person's choice.
+- **Accessibility.** A theme cannot turn reduced motion back on (checked). Focus rings use `--focus-ring`, and the docs require a visible ring. CI runs axe-core's WCAG A/AA rules against the app in every built-in palette (`test/accessibility-ui.test.ts`). In phase 2, Appearance warns, but does not block, when the contrast of text, muted text, or accent ink is below 4.5:1. `order` and `row-reverse` do not change the focus order, so the docs limit them to whole regions. Text size and density stay each person's choice.
 
 ## Stability and versioning
 

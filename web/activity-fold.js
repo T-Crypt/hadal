@@ -6,7 +6,7 @@
 /**
  * Whether a group opens, from what it is and what was chosen for it.
  *
- * `chosen` is a click on its line, or a jump to one of its answers (`pocket:reveal`): true opened it, false closed it,
+ * `chosen` is a click on its line, or a jump to one of its answers (`hadal:reveal`): true opened it, false closed it,
  * undefined leaves it to the rules below. `lone` is the group's only step when that step is a thought, else null.
  * `fold` is Appearance's Keep activity folded.
  */

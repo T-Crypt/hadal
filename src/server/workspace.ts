@@ -8,7 +8,7 @@ import { lstatSync, mkdirSync, realpathSync, statSync } from "node:fs";
 import { isAbsolute, join, resolve, sep } from "node:path";
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
 import type { ConversationId } from "@earendil-works/pi-durable";
-import type { PocketApp } from "./app.ts";
+import type { HadalApp } from "./app.ts";
 import {
     type Branches,
     branchesIn,
@@ -31,9 +31,9 @@ import type { ClientEntry } from "./projection.ts";
 const EDITS_KEPT = 64;
 
 export class Workspace {
-    readonly #app: PocketApp;
+    readonly #app: HadalApp;
 
-    constructor(app: PocketApp) {
+    constructor(app: HadalApp) {
         this.#app = app;
     }
 

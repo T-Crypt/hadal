@@ -17,13 +17,16 @@ import { setTimeout as delay } from "node:timers/promises";
 import { test } from "node:test";
 
 test(
-    "installed Pocket loads, reloads and preserves owner extensions across restarts",
+    "installed HADAL loads, reloads and preserves owner extensions across restarts",
     {
         timeout: 120_000,
     },
     async (t) => {
-        const packageDir = process.env.PI_POCKET_TEST_PACKAGE;
-        const source = readFileSync(process.env.PI_POCKET_TEST_EXTENSION, "utf8");
+        const packageDir = process.env.HADAL_TEST_PACKAGE ?? process.env.PI_POCKET_TEST_PACKAGE;
+        const source = readFileSync(
+            process.env.HADAL_TEST_EXTENSION ?? process.env.PI_POCKET_TEST_EXTENSION,
+            "utf8",
+        );
         const root = mkdtempSync(join(tmpdir(), "hadal-installed-"));
         const data = join(root, "data");
         const extensions = join(data, "extensions");
@@ -33,7 +36,7 @@ test(
         mkdirSync(extensions, { recursive: true });
         writeFileSync(file, source);
 
-        // Use a free loopback port, rather than colliding with a real Pocket instance.
+        // Use a free loopback port, rather than colliding with a real HADAL instance.
         const listener = createServer();
 
         listener.listen(0, "127.0.0.1");
@@ -72,7 +75,7 @@ test(
                         PATH: "",
                         TMPDIR: tmpdir(),
                         PI_CODING_AGENT_DIR: join(root, "agent"),
-                        PI_POCKET_GUARD: "off",
+                        HADAL_GUARD: "off",
                     },
                 },
             );
@@ -116,12 +119,12 @@ test(
                 assert.equal(
                     child.exitCode,
                     null,
-                    `Pocket exited while waiting for ${what}\n${output}`,
+                    `HADAL exited while waiting for ${what}\n${output}`,
                 );
                 assert.equal(
                     child.signalCode,
                     null,
-                    `Pocket was killed while waiting for ${what}\n${output}`,
+                    `HADAL was killed while waiting for ${what}\n${output}`,
                 );
                 assert.ok(Date.now() < deadline, `Timed out waiting for ${what}\n${output}`);
                 await delay(100);
@@ -227,8 +230,8 @@ test(
             realpathSync(join(packageDir, "share/hadal/node_modules")),
         );
         assert.equal(
-            realpathSync(join(extensions, "_pocket.d.ts")),
-            realpathSync(join(packageDir, "share/hadal/types/pocket.d.ts")),
+            realpathSync(join(extensions, "_hadal.d.ts")),
+            realpathSync(join(packageDir, "share/hadal/types/hadal.d.ts")),
         );
         assert.equal((await module()).enabled, false);
         assert.deepEqual((await module()).extensions, []);
@@ -250,7 +253,7 @@ test(
             "hot reload does not restart the server",
         );
 
-        // Restart through Pocket's actual supervisor, not by reopening an in-process app.
+        // Restart through HADAL's actual supervisor, not by reopening an in-process app.
         await api("restart", {});
         await until(
             () => jsonFile("runtime-probe.json").pid !== serverPid,

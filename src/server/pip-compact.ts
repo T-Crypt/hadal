@@ -26,7 +26,7 @@ import {
     ProviderDoc,
     UsageDoc,
 } from "@earendil-works/pi-durable";
-import type { PocketApp } from "./app.ts";
+import type { HadalApp } from "./app.ts";
 import { PipCompactionDoc } from "./docs.ts";
 import { CONTEXT_BLOCK } from "./entry-format.ts";
 import { describe } from "./errors.ts";
@@ -317,7 +317,7 @@ const summaryOf = (message: AssistantMessage): string | undefined => {
 };
 
 export class PipCompaction {
-    readonly #app: PocketApp;
+    readonly #app: HadalApp;
     /** Lanterns being looked at after a run, so two runs ending together ask once. */
     readonly #checking = new Set<ConversationId>();
     /** Why the newest summaries that could not be written were not, by compaction task. */
@@ -325,7 +325,7 @@ export class PipCompaction {
     /** When Lantern's own compaction last failed, and how full it was then, by Lantern: it waits before it tries again. */
     readonly #failed = new Map<ConversationId, { at: number; tokens: number }>();
 
-    constructor(app: PocketApp) {
+    constructor(app: HadalApp) {
         this.#app = app;
     }
 

@@ -7,7 +7,7 @@ import { lstat, readdir, readFile } from "node:fs/promises";
 import { builtinModules } from "node:module";
 import { join, posix } from "node:path";
 import { describe } from "../errors.ts";
-import { POCKET_API } from "../extension-web.ts";
+import { HADAL_API } from "../extension-web.ts";
 import type { ExtensionInfo } from "../reload.ts";
 import { readTheme } from "../themes.ts";
 import { THEME_API } from "../themes/format.ts";
@@ -268,7 +268,7 @@ export function apiOf(texts: readonly { text?: string }[]): number {
         ),
     );
 
-    return Math.min(POCKET_API, Math.max(1, ...found));
+    return Math.min(HADAL_API, Math.max(1, ...found));
 }
 
 export async function shareDraft(options: {

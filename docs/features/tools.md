@@ -22,6 +22,40 @@ Commands, background work, remote hosts, watches, and spend.
 - These are a person's own commands, not HADAL's: plan mode does not hold them back.
 - Stop one from its row, or from Running now on any device.
 
+## Anchored edits
+
+- The built-in **Anchored edits** module (`anchored-edit`) selects the edit style with its **Edit style** setting.
+  `exact` is the default: `edit` keeps its exact `oldText` or `newText` replacements and `read` stays plain text.
+- `anchored` makes `read` show each line as `LINE#HASH|TEXT`: `LINE` is its 1-based line number, `HASH` is the
+  12-character SHA-256 prefix of the trimmed line, and `TEXT` is the line. Truncation and the unread-line map stay
+  as they were.
+- `edit` then takes `edits: [{ line, hash, replacement }]`: `line` is the source line text to find, compared
+  trimmed; `hash` is its 12-character hash from `read`; and `replacement` is the full new text for that line, which
+  may span lines with `\n`.
+- Every edit resolves against the original file before anything is written: missing lines, duplicate lines, wrong or
+  malformed hashes, overlapping edits, and identical replacements are refused with guidance to read the file again.
+  Multiple edits are one atomic write; a refusal writes nothing.
+- A JS/TS result must pass a syntax check (brackets, strings, template literals, comments, and regular expressions)
+  before the write. Other file types skip that check. BOM and LF or CRLF endings are preserved and hashes match the
+  same normalization as exact edit. Diff details and the `edit` card stay as they are.
+- Anchored edits work on SSH hosts too, through the call's environment; read-first, Lancet Guard, host approvals,
+  folder locks, loop guard, and tool repair keep working.
+- The setting is `extensionSettings["anchored-edit"].style` (`anchored` or `exact`). An explicit module setting wins; otherwise the conversation model's profile `editStyle` decides per session (`null`, the default, means exact). Modules can read the module setting from the `anchored-edit` service (`web.use("anchored-edit")`).
+  A change applies to the next read or edit call without a restart. Turning the module off restores exact edits.
+
+## Sandbox mode
+
+- The built-in **Sandbox** module (`sandbox`) runs local shell and codemode commands under bubblewrap on Linux: the
+  `bash` tool, `!`/`!!` commands, **Done when** checks, background tasks, and codemode scripts that call shell-running
+  tools. See [docs/sandbox.md](../sandbox.md).
+- **Mode** in Menu → Extensions is `workspace-write` by default (session folder and private temp writable, everything
+  else readable and read-only), `read-only` (reads only, no writes), or `full-access` (no wrapper).
+- Restricted modes have the network off by default; **Allow network in restricted modes** turns it on while keeping
+  the filesystem limits.
+- Without bubblewrap, restricted modes warn in the log and to the owner before running commands as before.
+- Commands on SSH hosts (`host: "name"`) and SSH-host workspaces are not wrapped by the local sandbox. Folder locks
+  still guard file tools and compose with the sandbox, and a lock's refusal still wins without bubblewrap.
+
 ## Background tasks
 
 - Since 0.24.0, HADAL's `background` tool starts a command without waiting for it: a dev server, a watcher, a long build or test run.

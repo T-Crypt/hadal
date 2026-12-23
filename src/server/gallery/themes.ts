@@ -153,7 +153,7 @@ export async function placeTheme(
     dir: string,
     files: readonly Written[],
     provenance: ThemeProvenance,
-    options: { replace: boolean; pocketVersion: string },
+    options: { replace: boolean; hadalVersion: string },
 ): Promise<void> {
     const { entry } = provenance;
     const id = entry.name;
@@ -179,7 +179,7 @@ export async function placeTheme(
 
         // The check every theme folder has, before anything is in place: a theme that fails it is not installed.
         try {
-            readTheme(staged, id, false, options.pocketVersion);
+            readTheme(staged, id, false, options.hadalVersion);
         } catch (error) {
             throw new HttpError(
                 422,

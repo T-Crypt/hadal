@@ -37,13 +37,13 @@ Themes, layout, the sidebar, the launcher, the menu, and the keyboard.
 - All existing keyboard and back flows stay available.
 - Buttons, fields, and search share the same rounded controls across the app.
 
-## Tiled windows and motion
+## Surfaces and motion
 
-- On wide screens the sidebar and the session are Hyprland windows, softened: 8px gaps, rounded corners on a hairline, and a soft accent ring on the one under the mouse.
+- Appearance → **Surfaces** chooses **Floating** (the Dock, stage, and panels float with gaps, rounded corners, a hairline, and one active edge) or **Flush** (no gaps, square corners, no blur). The same `tiling` setting keeps its saved choice.
 - Motion uses Omarchy's Hyprland curves: windows pop in at 87%, sheets and popovers rise a little as they fade in, and leave quickly, new messages slide in, and notices count down until they go.
 - While HADAL works, the conversation shows what it does.
 - Elsewhere a working session's square steps around and a small dot pulses (both hold still with reduced motion).
-- Appearance can turn tiling off (no gaps, square corners, no ring), reduce motion (or follow the system's setting), or choose Fluid motion.
+- Appearance can set surfaces to Flush (no gaps, square corners, no blur, no ring), reduce motion (or follow the system's setting), or choose Fluid motion.
 - Fluid motion makes sheets, menus, the launcher, and notices arrive on a spring and leave quickly over a frosted scrim; a tool group's first steps follow a step apart; a sent message lifts off; each new paragraph fades in; a pressed button springs back; and folding the sidebar morphs the windows.
 - Text size: 13, 15, 17, or 20, or any size from 10 to 32 px in half pixels.
 - Width: Comfortable (grows with a wide window), Wide, or Full. It sets how much of the window the conversation and message box take, per browser. Phones stay as they are. A long code block grows past the column, centered; a wide table grows toward the window's edge.
@@ -51,11 +51,27 @@ Themes, layout, the sidebar, the launcher, the menu, and the keyboard.
 - Lantern opens Floating (a corner window or phone sheet) or Board (its conversation in the session's place).
 - Show HADAL's thinking while it works, and show the reply speed under the message box.
 
+## The shell
+
+- A floating glass **Dock** on the left is 56px wide: the HADAL mark (which toggles the Navigator, as Ctrl/⌘+B does), Environments, Agents, Capabilities, Activity, New session, and at the foot Lantern, Access (People and Devices in one menu), Appearance, and you. Every old rail action and extension rail button stays. Tooltips show at once on focus and after 800ms on hover; the Dock has one roving tab stop with arrow keys, Home, and End; the open place carries `aria-current="page"`.
+- **Environments** goes to the Atlas and opens the Navigator. **Agents** opens the subagents board with live and waiting counts and a trouble mark. **Capabilities** and **Activity** open their hubs. New session is Alt+N. Lantern is Alt+A.
+- The **Navigator** is a 300px panel beside the Dock with the session list and its tabs (**Priority**, **Recent**, **Environments**, **Archived**), search, actions, and multi-select. It is pinned by default (Appearance → Sidebar: Pinned, saved as `sidebar: "open"`): it pushes the stage and has the resize handle. Floating (saved as `"rail"`) folds to the Dock; the mark opens it over the stage, and Esc, a click outside, or Close closes it. Its pin button pins it again. The saved `sidebarWidth` is kept.
+- The **Stage** is the opaque `--h-depth-1` working surface with radius 14; one place shows at a time: a transcript, the Atlas, the subagents board, Running now, the Routers editor, an extension's page, or a hub. A stage switch rises and fades in 220ms (and uses the View Transition `stage` where the browser runs one).
+- The **Context strip** replaces the top bar: environment light and folder, session title (the rename target), branch, the readout rail (host, model, thinking, context, cache, spend, now, agents, schedules, who), the Inspector toggle, and the moved top-bar actions (Changes, Subagents, Peeks, Files, Browser, Artifacts, People, Menu, Close Lantern). Its buttons keep their slots and shortcuts.
+- The **Command surface** floats as glass at the bottom, centred, at most 860px wide, 16px above the bottom with radius 16: the message box with attachments, quotes, mentions, and its tool row, the queue and bars above it, and the status line under it. The existing DOM order is kept so `fitDock` still measures the same parts.
+- The **Inspector** is the right-hand panel (360px default, resizable to 300–760px, double-click resets to 360, width saved with Appearance; open with the strip's toggle or Alt+I; collapsing it closes the panels it hosts). Its six tabs are **Agent** (live state, goal, subagents, approvals), **Session** (model, thinking, context split from the context meter, spend, workspace, schedules, people here), **Files**, **Browser**, **People**, and **Activity** (peek tiles). Files, Browser, and People tabs call the existing toggles and keep `filesOpen`, `browserOpen`, `peopleOpen`, and peeks as the source of truth; Files and Browser widen the Inspector to half. Above 1100px the open panel renders inside the Inspector; narrower screens keep the full-screen panes, and the Inspector overlays from 700px up.
+- The **Atlas** is the stage with no session open: one row per environment, most recent first, with its light, path, branch when known, sessions, working, agents, waiting, last activity, and its three latest sessions; a Needs you column lists what waits across environments, and Jump back in lists recent sessions.
+- **Capabilities** hubs Models and engines (default model, providers and models), Routers (the RouterEditor inline), Extensions, Hooks, Memory, and Browser use. **Activity** hubs Running now (the Running now board), Approvals, Schedules, Spend, and Reports. The section bodies reuse the existing sheets inline through `SheetInline`; the sheets themselves stay for phones, the launcher, and slash commands. On phones both hubs are places.
+- **Lantern** keeps Alt+A and `/pip`, and adds `/lantern`. Its floating window is re-skinned with the second voice (`--h-signal-2`).
+- Below 700px the Dock and Inspector are not drawn: the phone keeps the drawer, places sheet, swipes, and top bar, re-skinned, with Capabilities and Activity tiles in the places sheet. From 700 to 959px the Dock shows and the Navigator and Inspector overlay the stage; from 960 to 1099px the Inspector overlays; from 1100px up the Inspector sits beside the stage.
+
 ## The sidebar
 
 - A rail and the session list beside it.
-- The rail holds HADAL (which goes to the home screen), Sessions (which folds the sidebar to numbered sessions and unfolds it again, as Ctrl/⌘+B does), the tools (Peek tiles, where the server has them, lit while they are on; Running now, with how many sessions work; the subagents board, with how many subagents work or wait, and a red mark when one waits for you or failed and nobody has dealt with it yet; People; Providers, for the owner; Theme), and you.
+- The Dock holds HADAL's mark (which toggles the Navigator, as Ctrl/⌘+B does), Environments, Agents (with how many subagents work or wait and a red mark when one waits for you or failed and nobody has dealt with it yet), Capabilities, Activity (with how many sessions work), New session, Lantern, Access (People and Devices), Appearance, and you; the Routers button and extensions' rail buttons sit with Capabilities, and Peek tiles with Activity.
 - The list has Priority, Recent, Folders, and Archived (an icon) in a segmented switch.
+- **Archived** loads 50 sessions at a time, newest first, as the list reaches its end. Its search covers titles, folders, and models on the server; extension words search only the archive pages loaded so far.
+- The archive button in the list's head opens **Bulk archive**: it matches active sessions by idle days, folder, model, or words, shows the dry-run count and skipped busy/repeating sessions, confirms with **Archive N sessions**, archives in batches of 50 commits with per-batch progress, and reports the result. It only sets the archived flag and changes nothing else; Archived tab unarchive brings sessions back.
 - Sessions grouped by day or by folder, in groups that fold.
 - Pinned sessions on top (per browser).
 - **Priority** (since 0.27.0) groups sessions by what they ask of you, not by when they ran, and has no Pinned group: pinned sessions go by their state.
@@ -100,7 +116,7 @@ Themes, layout, the sidebar, the launcher, the menu, and the keyboard.
 - A bar under the list archives, unarchives, or pins them, and Esc (or back, after Select) lets go.
 - Archiving does not move a session in the list, so one brought back returns to where it was.
 - Drag its edge to resize the list (to 40% of the screen at most), or fold the sidebar to the rail with numbered sessions, like Waybar's workspaces.
-- Appearance → **Switch sessions with → Tabs** (off until you turn it on, in each browser) also puts the first nine of those sessions in a strip of segments above the top bar, each in its folder's color: the open one fills, one that works pulses, one that waits for you shows in the warning color, and a tap opens it (the open session takes the ninth place when it is further down the list).
+- Appearance → **Switch sessions with → Tabs** (off until you turn it on, in each browser) also puts the first nine of those sessions in a strip of segments above the context strip, each in its folder's color: the open one fills, one that works pulses, one that waits for you shows in the warning color, and a tap opens it (the open session takes the ninth place when it is further down the list).
 - Choosing Tabs folds the sidebar to its rail, and Sidebar unfolds it.
 - Ctrl/⌘+B still folds and unfolds it either way.
 - On a phone the strip is the bars alone, and the top bar names the open session.
@@ -145,7 +161,7 @@ Themes, layout, the sidebar, the launcher, the menu, and the keyboard.
 - **All**, **Sessions**, **Actions**, and **Themes** select the search type without clearing your words.
 - `>`, `@`, and `#` still work.
 - All starts with six recent sessions.
-- **Show all** searches the whole session list, including archived sessions.
+- **Show all** searches every active session and the archive pages loaded so far; the Archived tab searches the whole archive on the server.
 - Result counts show when a list is capped.
 - Titles and folder or command details highlight matches, and sessions show their current, working, waiting, or archived state in a pill on the right.
 - Arrowing onto colors shows them at once.
@@ -156,13 +172,14 @@ Themes, layout, the sidebar, the launcher, the menu, and the keyboard.
 - **Close**, Escape, a tap outside, or Back closes the launcher.
 - Each opening starts with a fresh search and a focused input, even when it reopens during its fade-out.
 - On a phone it is a sheet from the bottom edge, like the app's other sheets: drag it down to close it.
+- The launcher's menu and help list `--socket PATH` for a reverse proxy on the same machine: it starts no tunnel and shows the sign-in path to open at the proxy's address ([running.md](../running.md#behind-a-reverse-proxy-on-a-unix-socket)).
 - On a touch screen it opens without the keyboard, so the results stay in sight.
 - A tap on its search brings the keyboard up.
 
 ## The menu
 
 - The top bar's **⋯** opens a 360px popover below it on wide screens, and a bottom sheet on phones.
-- Three columns of rounded place tiles open Files, Changes, Browser, Artifacts, Chat, Find, Launcher (on touch screens), Branch, Lantern, and Peeks when available.
+- Three columns of rounded place tiles open Files, Changes, Browser, Artifacts, Capabilities, Activity, Chat, Find, Launcher (on touch screens), Branch, Lantern, and Peeks when available.
 - Badges show counts or news, and open places are tinted.
 - Session actions, Subagents, and App rows have right-aligned hints and separate groups.
 - App includes **Keyboard shortcuts** (`?`).
@@ -172,6 +189,6 @@ Themes, layout, the sidebar, the launcher, the menu, and the keyboard.
 
 ## Keyboard
 
-- Alt+1…9 jumps to a session (hold Alt to see the numbers), Alt+↑/↓ goes to the previous or next one, Alt+N starts a new one (where Ctrl/⌘+1…9 starts it in a favorite folder), Alt+B opens or closes the browser, Alt+E the Files tile, Alt+T turns Show thinking on or off, Alt+V starts or stops dictation, and `?` lists every shortcut.
+- Alt+1…9 jumps to a session (hold Alt to see the numbers), Alt+↑/↓ goes to the previous or next one, Alt+N starts a new one (where Ctrl/⌘+1…9 starts it in a favorite folder), Alt+B opens or closes the browser, Alt+E the Files tile, Alt+T turns Show thinking on or off, Alt+V starts or stops dictation, Alt+I opens or closes the Inspector, and `?` lists every shortcut.
 - On a computer, a session opens with the caret in its message box, ready to type.
 - On a touch screen it waits for a tap, so the keyboard does not cover the conversation, and on a Mac a session opened with Alt+1…9 or Alt+↑/↓ leaves the box alone, so the next Alt shortcut still works (Option types characters in a box).

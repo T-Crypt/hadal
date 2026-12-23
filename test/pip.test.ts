@@ -393,7 +393,7 @@ test("a tab's Lantern panel gets Lantern's view beside its session, and counts a
     await until(() => tab.last("pip") !== undefined, "the Lantern state");
     assert.equal((tab.last("pip") as { id: number }).id, Number(id));
     assert.ok(
-        !(tab.last("sessions") as unknown as { id: number }[]).some(
+        !(tab.last("sessions") as unknown as { sessions: { id: number }[] }).sessions.some(
             (each) => each.id === Number(id),
         ),
     );

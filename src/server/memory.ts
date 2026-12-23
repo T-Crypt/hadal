@@ -13,7 +13,7 @@ import { basename, dirname, resolve } from "node:path";
 import type { Context } from "@earendil-works/chord/context";
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import type { ConversationId, Tx } from "@earendil-works/pi-durable";
-import type { PocketApp } from "./app.ts";
+import type { HadalApp } from "./app.ts";
 import { addActivity } from "./collab.ts";
 import type { User } from "./config.ts";
 import { ChatDoc, type Lesson, MemoryDoc } from "./docs.ts";
@@ -122,11 +122,11 @@ async function projectOf(cwd: string): Promise<Project> {
 }
 
 export class Memory {
-    readonly #app: PocketApp;
+    readonly #app: HadalApp;
     readonly #projects = new Map<string, { at: number; project: Promise<Project> }>();
     #timer: NodeJS.Timeout | undefined;
 
-    constructor(app: PocketApp) {
+    constructor(app: HadalApp) {
         this.#app = app;
     }
 
@@ -368,6 +368,49 @@ export class Memory {
                 writer,
                 `saved a lesson for ${project === undefined ? "everywhere" : project.name}: “${snippet(text, 80)}”${pending ? ", for the owner to approve" : ""}`,
             );
+
+            return copy(lesson);
+        }, context);
+    }
+
+    /**
+     * Save an owner-approved lesson from the run ledger's metabolism review. It is in force at once, for everywhere,
+     * and the key makes an approval retry find the same lesson instead of adding another.
+     */
+    async applyProposal(text: unknown, by: string, key: string): Promise<Lesson> {
+        if (!this.#isOwner(by)) {
+            throw new HttpError(403, "Only the owner can apply a ledger lesson.");
+        }
+
+        const lessonText = this.#text(text);
+        const app = this.#app;
+
+        return app.harness.commit(async (tx) => {
+            const doc = await tx.doc(MemoryDoc);
+            const same = Object.values(doc.items).find((item) => item.key === key);
+
+            if (same !== undefined) {
+                return copy(same);
+            }
+
+            this.#roomFor(doc, {});
+
+            let id = randomUUID().slice(0, 5);
+
+            while (Object.hasOwn(doc.items, id)) {
+                id = randomUUID().slice(0, 5);
+            }
+
+            const lesson: Lesson = {
+                id,
+                text: lessonText,
+                by,
+                byPi: false,
+                createdAt: app.now(),
+                ...(key === "" ? {} : { key }),
+            };
+
+            doc.items[id] = lesson;
 
             return copy(lesson);
         }, context);

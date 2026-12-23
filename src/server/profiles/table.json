@@ -1,0 +1,65 @@
+{
+    "version": 1,
+    "profiles": {
+        "default": {
+            "thinking": { "default": null, "roles": {} },
+            "toolRepair": "lenient",
+            "loopGuard": { "repeats": 3 },
+            "read": { "limit": 500, "outlineLineBudget": 2000, "outlineByteBudget": 1000000 },
+            "compaction": { "reserveFraction": null, "keepRecentTokens": null },
+            "promptTail": { "mode": "append-only", "note": null },
+            "fork": "allowed",
+            "editStyle": null
+        },
+        "qwen35-dense": {
+            "extends": "default",
+            "thinking": {
+                "roles": {
+                    "plan": "high",
+                    "review": "high",
+                    "implement": "low",
+                    "fix": "low",
+                    "ship": "low"
+                }
+            },
+            "toolRepair": "lenient",
+            "loopGuard": { "repeats": 4 },
+            "read": { "limit": 400, "outlineLineBudget": 1500, "outlineByteBudget": 750000 },
+            "compaction": { "reserveFraction": 0.2, "keepRecentTokens": null },
+            "fork": "allowed"
+        },
+        "qwen35-moe": {
+            "extends": "qwen35-dense",
+            "loopGuard": { "repeats": 3 },
+            "read": { "limit": 500, "outlineLineBudget": 2000, "outlineByteBudget": 1000000 },
+            "compaction": { "reserveFraction": 0.2, "keepRecentTokens": null }
+        },
+        "qwen4exp": {
+            "extends": "qwen35-dense",
+            "thinking": {
+                "roles": {
+                    "plan": "high",
+                    "review": "high",
+                    "implement": "low",
+                    "fix": "low",
+                    "ship": "low"
+                }
+            },
+            "toolRepair": "lenient",
+            "loopGuard": { "repeats": 3 },
+            "read": { "limit": 400, "outlineLineBudget": 1500, "outlineByteBudget": 750000 },
+            "compaction": { "reserveFraction": 0.25, "keepRecentTokens": null },
+            "fork": "allowed"
+        },
+        "qwen4-dense": {
+            "extends": "qwen35-dense"
+        }
+    },
+    "rules": [
+        { "architecture": "qwen35", "experts": 0, "profile": "qwen35-dense" },
+        { "architecture": "qwen35", "minExperts": 1, "profile": "qwen35-moe" },
+        { "architecture": "qwen4exp", "profile": "qwen4exp" },
+        { "architecture": "qwen4", "experts": 0, "profile": "qwen4-dense" }
+    ],
+    "models": {}
+}

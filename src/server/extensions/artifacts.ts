@@ -30,7 +30,7 @@ import {
     type ArtifactVersion,
 } from "../docs.ts";
 import { APP_ROOT } from "../config.ts";
-import type { PocketHost } from "../host.ts";
+import type { HadalHost } from "../host.ts";
 import { localFolder } from "../design/files.ts";
 import { loadDesignSystem } from "../design/tokens.ts";
 import { assetName, assetType } from "../http/artifact-assets.ts";
@@ -670,7 +670,7 @@ export function withoutInline(tool: ToolRegistration): ToolRegistration {
     } as ToolRegistration;
 }
 
-export default function createArtifacts(_host: PocketHost) {
+export default function createArtifacts(_host: HadalHost) {
     const artifact = defineTool({
         name: "artifact",
         description:

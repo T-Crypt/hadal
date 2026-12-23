@@ -35,22 +35,58 @@ jobs:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
                   persist-credentials: false
+            - name: Check out archived docs, when docs-archive exists
+              id: archive
+              continue-on-error: true
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  ref: docs-archive
+                  path: archived-docs
+                  persist-credentials: false
             - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
               with:
                   node-version: 24
                   cache: npm
                   cache-dependency-path: docs-site/package-lock.json
+            - name: Collect archived versions
+              id: versions
+              run: |
+                  versions=$(node -p "require('./package.json').version")
+
+                  if [ "${{ steps.archive.outcome }}" = "success" ]; then
+                      shopt -s nullglob
+
+                      for dir in archived-docs/v*/; do
+                          name=$(basename "$dir")
+                          versions="$versions,${name#v}"
+                      done
+                  fi
+
+                  echo "versions=$versions" >> "$GITHUB_OUTPUT"
             - name: Build the docs, with every link checked
               working-directory: docs-site
+              env:
+                  DOCS_VERSIONS: ${{ steps.versions.outputs.versions }}
               run: |
                   npm ci --ignore-scripts
                   npm run build
             - name: Lay the docs beside the product site
               run: |
-                  mkdir -p _site
-                  cp -R site/. _site/
                   mkdir -p _site/docs
+                  cp -R site/. _site/
                   cp -R docs-site/dist/. _site/docs/
+
+                  if [ "${{ steps.archive.outcome }}" = "success" ]; then
+                      shopt -s nullglob
+
+                      for dir in archived-docs/v*/; do
+                          name=$(basename "$dir")
+                          rm -rf "_site/docs/$name"
+                          cp -R "$dir" "_site/docs/$name"
+                      done
+                  fi
+
+                  node docs-site/scripts/versions.mjs _site/docs
             - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
               with:
                   path: _site

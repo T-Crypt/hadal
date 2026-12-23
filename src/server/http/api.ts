@@ -7,7 +7,12 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { homedir, networkInterfaces } from "node:os";
 import { dirname, join } from "node:path";
 import QRCode from "qrcode";
-import { MAX_PEEKS } from "../app.ts";
+import { MAX_PEEKS } from "../app/clients.ts";
+import {
+    ARCHIVE_PAGE_DEFAULT,
+    ARCHIVE_PAGE_MAX,
+    decodeArchiveCursor,
+} from "../app/session-list.ts";
 import {
     type Auth,
     COOKIE,
@@ -20,6 +25,7 @@ import {
     quickTunnelHost,
 } from "../auth.ts";
 import type { User } from "../config.ts";
+import type { BulkArchiveRequest } from "../commands.ts";
 import { MAX_AVATAR, readAvatar } from "../avatars.ts";
 import { describe, HttpError } from "../errors.ts";
 import { parseRemoteLocks } from "../folder-lock.ts";
@@ -618,8 +624,51 @@ export function createApi(options: HttpOptions, auth: Auth) {
             return json(response, 200, app.spend.summary(user));
         }
 
+        // The session list: the full catalogue for the CLI, or one page of archived sessions with `?archived=1`.
         if (first === "sessions" && second === undefined && method === "GET") {
-            return json(response, 200, app.sessions(user));
+            if (url.searchParams.get("archived") !== "1") {
+                return json(response, 200, app.sessions(user));
+            }
+
+            const rawBefore = url.searchParams.get("before");
+            const before =
+                rawBefore === null || rawBefore === "" ? undefined : decodeArchiveCursor(rawBefore);
+
+            if (rawBefore !== null && rawBefore !== "" && before === undefined) {
+                throw new HttpError(400, "Bad archive cursor");
+            }
+
+            const rawLimit = url.searchParams.get("limit");
+            let limit = ARCHIVE_PAGE_DEFAULT;
+
+            if (rawLimit !== null && rawLimit !== "") {
+                if (!/^\d+$/.test(rawLimit) || Number(rawLimit) < 1) {
+                    throw new HttpError(400, "limit must be a positive whole number");
+                }
+
+                limit = Math.min(Number(rawLimit), ARCHIVE_PAGE_MAX);
+            }
+
+            return json(
+                response,
+                200,
+                app.archivedPage(user, {
+                    ...(before === undefined ? {} : { before }),
+                    limit,
+                    q: url.searchParams.get("q") ?? "",
+                }),
+            );
+        }
+
+        // One session's row, for a tab opening an archived session by address when its list does not carry it.
+        if (first === "sessions" && second !== undefined && method === "GET") {
+            const session = await app.sessionSummaryLoaded(user, conversationId(second));
+
+            if (session === undefined) {
+                throw new HttpError(404, "No such session");
+            }
+
+            return json(response, 200, session);
         }
 
         if (first === "artifacts" && second === undefined && method === "GET") {
@@ -671,6 +720,13 @@ export function createApi(options: HttpOptions, auth: Auth) {
             );
         }
 
+        // Bulk archive active visible sessions matching the criteria, in batches of 50 commits; dryRun only counts.
+        if (first === "sessions" && second === "archive" && method === "POST") {
+            const body = await readJson<BulkArchiveRequest>(request);
+
+            return json(response, 200, await app.commands.archiveSessions(user, body));
+        }
+
         if (first === "sessions" && second !== undefined && method === "POST") {
             const body = await readJson<{ title?: string; archived?: boolean }>(request);
 
@@ -689,7 +745,12 @@ export function createApi(options: HttpOptions, auth: Auth) {
             app.requireSee(user, id);
 
             if (third === "browser") {
-                return browserRoutes(route, id, fourth, options.listen.port);
+                return browserRoutes(
+                    route,
+                    id,
+                    fourth,
+                    "port" in options.listen ? options.listen.port : undefined,
+                );
             }
 
             return conversationRoutes(route, id, parts);
@@ -1168,10 +1229,11 @@ export function createApi(options: HttpOptions, auth: Auth) {
             const loopback = /^https?:\/\/(localhost|127\.\d+\.\d+\.\d+|\[::1\])(:\d+)?$/.test(
                 here,
             );
-            const wildcard = options.listen.host === "0.0.0.0" || options.listen.host === "::";
+            const { listen } = options;
+            // A Unix socket has no address of its own: the reverse proxy's address (here) is the way in.
             const lan =
-                loopback && wildcard
-                    ? lanAddresses().map((address) => `http://${address}:${options.listen.port}`)
+                "port" in listen && loopback && (listen.host === "0.0.0.0" || listen.host === "::")
+                    ? lanAddresses().map((address) => `http://${address}:${listen.port}`)
                     : [];
             // A tunnel the launcher started is the way in for other devices.
             const tunnel = loopback ? app.access?.url : undefined;

@@ -1,4 +1,4 @@
-// The public types (`types/pocket.d.ts`) and the code agree: compiled by `npm run check`, never run. Each check goes both
+// The public types (`types/hadal.d.ts`) and the code agree: compiled by `npm run check`, never run. Each check goes both
 // ways: the real type fits the public one, and the public one promises nothing the real one lacks. An error names the
 // member that differs. `pocket` has no types in the code: `extension-ui.test.ts` compares its members.
 import type {
@@ -13,7 +13,7 @@ import type {
     LinkedSession as RealLinkedSession,
     LinkedSessionsApi as RealLinkedSessions,
     SessionsApi as RealSessions,
-    PocketHost,
+    HadalHost,
     AppEvents as RealAppEvents,
     SettingField as RealSettingField,
     AskRequest as RealAskRequest,
@@ -37,6 +37,7 @@ import type {
     ConversationWebRequest,
     HumanLinkedSession,
     HumanLinkedSessions,
+    Hadal,
     Host,
     LinkedSession,
     LinkedSessions,
@@ -58,7 +59,9 @@ import type {
     PublicPageRequest,
     Web,
     WebRequest,
-} from "../types/pocket.d.ts";
+} from "../types/hadal.d.ts";
+// The legacy type names stay as aliases of the current ones.
+import type { Pocket } from "../types/pocket.d.ts";
 
 /**
  * The host's members that only built-in modules use: not public, so not in the types. A new host member goes in the
@@ -75,26 +78,38 @@ type Internal =
     | "guard"
     | "schedules"
     | "background"
+    | "autoArchive"
     | "goals"
     | "browsers"
     | "memory"
+    | "ledger"
+    | "endpoints"
     // Oh-My-Pocket's own, for its built-in modules.
     | "routerFor"
     | "envFor"
+    | "sandbox"
     | "loopGuard"
+    | "profileFor"
+    | "profileForConversation"
+    | "profileHasAnchoredEdit"
     | "pruner"
     | "readOnlyCalls"
     | "reloadModule"
+    | "refreshExtension"
     | "hosts"
     | "folderLockCall"
     | "toolNames";
 
-type PublicHost = Pick<PocketHost, keyof Host>;
+type PublicHost = Pick<HadalHost, keyof Host>;
+
+export const legacyPocketType = (pocket: Hadal): Pocket => pocket;
+export const legacyPocketTypeBack = (pocket: Pocket): Hadal => pocket;
+export const legacyHostType = (host: HadalHost): import("../src/server/host.ts").PocketHost => host;
 
 export const host = (real: PublicHost): Host => real;
 export const hostBack = (types: Host): PublicHost => types;
 /** A member of the real host that is neither public nor internal. */
-export const hostMembers = (member: Exclude<keyof PocketHost, keyof Host | Internal>): never =>
+export const hostMembers = (member: Exclude<keyof HadalHost, keyof Host | Internal>): never =>
     member;
 
 export const web = (real: ExtensionWeb): Web => real;

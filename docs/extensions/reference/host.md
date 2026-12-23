@@ -4,7 +4,7 @@ The host is the first argument of a module's default export. A module uses it to
 
 The host does not change when a module reloads. It changes only when the server restarts. Thus a module that uses a member newer than the running server must check that the member is there. [Using the host](../host.md) tells you how.
 
-The types are `Host` and the types that it uses, in [types/pocket.d.ts](../../../types/pocket.d.ts). [Types for your editor](types.md) tells you how to import them.
+The types are `Host` and the types that it uses, in [types/hadal.d.ts](../../../types/hadal.d.ts). [Types for your editor](types.md) tells you how to import them.
 
 ## Running version
 
@@ -809,7 +809,11 @@ The host has more members, for HADAL's built-in modules only. They are not in th
 - `watches`: the pull request watches of sessions, for the `watch_pr` tool.
 - `repoWatches`: the task of repository watches, for the triggers module.
 - `hosts`: SSH hosts (`hosts.ts`): `usable()`, `get(name)`, and `envFor(name)`, where a call with `host` runs. A server from before the hosts module has none: check that it is there first.
+- `sandbox`: the general OS sandbox (`sandbox.ts`), `set({ mode, network })` returning a disposer; the built-in Sandbox module applies its settings through it. Internal: drop-ins cannot rely on it.
 - `pip`: what the tools of Lantern, the owner's assistant, do.
 - `pipCompaction`: Lantern's own summaries when its context is compacted.
+- `linkedSessions.read`: for `team read`. It returns a bounded slice of a linked peer's newest finished assistant answer without waking it, checks the requester and audience visibility before reading and again after its final wait, and accepts a report reference from a clipped report.
 - `gallery`: the extension gallery, for its own routes.
 - `updates`: updates of HADAL itself, for the Updates module's routes. Its status says how the copy was installed (`installKind`: `git`, `npm-global`, `npm-local`, `npx`, or `unknown`) and what stands in the way of an update from the app.
+- `reloadModule(file)`: loads a built-in module again, as an edit does, for a module whose settings change its shape.
+- `refreshExtension(extension)`: publishes an extension whose module changed its tools or namespaces in place, such as MCP server tools; check that it is a function before calling it, for an older server.

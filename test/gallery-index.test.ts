@@ -1,9 +1,9 @@
 // The gallery index that HADAL ships in site/: it reads as an index, and every file it pins is the file in this
 // repository. The build that publishes it is scripts/build-gallery-index.mjs; the modules it lists are the tested
 // examples in docs/examples/, and test/docs-examples.test.ts checks what each entry declares.
-import { POCKET_API } from "../src/server/extension-web.ts";
+import { HADAL_API } from "../src/server/extension-web.ts";
 import { parseIndex } from "../src/server/gallery/entry.ts";
-import { pocketVersion } from "../src/server/versions.ts";
+import { hadalVersion } from "../src/server/versions.ts";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -16,8 +16,8 @@ const EXAMPLES = fileURLToPath(new URL("../docs/examples/", import.meta.url));
 
 test("the shipped gallery index reads, and pins the files here", () => {
     const index = parseIndex(readFileSync(INDEX, "utf8"), {
-        api: POCKET_API,
-        version: pocketVersion(),
+        api: HADAL_API,
+        version: hadalVersion(),
     });
 
     assert.deepEqual(index.invalid, []);

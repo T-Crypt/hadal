@@ -1,23 +1,23 @@
 # Types for your editor
 
-[types/pocket.d.ts](../../../types/pocket.d.ts) has the types of HADAL's public extension API. With it, your editor completes names and finds mistakes, and HADAL reads the exact shapes. The reference pages give the same members in words.
+[types/hadal.d.ts](../../../types/hadal.d.ts) has the types of HADAL's public extension API. With it, your editor completes names and finds mistakes, and HADAL reads the exact shapes. The reference pages give the same members in words.
 
 ## Get the types
 
 Use one of these:
 
-1. **`_pocket.d.ts` in the drop-in folder.** HADAL makes this link to its types file each time that it starts, beside the `node_modules` link. Its leading `_` keeps it from loading as a module. The same import then works on all machines. If you point the link at another readable file, such as your own checkout's types, HADAL leaves it as it is. A file of your own with this name also stays.
-2. **The path in HADAL's folder:** `/path/to/hadal/types/pocket.d.ts`.
-3. **The copy on the documentation site:** the site in `docs-site/` puts one at `/hadal/docs/pocket.d.ts`.
+1. **`_hadal.d.ts` in the drop-in folder** (and the legacy `_pocket.d.ts` link). HADAL makes these links to its types file each time that it starts, beside the `node_modules` link. The leading `_` keeps them from loading as modules. The same import then works on all machines. If you point a link at another readable file, such as your own checkout's types, HADAL leaves it as it is. A file of your own with that name also stays.
+2. **The path in HADAL's folder:** `/path/to/hadal/types/hadal.d.ts`.
+3. **The copy on the documentation site:** the site in `docs-site/` puts one at `/hadal/docs/hadal.d.ts` (and the legacy `/hadal/docs/pocket.d.ts`).
 
-Where HADAL cannot make links (on Windows, or when the system refuses them), `_pocket.d.ts` is a copy of the types file instead. Its first line says so, and HADAL refreshes it at each start when the types change. Do not edit it.
+Where HADAL cannot make links (on Windows, or when the system refuses them), `_hadal.d.ts` and `_pocket.d.ts` are copies of the types file instead. Their first line says so, and HADAL refreshes them at each start when the types change. Do not edit them.
 
 ## Import the types
 
 Use `import type`. Node removes it, so the import has no effect when the module runs:
 
 ```typescript
-import type { Host, Web } from "./_pocket.d.ts";
+import type { Host, Web } from "./_hadal.d.ts";
 
 export default function setup(host: Host, web: Web) {
     web.route("GET", "status", () => ({ folder: host.dataDir }));
@@ -29,13 +29,13 @@ Do not write `import { type Host }`. The gallery's check reads that form as an i
 A browser module is JavaScript. Give the types in JSDoc:
 
 ```javascript
-/** @param {import("./_pocket.d.ts").Pocket} pocket */
+/** @param {import("./_hadal.d.ts").Hadal} pocket */
 export default function setup(pocket) {
     pocket.rail({ id: "usage", title: "Usage", icon: "pulse", run: () => {} });
 }
 ```
 
-From a browser module in a folder, the path is `../_pocket.d.ts`.
+From a browser module in a folder, the path is `../_hadal.d.ts` (`../_pocket.d.ts` still works).
 
 The types file imports types from Pi Durable, Pi AI, and Preact by package name. The drop-in folder's `node_modules` link gives them.
 
@@ -46,7 +46,7 @@ The types file imports types from Pi Durable, Pi AI, and Preact by package name.
 - [`Host`](host.md) and the types that it uses: `SafeText`, `LinkedSessions`, and `LinkedSession`.
 - [`Web`](web.md) and the types that it uses: `WebAccess`, `WebMethod`, `WebHandler`, and `WebRequest`.
 - [`Command`, `CommandContext`, and `CommandResult`](command-context.md).
-- [`Pocket`](pocket.md) and the types that it uses: `BrowserModule`, `Action`, the objects that you give (`RailSpec`, `MenuSpec`, `LauncherSpec`, `PageSpec`, `SheetSpec`, `ToolCallSpec`, `CallSummary`), `Added`, `PageProps`, `SheetProps`, and the props of the pieces.
+- [`Hadal`](pocket.md) (and its deprecated alias `Pocket`) and the types that it uses: `BrowserModule`, `Action`, the objects that you give (`RailSpec`, `MenuSpec`, `LauncherSpec`, `PageSpec`, `SheetSpec`, `ToolCallSpec`, `CallSummary`), `Added`, `PageProps`, `SheetProps`, and the props of the pieces.
 - `Module`, `Person`, `Role`, and `NoticeLevel`, on this page.
 - Since 0.22.0, experimental: `PublicPageHandler`, `PublicPageRequest`, `PublicPageAnswer`, `PublicLinks`, `PublicLinkRequest`, and `PublicLinkInfo` ([Public pages](../public-pages.md)); `AskRequest`, `AskField`, `AskAnswer`, `HiddenValue`, `CommandRun`, `CommandEnvProvider`, `BrowserPageHandle`, `BrowserControl`, and `BrowserTarget` ([People's values](../people-values.md)); `AppEvents`, `AppEventName`, `SettingField`, and `SettingValue` ([Events, services, and settings](../services-settings.md)).
 
@@ -135,6 +135,6 @@ HADAL's checks fail when the types file and its code do not agree:
 
 - In `npm run check`, `test/public-types.ts` compares the real host, `web`, and command context with the public types, in both directions. It also fails for a new host member that is neither in the types file nor in its list of internal members.
 - In `npm run check`, `test/types-file.ts` checks the types file itself.
-- In `npm test`, `test/extension-ui.test.ts` compares the members of the real `pocket` with `Pocket`.
+- In `npm test`, `test/extension-ui.test.ts` compares the members of the real `pocket` with `Hadal`.
 
 A change that adds a member also adds it to the types file, with `@since`, and to its reference page.

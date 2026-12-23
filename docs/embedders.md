@@ -2,7 +2,7 @@
 
 An **embedder** is an app that shows HADAL's web app inside itself: an Electron or Tauri wrapper on a computer, for example, or a phone app with a web view, with notifications, a badge, or a menu of its own. HADAL stays a web app on its server; the embedder loads the server's address, and the person signs in there as in a browser.
 
-A browser tab cannot do some things that such an app can, and Web Push does not reach a page in Electron. The **app bridge** joins the two: the embedder puts `window.pocketHost` in the page, and HADAL uses what it offers. HADAL knows nothing else about the embedder: not its name, not what kind of app it is, not what it runs on. In a browser there is no app bridge, and nothing changes.
+A browser tab cannot do some things that such an app can, and Web Push does not reach a page in Electron. The **app bridge** joins the two: the embedder puts `window.pocketHost` in the page (the name is kept for compatibility), and HADAL uses what it offers. HADAL knows nothing else about the embedder: not its name, not what kind of app it is, not what it runs on. In a browser there is no app bridge, and nothing changes.
 
 ## Finding HADAL
 
@@ -56,7 +56,7 @@ A page in an Electron window keeps running at full speed while the window hides 
 
 ### Notifications
 
-The server decides as for Web Push (`alerts.ts`): who can see the session, the kinds each person turned on in Menu → Notifications, and whether they are looking at it. Then it sends the message through Web Push to their subscribed devices, and to each of their embedders' connections (`PocketApp.notifyEmbedders`). An embedder that is not running gets nothing: nothing waits for it.
+The server decides as for Web Push (`alerts.ts`): who can see the session, the kinds each person turned on in Menu → Notifications, and whether they are looking at it. Then it sends the message through Web Push to their subscribed devices, and to each of their embedders' connections (`HadalApp.notifyEmbedders`). An embedder that is not running gets nothing: nothing waits for it.
 
 ```js
 {

@@ -23,12 +23,15 @@ import {
     attempt,
     canSteer,
     chatReadStored,
+    closeSheet,
     collab,
     navigate,
     notify,
     isUnread,
+    loadArchivePage,
     openSheet,
     scoped,
+    sessionById,
     sessionUnread,
     setChatReadAt,
     setUnread,
@@ -51,10 +54,12 @@ import {
     formatWhen,
     html,
     Icon,
+    Loader,
     memo,
     NO_HOVER,
     railState,
     scrimPress,
+    Sheet,
     shortPath,
     Slide,
     timeAgo,
@@ -101,7 +106,10 @@ export async function setArchived(ids, archived, { undo = true } = {}) {
     }
 
     const titles = new Map(
-        store.state.sessions.map((session) => [session.id, session.title ?? "New session"]),
+        [...store.state.sessions, ...store.state.archive.rows].map((session) => [
+            session.id,
+            session.title ?? "New session",
+        ]),
     );
 
     markMoving(ids, archived);
@@ -115,6 +123,31 @@ export async function setArchived(ids, archived, { undo = true } = {}) {
         ids.filter((id) => !done.includes(id)),
         archived,
     );
+
+    if (done.length > 0) {
+        const moved = new Set(done);
+
+        store.set((state) => {
+            const rows = archived
+                ? state.archive.rows
+                : state.archive.rows.filter((row) => !moved.has(row.id));
+            const removed = state.archive.rows.length - rows.length;
+            const added = archived && state.archive.query === "" ? done.length : 0;
+            const total =
+                removed > 0
+                    ? Math.max(0, state.archive.total - removed)
+                    : added > 0
+                      ? state.archive.total + added
+                      : state.archive.total;
+
+            if (rows === state.archive.rows && total === state.archive.total) {
+                return {};
+            }
+
+            return { archive: { ...state.archive, rows, total } };
+        });
+    }
+
     const failed = results.find((result) => result.status === "rejected");
 
     if (failed) {
@@ -170,6 +203,318 @@ export async function setArchived(ids, archived, { undo = true } = {}) {
             () => navigate(kept[0].id, { sheet: { type: "schedules" } }),
         );
     }
+}
+
+const BULK_ARCHIVE_DEFAULTS = { days: "30", folder: "", model: "", q: "" };
+
+/** The bulk archive request for a dialog form, or null when the days field is not a number of days. */
+function bulkCriteriaOf(form) {
+    const criteria = {};
+    const days = form.days.trim();
+
+    if (days !== "") {
+        const value = Number(days);
+
+        if (!Number.isFinite(value) || value < 0) {
+            return null;
+        }
+
+        criteria.olderThanDays = value;
+    }
+
+    if (form.folder.trim() !== "") {
+        criteria.folder = form.folder.trim();
+    }
+
+    if (form.model.trim() !== "") {
+        criteria.model = form.model.trim();
+    }
+
+    if (form.q.trim() !== "") {
+        criteria.q = form.q.trim();
+    }
+
+    return criteria;
+}
+
+const plural = (count, word) =>
+    `${count} ${word}${count === 1 ? "" : word === "batch" ? "es" : "s"}`;
+
+function skippedText(skipped) {
+    const parts = [];
+
+    if (skipped.busy > 0) {
+        parts.push(`${plural(skipped.busy, "busy session")}`);
+    }
+
+    if (skipped.repeating > 0) {
+        parts.push(
+            `${skipped.repeating} with repeating schedule${skipped.repeating === 1 ? "" : "s"}`,
+        );
+    }
+
+    return parts.join(" and ");
+}
+
+/**
+ * Bulk archive: choose which active sessions match (idle days, folder, model, or words), see the count from a dry run,
+ * confirm, and watch the result as each batch of 50 updates the session list. Nothing is deleted; archived sessions
+ * come back from the Archived tab.
+ */
+export function BulkArchiveSheet() {
+    const [form, setForm] = useState(BULK_ARCHIVE_DEFAULTS);
+    const [preview, setPreview] = useState(null);
+    const [checking, setChecking] = useState(true);
+    const [running, setRunning] = useState(false);
+    const [result, setResult] = useState(null);
+    const [error, setError] = useState(null);
+    const alive = useRef(true);
+    const criteria = bulkCriteriaOf(form);
+    const key = criteria === null ? "invalid" : JSON.stringify(criteria);
+
+    useEffect(
+        () => () => {
+            alive.current = false;
+        },
+        [],
+    );
+
+    useEffect(() => {
+        setResult(null);
+
+        if (criteria === null) {
+            setPreview(null);
+            setChecking(false);
+            setError("Enter idle days as a number, 0 or more.");
+
+            return undefined;
+        }
+
+        let cancelled = false;
+
+        setPreview(null);
+        setChecking(true);
+        setError(null);
+
+        const timer = setTimeout(() => {
+            actions.archiveSessions({ ...criteria, dryRun: true }).then(
+                (answer) => {
+                    if (!cancelled) {
+                        setPreview(answer);
+                        setChecking(false);
+                    }
+                },
+                (failure) => {
+                    if (!cancelled) {
+                        setPreview(null);
+                        setChecking(false);
+                        setError(failure?.message ?? String(failure));
+                    }
+                },
+            );
+        }, 250);
+
+        return () => {
+            cancelled = true;
+            clearTimeout(timer);
+        };
+    }, [key]);
+
+    const update = (field, value) => {
+        setForm((before) => ({ ...before, [field]: value }));
+    };
+
+    const confirm = async () => {
+        if (criteria === null || preview === null || preview.eligible === 0 || running) {
+            return;
+        }
+
+        setRunning(true);
+        setResult(null);
+        setError(null);
+
+        try {
+            const answer = await actions.archiveSessions(criteria);
+
+            if (alive.current) {
+                setResult(answer);
+            }
+
+            if (answer.archived > 0) {
+                notify(
+                    "info",
+                    `Archived ${plural(answer.archived, "session")}. Bring them back from the Archived tab.`,
+                );
+                void loadArchivePage({ query: store.state.archive.query, reset: true });
+            }
+
+            if (answer.error !== undefined) {
+                notify(
+                    "error",
+                    `Bulk archive stopped after ${plural(answer.archived, "session")}: ${answer.error}`,
+                );
+            }
+        } catch (failure) {
+            const message = failure?.message ?? String(failure);
+
+            if (alive.current) {
+                setError(message);
+            }
+
+            notify("error", message);
+        } finally {
+            if (alive.current) {
+                setRunning(false);
+            }
+        }
+    };
+
+    const activeIds = new Set(store.state.sessions.map((session) => session.id));
+    const doneNow =
+        running && preview !== null
+            ? preview.remainingIds.filter((id) => !activeIds.has(id)).length
+            : 0;
+    const skippedTotal = preview === null ? 0 : preview.skipped.busy + preview.skipped.repeating;
+
+    return html`<${Sheet}
+        title="Bulk archive"
+        onClose=${running ? () => {} : closeSheet}
+    >
+        <p class="muted small">
+            Archives active sessions you can see that match. Only the archived flag changes: nothing is deleted, and
+            sessions with a run in progress or a repeating schedule are skipped. Bring sessions back from the Archived
+            tab.
+        </p>
+        <div class="field">
+            <div class="label">Older than (days)</div>
+            <input
+                autofocus
+                type="number"
+                min="0"
+                step="1"
+                inputmode="numeric"
+                aria-label="Older than days"
+                data-part="bulk-days"
+                value=${form.days}
+                disabled=${running}
+                placeholder="any age"
+                onInput=${(event) => update("days", event.currentTarget.value)}
+            />
+        </div>
+        <div class="field">
+            <div class="label">Folder contains (optional)</div>
+            <input
+                aria-label="Folder contains"
+                data-part="bulk-folder"
+                value=${form.folder}
+                disabled=${running}
+                placeholder="any folder"
+                onInput=${(event) => update("folder", event.currentTarget.value)}
+            />
+        </div>
+        <div class="field">
+            <div class="label">Model contains (optional)</div>
+            <input
+                aria-label="Model contains"
+                data-part="bulk-model"
+                value=${form.model}
+                disabled=${running}
+                placeholder="any model"
+                onInput=${(event) => update("model", event.currentTarget.value)}
+            />
+        </div>
+        <div class="field">
+            <div class="label">Words in title, folder, or model (optional)</div>
+            <input
+                aria-label="Words in title, folder, or model"
+                data-part="bulk-words"
+                value=${form.q}
+                disabled=${running}
+                placeholder="any title or folder"
+                onInput=${(event) => update("q", event.currentTarget.value)}
+            />
+        </div>
+        ${checking && !running && html`<${Loader} label="Counting matches" />`}
+        ${
+            error !== null &&
+            !running &&
+            html`<p class="muted small" data-part="bulk-error" role="alert">${error}</p>`
+        }
+        ${
+            preview !== null &&
+            !running &&
+            error === null &&
+            html`<div class="bulk-preview" data-part="bulk-preview" role="status">
+                ${
+                    preview.matched === 0
+                        ? html`<p>No active sessions match.</p>`
+                        : html`<p>
+                              <b>${plural(preview.matched, "session")} match.</b>
+                              ${
+                                  preview.eligible === 0
+                                      ? `Nothing to archive: ${skippedText(preview.skipped)} ${skippedTotal === 1 ? "is" : "are"} skipped.`
+                                      : `${plural(preview.eligible, "session")} will be archived${
+                                            skippedTotal > 0
+                                                ? `; ${skippedText(preview.skipped)} ${skippedTotal === 1 ? "is" : "are"} skipped`
+                                                : ""
+                                        }.`
+                              }
+                          </p>`
+                }
+            </div>`
+        }
+        ${
+            running &&
+            preview !== null &&
+            html`<p class="muted small" data-part="bulk-progress" role="status" aria-live="polite">
+                Archiving… ${doneNow} of ${preview.eligible}.
+            </p>`
+        }
+        ${
+            result !== null &&
+            html`<div class="bulk-result" data-part="bulk-result" role="status">
+                ${
+                    result.error !== undefined
+                        ? html`<p>
+                              <b>Archived ${result.archived} of ${result.eligible} sessions in ${plural(result.batches, "batch")}.</b>
+                              ${result.remaining} remain active.
+                          </p>
+                          <p class="muted small">Stopped: ${result.error}</p>
+                          <p class="muted small">Finished batches stay archived. Nothing was rolled back or deleted.</p>`
+                        : html`<p>
+                              <b>Archived ${plural(result.archived, "session")} in ${plural(result.batches, "batch")}.</b>
+                          </p>
+                          <p class="muted small">Nothing was deleted. Bring them back from the Archived tab.</p>`
+                }
+                ${
+                    skippedTotal > 0 &&
+                    html`<p class="muted small">Skipped ${skippedText(result.skipped)}.</p>`
+                }
+            </div>`
+        }
+        <div class="sheet-actions">
+            <button class="button" onClick=${closeSheet} disabled=${running}>
+                ${result === null ? "Cancel" : "Close"}
+            </button>
+            ${
+                result === null &&
+                html`<button
+                    class="button primary"
+                    data-part="bulk-confirm"
+                    disabled=${checking || running || preview === null || preview.eligible === 0}
+                    onClick=${confirm}
+                >
+                    ${
+                        running
+                            ? "Archiving…"
+                            : preview !== null && preview.eligible > 0
+                              ? `Archive ${plural(preview.eligible, "session")}`
+                              : "Archive"
+                    }
+                </button>`
+            }
+        </div>
+    <//>`;
 }
 
 /**
@@ -409,7 +754,7 @@ function hitOf(session, needle, home) {
 }
 
 /** Failed subagents nobody has dealt with (seen or dismissed), of a session's counts or the rail's totals. */
-const failing = (counts) => (counts.failed ?? 0) - (counts.dealt ?? 0);
+export const failing = (counts) => (counts.failed ?? 0) - (counts.dealt ?? 0);
 
 const failedRun = (session, state = store.state) =>
     session.failed === true && (isUnread(session.id) || finishedUnseen(session, state));
@@ -426,7 +771,7 @@ function needOf(session, state = store.state) {
     return failing(session.subagents ?? {}) > 0 ? "agents" : null;
 }
 
-function needsYouCount(sessions = store.state.sessions, state = store.state) {
+export function needsYouCount(sessions = store.state.sessions, state = store.state) {
     return sessions.reduce(
         (sum, session) => sum + (!session.archived && needOf(session, state) ? 1 : 0),
         0,
@@ -1331,7 +1676,7 @@ function TabMarker({ tabs, at }) {
 const TABS = [
     ["priority", "Priority"],
     ["recent", "Recent"],
-    ["folders", "Folders"],
+    ["folders", "Environments"],
     ["archived", "Archived"],
 ];
 
@@ -1393,7 +1738,7 @@ const ROW_KEYS = [
 ];
 
 function AllSessions({ compact = false }) {
-    const { sessions, sessionsLoaded, server, pinned } = store.state;
+    const { sessions, sessionsLoaded, server, pinned, archive } = store.state;
     const team = teamOf(sessions);
     const canStart = canSteer() && !scoped();
     const [query, setQueryState] = useState(() => (compact ? "" : listKept.query));
@@ -1543,7 +1888,9 @@ function AllSessions({ compact = false }) {
     const listFor = (needle) => {
         // Extensions' filters that are on (`pocket.sessionFilter`): a session shows only when each keeps it.
         const kept = sessionFilterTest();
-        const shown = sessions.filter(
+        // The Archived tab reads only its loaded server pages; the active tabs read `state.sessions` (active only).
+        const source = archived ? archive.rows : sessions;
+        const shown = source.filter(
             (session) =>
                 Boolean(session.archived) === archived &&
                 (needle === "" || haystackOf(session, home).includes(needle)) &&
@@ -1599,6 +1946,7 @@ function AllSessions({ compact = false }) {
 
     const from = [
         sessions,
+        archive,
         pinned,
         tab,
         home,
@@ -1617,6 +1965,48 @@ function AllSessions({ compact = false }) {
     const base = useMemo(() => listFor(""), from);
     const found = useMemo(() => (searching ? listFor(needle) : null), [...from, needle]);
     const { shown, kept, groups } = found ?? base;
+
+    // The Archived tab asks the server for page 1 when it opens and again when its search changes; deeper pages
+    // follow when the sentinel at its end comes into view.
+    useEffect(() => {
+        if (!archived || !sessionsLoaded) {
+            return;
+        }
+
+        void loadArchivePage({ query: needle, reset: true });
+    }, [archived, needle, sessionsLoaded]);
+
+    const more = useRef(null);
+
+    useEffect(() => {
+        if (!archived || archive.cursor === null || archive.loading) {
+            return undefined;
+        }
+
+        const sentinel = more.current;
+        const root = list.current;
+
+        if (sentinel === null || root === null) {
+            return undefined;
+        }
+
+        if (typeof IntersectionObserver !== "function") {
+            return undefined;
+        }
+
+        const observer = new IntersectionObserver(
+            (entries) => {
+                if (entries.some((entry) => entry.isIntersecting)) {
+                    void loadArchivePage({ query: needle, reset: false });
+                }
+            },
+            { root, rootMargin: "200px 0px" },
+        );
+
+        observer.observe(sentinel);
+
+        return () => observer.disconnect();
+    }, [archived, archive.cursor, archive.loading, needle, groups]);
 
     // Folded groups: a group's key is in `closed`; Quiet starts folded, and `!key` there says it was opened.
     const isClosed = (key) =>
@@ -1767,7 +2157,7 @@ function AllSessions({ compact = false }) {
      * the word there and raise its Copy bar over the sheet.
      */
     const press = (event, id, setPressing) => {
-        const session = sessions.find((each) => each.id === id);
+        const session = sessionById(id);
 
         // Nothing to offer: an archived session, for someone who cannot bring it back.
         if (!event.isPrimary || !session || (session.archived && !canSteer())) {
@@ -1782,7 +2172,7 @@ function AllSessions({ compact = false }) {
 
         const open = setTimeout(() => {
             // Gone meanwhile (someone deleted it): nothing to open.
-            if (!store.state.sessions.some((each) => each.id === id)) {
+            if (sessionById(id) === undefined) {
                 return stop();
             }
 
@@ -1875,7 +2265,7 @@ function AllSessions({ compact = false }) {
         }
 
         event.preventDefault();
-        const session = sessions.find((each) => each.id === id);
+        const session = sessionById(id);
 
         if (event.ctrlKey || !session || (session.archived && !canSteer())) {
             return;
@@ -2084,7 +2474,7 @@ function AllSessions({ compact = false }) {
     const review = (id) => setAsking((now) => (now === id ? null : id));
 
     const answer = async (id, askId, allow) => {
-        const ask = store.state.sessions.find((each) => each.id === id)?.approval;
+        const ask = sessionById(id)?.approval;
 
         // The row answers the call it showed, never another: one answered elsewhere meanwhile is not answered for it.
         if (ask?.id !== askId) {
@@ -2171,7 +2561,7 @@ function AllSessions({ compact = false }) {
     }, [sessions]);
 
     const dismissOne = (id) => {
-        const session = sessions.find((each) => each.id === id);
+        const session = sessionById(id);
 
         if (session) {
             dismissFailures([session]);
@@ -2181,7 +2571,7 @@ function AllSessions({ compact = false }) {
     const dismissAll = (rows) => dismissFailures(rows.map((row) => row.session));
 
     const readOne = (id) => {
-        const session = sessions.find((each) => each.id === id);
+        const session = sessionById(id);
 
         if (session) {
             markRead([session], { say: false });
@@ -2532,6 +2922,18 @@ function AllSessions({ compact = false }) {
             <span class="sessions-name" data-part="session-list-title">Sessions</span>
             <span class="sessions-count">${sessionsLoaded ? count : ""}</span>
             ${
+                canSteer() &&
+                html`<button
+                    class="icon-button session-bulk"
+                    data-part="bulk-archive"
+                    title="Bulk archive sessions"
+                    aria-label="Bulk archive sessions"
+                    onClick=${() => openSheet({ type: "bulk-archive" })}
+                >
+                    <${Icon} name="archive" size=${15} />
+                </button>`
+            }
+            ${
                 canStart &&
                 html`<button
                     class="new-button"
@@ -2629,7 +3031,13 @@ function AllSessions({ compact = false }) {
                     class=${tab === key ? "on" : ""}
                     onClick=${() => setTab(key)}
                 >
-                    ${key === "archived" ? html`<${Icon} name="archive" size=${14} />` : label}
+                    ${
+                        key === "archived"
+                            ? html`<${Icon} name="archive" size=${14} />`
+                            : key === "folders"
+                              ? html`<span class="tab-compat" hidden>Folders</span><span class="tab-label">${label}</span>`
+                              : label
+                    }
                     ${
                         key === "priority" &&
                         needCount > 0 &&
@@ -2651,10 +3059,14 @@ function AllSessions({ compact = false }) {
             tabindex="-1"
             onScroll=${(event) => !compact && (listKept.scroll = event.currentTarget.scrollTop)}
         >
-            ${!sessionsLoaded && html`<${LoadingSessions} />`}
+            ${
+                (!sessionsLoaded || (archived && archive.loading && archive.rows.length === 0)) &&
+                html`<${LoadingSessions} />`
+            }
             ${
                 sessionsLoaded &&
                 shown.length === 0 &&
+                !(archived && archive.loading) &&
                 html`<div class="sessions-empty">
                     ${kept !== null && !needle ? "No sessions match the filters." : archived ? "No archived sessions." : needle ? "No matches." : "No sessions yet. Start one with New."}
                 </div>`
@@ -2672,6 +3084,16 @@ function AllSessions({ compact = false }) {
             }
             ${searching && sectionsOf(groups, needle, fills.current.matches, "matches")}
             <${Kept} hidden=${searching}>${baseSections}<//>
+            ${
+                archived &&
+                archive.cursor !== null &&
+                html`<div
+                    class="archive-more"
+                    data-part="archive-more"
+                    aria-hidden="true"
+                    ref=${more}
+                ></div>`
+            }
         </div>
         ${
             chosen.length > 0 &&
@@ -2728,6 +3150,7 @@ function AllSessions({ compact = false }) {
  */
 const LIST_KEYS = [
     "sessions",
+    "archive",
     "sessionsLoaded",
     "server",
     "me",
@@ -2783,6 +3206,7 @@ export const toggleBoard = (which = "subagents") =>
                   drawer: false,
                   routersOpen: false,
                   page: null,
+                  hub: null,
                   sheet: null,
               },
     );
@@ -3026,7 +3450,7 @@ function Rail({ foldable = false, folded = false }) {
             class="rail-button rail-me"
             data-part="rail-button"
             title=${`${me?.name ?? ""} · ${role}`}
-            aria-label="Your name"
+            aria-label=${`Your name: ${me?.name ?? ""}, ${initials(me?.name ?? "")}`}
             onClick=${() => openSheet({ type: "name" })}
         >
             ${me && html`<${Avatar} person=${store.state.users.find((each) => each.id === me.id) ?? me} size=${30} />`}
@@ -3071,7 +3495,7 @@ const LIST_MIN = 204;
 const LIST_MAX = 464;
 
 /** The sidebar's usual width, the rail and its list together: the one a new browser starts with (theme.js). */
-export const SIDEBAR_WIDTH = 312;
+export const SIDEBAR_WIDTH = 368;
 
 /** Drag the sidebar's right edge to resize its list; a double click puts it back to its usual width. */
 export function ResizeHandle() {
@@ -3085,7 +3509,8 @@ export function ResizeHandle() {
         }
 
         event.preventDefault();
-        const sidebar = event.currentTarget.parentElement;
+        const sidebar =
+            event.currentTarget.closest(".sidebar") ?? event.currentTarget.parentElement;
         const box = sidebar.getBoundingClientRect();
         // The rail and the borders, which keep their width.
         const rest = sidebar.offsetWidth - (sidebar.querySelector(".sessions")?.offsetWidth ?? 0);

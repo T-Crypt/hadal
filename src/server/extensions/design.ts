@@ -15,7 +15,7 @@ import {
     DesignCommentsDoc,
     type DesignItem,
 } from "../docs.ts";
-import type { ConversationWebRequest, ExtensionWeb, PocketHost } from "../host.ts";
+import type { ConversationWebRequest, ExtensionWeb, HadalHost } from "../host.ts";
 import { systemRoutes } from "./design/system-routes.ts";
 
 /** An artifact as the index keeps it, with the fields of bundles (`group`, `kind`) that an older index lacks. */
@@ -141,7 +141,7 @@ export function cleanTweaks(web: Pick<ExtensionWeb, "error">, value: unknown) {
     return values;
 }
 
-export default async function createDesign(host: PocketHost, web?: ExtensionWeb) {
+export default async function createDesign(host: HadalHost, web?: ExtensionWeb) {
     const extension = defineExtension({
         name: "pocket-design",
         tools: designTools(host),

@@ -43,6 +43,7 @@ import {
     checkSettings,
     type SettingField,
     type SettingValue,
+    settingIsSet,
     settingValue,
 } from "./extension-settings.ts";
 import type { PublicLinks } from "./public-links.ts";
@@ -52,9 +53,13 @@ import type { PublicLinks } from "./public-links.ts";
  * use changes in a way that breaks them; additions keep it. 2 since 0.19.0: Pi Durable 1.2 renamed a tool result's
  * `content` to `output`, which breaks a hook or a wrap that returns `content`.
  */
-export const POCKET_API = 2;
+export const HADAL_API = 2;
 /** The oldest version that modules can still be written for: they load (rule A9 of api-stability.md). */
-export const OLDEST_POCKET_API = 1;
+export const OLDEST_HADAL_API = 1;
+/** @deprecated Use `HADAL_API`. */
+export const POCKET_API = HADAL_API;
+/** @deprecated Use `OLDEST_HADAL_API`. */
+export const OLDEST_POCKET_API = OLDEST_HADAL_API;
 
 const METHODS: ReadonlySet<string> = new Set(["GET", "POST", "PUT", "PATCH", "DELETE"]);
 const ACCESS: ReadonlySet<string> = new Set(["owner", "steer", "view"]);
@@ -111,6 +116,7 @@ export const BUILT_IN_COMMANDS: ReadonlySet<string> = new Set([
     "changes",
     "branch",
     "pip",
+    "lantern",
     "peek",
     "artifacts",
     "login",
@@ -129,7 +135,7 @@ const MAX_COMMAND_TEXT = 200;
 export type RegisteredCommand = CommandInfo & Pick<ExtensionCommand, "handler"> & { file: string };
 
 /** Marks the errors a module made with `web.error`: only their status and words reach the browser as they are. */
-const EXPOSED = Symbol("pocket.webError");
+const EXPOSED = Symbol("hadal.webError");
 
 /** An error a module made with `web.error`, to answer with: its status and its words, for whoever asked. */
 export function exposedError(error: unknown): { status: number; message: string } | undefined {
@@ -343,7 +349,7 @@ export class ExtensionWebs {
         };
 
         const web: ExtensionWeb = {
-            api: POCKET_API,
+            api: HADAL_API,
             module: part.module,
             route: (method, path, handle, options) => {
                 open("route");
@@ -504,6 +510,17 @@ export class ExtensionWebs {
                 }
 
                 return settingValue(field, this.#options.settings?.(part.module) ?? {});
+            },
+            settingSet: (name) => {
+                const field = part.settings?.find((each) => each.name === name);
+
+                if (field === undefined) {
+                    throw new Error(
+                        `web.settingSet: ${String(name)} is not one of the module's settings`,
+                    );
+                }
+
+                return settingIsSet(field, this.#options.settings?.(part.module) ?? {});
             },
             onSettings: (listener) => {
                 if (typeof listener !== "function") {
@@ -880,7 +897,7 @@ export class ExtensionWebs {
         const part = this.#parts.get(module);
 
         if (part?.client !== undefined) {
-            this.#options.deliver?.(part, part.client.access, "pocket:settings", null);
+            this.#options.deliver?.(part, part.client.access, "hadal:settings", null);
         }
 
         for (const listener of [...(part?.settingsListeners ?? [])]) {

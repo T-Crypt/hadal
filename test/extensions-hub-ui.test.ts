@@ -31,7 +31,7 @@ ${body}export default () => defineExtension({ name: "hub-clock" });
         tags: ["test"],
         author: { name: "Someone" },
         version,
-        source: { repo: "someone/pocket-clock", commit },
+        source: { repo: "someone/hadal-clock", commit },
         files: [
             {
                 name: FILE,
@@ -54,7 +54,7 @@ ${body}export default () => defineExtension({ name: "hub-clock" });
         },
     };
 
-    served.set(`https://raw.githubusercontent.com/someone/pocket-clock/${commit}/${FILE}`, source);
+    served.set(`https://raw.githubusercontent.com/someone/hadal-clock/${commit}/${FILE}`, source);
     served.set(INDEX, JSON.stringify({ format: 1, extensions: [entry] }));
 
     return { source, pin: pinOf(parseEntry(entry)) };

@@ -4,8 +4,8 @@
  */
 import { obj, str } from "@earendil-works/pi-schema";
 import { defineExtension, defineTool } from "@earendil-works/pi-durable";
-// A type import is gone when the module runs. In the drop-in folder, import the types from "./_pocket.d.ts".
-import type { Web } from "../../types/pocket.d.ts";
+// A type import is gone when the module runs. In the drop-in folder, import the types from "./_hadal.d.ts".
+import type { Web } from "../../types/hadal.d.ts";
 
 /** The start of a note nobody wrote. A message a person sends that starts this way stays theirs. */
 const NOTE = "NOTE ";

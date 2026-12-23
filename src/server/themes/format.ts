@@ -75,7 +75,7 @@ export function plainLine(value: unknown, where: string, max: number): string {
 }
 
 /** `theme.json`, read strictly. Fields it does not know are left out, so a newer theme still reads here. */
-export function parseManifest(text: string, pocketVersion: string): Manifest {
+export function parseManifest(text: string, hadalVersion: string): Manifest {
     let value: unknown;
 
     try {
@@ -119,7 +119,7 @@ export function parseManifest(text: string, pocketVersion: string): Manifest {
         }
     }
 
-    if (manifest.minPocket !== undefined && !atLeast(pocketVersion, manifest.minPocket)) {
+    if (manifest.minPocket !== undefined && !atLeast(hadalVersion, manifest.minPocket)) {
         throw new ThemeProblem(`it needs HADAL ${manifest.minPocket} or newer`);
     }
 

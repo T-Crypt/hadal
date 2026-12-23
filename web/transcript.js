@@ -38,6 +38,7 @@ import {
     navigate,
     notify,
     openSheet,
+    sessionById,
     store,
     TRANSCRIPT_ROWS,
     viewSynced,
@@ -604,8 +605,7 @@ const LINKED_FOLD_CHARS = 900;
 function LinkedMessage({ entry, view, address, text, attachments, fresh }) {
     const [open, setOpen] = useState(false);
     const id = view.linkedPeers?.[address];
-    const session =
-        id === undefined ? undefined : store.state.sessions.find((each) => each.id === id);
+    const session = id === undefined ? undefined : sessionById(id);
     const name = session ? (session.title ?? "New session") : undefined;
     const lines = text.split("\n").length;
     const folds = lines > LINKED_FOLD_LINES || text.length > LINKED_FOLD_CHARS;
@@ -1587,12 +1587,12 @@ const openedGroups = new Map();
 const GROUP_STEPS = 24;
 const wholeGroups = new Map();
 /**
- * The answer a jump asked to see last (`jumpToEntry` in chat.js says so with a `pocket:reveal` event), and when: a group
+ * The answer a jump asked to see last (`jumpToEntry` in chat.js says so with a `hadal:reveal` event), and when: a group
  * that shows only after the jump moved the rows shown opens when it first draws. Groups already shown hear the event.
  */
 let revealing = { entryId: null, at: 0 };
 
-document.addEventListener("pocket:reveal", (event) => {
+document.addEventListener("hadal:reveal", (event) => {
     revealing = { entryId: event.detail, at: Date.now() };
     noteRevealed(event.detail);
 });
@@ -1777,9 +1777,9 @@ function ActivityGroup({
             }
         };
 
-        document.addEventListener("pocket:reveal", reveal);
+        document.addEventListener("hadal:reveal", reveal);
 
-        return () => document.removeEventListener("pocket:reveal", reveal);
+        return () => document.removeEventListener("hadal:reveal", reveal);
     }, [anchors, id]);
 
     return html`<div
@@ -2877,7 +2877,7 @@ function rowDeps(entry) {
 
         if (address !== undefined) {
             const id = view.linkedPeers?.[address];
-            const session = store.state.sessions.find((each) => each.id === id);
+            const session = sessionById(id);
 
             deps.push(id, session === undefined ? undefined : (session.title ?? ""));
         }
@@ -4070,14 +4070,14 @@ export function Transcript() {
         const back = () => (jumping.current = false);
         const takes = ["wheel", "touchstart", "pointerdown", "keydown"];
 
-        document.addEventListener("pocket:reveal", away);
+        document.addEventListener("hadal:reveal", away);
 
         for (const name of takes) {
             document.addEventListener(name, back, { capture: true, passive: true });
         }
 
         return () => {
-            document.removeEventListener("pocket:reveal", away);
+            document.removeEventListener("hadal:reveal", away);
 
             for (const name of takes) {
                 document.removeEventListener(name, back, { capture: true });
@@ -4149,8 +4149,8 @@ export function Transcript() {
     }
 
     if (!view.conversation || held) {
-        const { connection, sessions, conversationId } = store.state;
-        const title = sessions.find((session) => session.id === conversationId)?.title;
+        const { connection, conversationId } = store.state;
+        const title = sessionById(conversationId)?.title;
         const caption =
             connection === "connecting"
                 ? "connecting"
@@ -4217,9 +4217,8 @@ export function Transcript() {
     const conversation = view.conversation;
     const started = runStart(conversation.id, entries, busy);
     // Only a session this person can see is in their list.
-    const { sessions, sessionsLoaded } = store.state;
-    const source =
-        conversation.forkedFrom && sessions.find((each) => each.id === conversation.forkedFrom.id);
+    const { sessionsLoaded } = store.state;
+    const source = conversation.forkedFrom && sessionById(conversation.forkedFrom.id);
     // The last run failed with no answer that says so (its compaction failed, say): the line stays until a run starts.
     // A failed answer after the newest message says it under itself already.
     const said =
@@ -4228,7 +4227,9 @@ export function Transcript() {
     const failure =
         busy || said
             ? undefined
-            : sessions.find((each) => each.id === conversation.id && each.failed === true)?.failure;
+            : sessionById(conversation.id)?.failed === true
+              ? sessionById(conversation.id)?.failure
+              : undefined;
 
     return html`<main class="scroller" ref=${scroller} onScroll=${onScroll}>
         <div

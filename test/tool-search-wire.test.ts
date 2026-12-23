@@ -6,7 +6,7 @@ import { createServer } from "node:http";
 import { join } from "node:path";
 import { after, test } from "node:test";
 
-const { PocketApp } = await import("../src/server/app.ts");
+const { HadalApp } = await import("../src/server/app.ts");
 
 const bodies: { tools?: { name: string }[]; messages: unknown[] }[] = [];
 
@@ -122,7 +122,7 @@ writeFileSync(
     }),
 );
 
-const app = await PocketApp.open({
+const app = await HadalApp.open({
     dataDir: join(root, "wire"),
     defaultCwd: work,
     supervised: false,

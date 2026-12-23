@@ -1,0 +1,676 @@
+/* ─── People: who is here, typing, and the side chat ───────── */
+
+/* Who else is here, in the top bar: an avatar with an online mark, and how many more. */
+.people-button {
+    height: 40px;
+    min-width: 40px;
+    padding: 0 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    position: relative;
+    flex: none;
+    color: var(--body);
+    border-radius: var(--r-control);
+    transition: background-color var(--t-hover) var(--ease-out);
+}
+
+@media (hover: hover) {
+    .people-button:hover {
+        background: var(--hover);
+        color: var(--text);
+    }
+}
+
+.people-here {
+    position: relative;
+    display: inline-grid;
+}
+
+.online-mark {
+    position: absolute;
+    right: -1px;
+    bottom: -1px;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--ok);
+    box-shadow: 0 0 0 2px var(--bg);
+}
+
+.online-mark.away {
+    background: var(--faint);
+}
+
+.people-more {
+    font: 11px var(--mono);
+    color: var(--muted);
+}
+
+.avatar {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    background: color-mix(in srgb, var(--who, var(--accent)) 20%, transparent);
+    color: var(--text);
+    border: 0;
+    border-radius: 50%;
+    overflow: hidden;
+    font-size: 0.62rem;
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: 0;
+}
+
+.avatar-img,
+.prompt-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    /* A pale picture keeps its edge on a pale theme. */
+    outline: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+    outline-offset: -1px;
+    border-radius: 50%;
+}
+
+.avatar.typing {
+    animation: avatar-typing 1.2s ease-in-out infinite;
+}
+
+@keyframes avatar-typing {
+    50% {
+        background: var(--accent-soft);
+        box-shadow: 0 0 0 2px var(--accent-soft);
+    }
+}
+
+.typing-line {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 12px;
+    color: var(--muted);
+    padding: 0 0.2rem 0.3rem;
+}
+
+.typing-dots {
+    display: inline-flex;
+    gap: 3px;
+}
+
+.typing-dots span {
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--accent);
+    animation: typing-dot 1.2s infinite ease-in-out;
+}
+
+.typing-dots span:nth-child(2) {
+    animation-delay: 0.15s;
+}
+
+.typing-dots span:nth-child(3) {
+    animation-delay: 0.3s;
+}
+
+@keyframes typing-dot {
+    0%,
+    60%,
+    100% {
+        opacity: 0.3;
+    }
+    30% {
+        opacity: 1;
+    }
+}
+
+.chat-label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px;
+    color: var(--faint);
+    font-size: 11.5px;
+}
+
+.chat-log {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    flex: 1;
+    min-height: 80px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 4px 2px 8px;
+}
+
+.chat-log::before {
+    content: "";
+    margin-top: auto;
+}
+
+.chat-msg {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+}
+
+.chat-msg.mine {
+    align-items: flex-end;
+}
+
+.chat-msg:not(.grouped) {
+    margin-top: 10px;
+}
+
+.chat-msg:first-child {
+    margin-top: 0;
+}
+
+.chat-meta {
+    font-size: 11.5px;
+    display: flex;
+    gap: 6px;
+    padding: 0 4px;
+    align-items: baseline;
+    color: var(--faint);
+}
+
+.chat-meta .muted {
+    color: var(--faint);
+}
+
+.chat-name {
+    color: var(--who, var(--accent));
+    font-weight: 600;
+}
+
+.chat-text {
+    max-width: 85%;
+    padding: 8px 12px;
+    border-radius: calc(var(--r-window) + 2px) calc(var(--r-window) + 2px)
+        calc(var(--r-window) + 2px) var(--r-tag);
+    background: var(--card-2);
+    color: var(--text);
+    font-size: 13.5px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.chat-msg.mine .chat-text {
+    border-radius: calc(var(--r-window) + 2px) calc(var(--r-window) + 2px) var(--r-tag)
+        calc(var(--r-window) + 2px);
+    background: var(--accent-soft);
+}
+
+.chat-compose {
+    display: flex;
+    gap: 6px;
+    align-items: flex-end;
+    background: var(--card);
+    border: 1px solid var(--field-edge);
+    border-radius: var(--r-sheet);
+    padding: 4px 4px 4px 14px;
+}
+
+.chat-compose:focus-within {
+    border-color: var(--accent-line);
+}
+
+.chat-compose textarea {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    outline: 0;
+    background: none;
+    color: var(--text);
+    resize: none;
+    padding: 5px 0;
+    max-height: 30vh;
+    overflow-x: hidden;
+    font: 13.5px/1.45 var(--sans);
+}
+
+.chat-compose .round.send {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    flex: none;
+}
+
+.chat-compose .round.send:disabled {
+    background: var(--card-2);
+    color: var(--faint);
+    opacity: 1;
+}
+
+@media (pointer: coarse) {
+    .chat-compose textarea {
+        font-size: 16px;
+    }
+
+    .chat-compose .round.send {
+        width: 40px;
+        height: 40px;
+    }
+}
+
+/* Codemode: the tool calls a script made, under its code. */
+.nested-calls {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    margin: 0.35rem 0;
+    font-size: 0.8rem;
+}
+
+.nested-call {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.45rem;
+}
+
+.nested-status {
+    width: 1rem;
+    text-align: center;
+    color: var(--ok);
+}
+
+.nested-call.error .nested-status,
+.nested-error {
+    color: var(--err);
+}
+
+.nested-call.running .nested-status,
+.nested-call.cancelled .nested-status {
+    color: var(--muted);
+}
+
+.nested-error {
+    flex-basis: 100%;
+    padding-left: 1.45rem;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+/* ─── Collaboration: activity, quotes, mentions, pins, notes, reactions, take turns ─── */
+
+.avatar.away {
+    opacity: 0.45;
+}
+
+.tabs {
+    flex-wrap: nowrap;
+}
+
+.tabs button {
+    flex: 1;
+    white-space: nowrap;
+}
+
+.chat-event {
+    text-align: center;
+    font-size: 11.5px;
+    color: var(--faint);
+    margin: 5px 0;
+}
+
+.chat-msg.open .chat-text,
+.chat-msg.mentions-me .chat-text {
+    box-shadow: inset 0 0 0 1px var(--accent-line);
+}
+
+.chat-text {
+    cursor: default;
+}
+
+.chat-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 2px 4px 4px;
+}
+
+.chat-quote {
+    max-width: 85%;
+    text-align: left;
+    border: 1px solid var(--hair);
+    border-radius: var(--r-row);
+    background: var(--card);
+    color: var(--muted);
+    font-size: 12px;
+    padding: 5px 10px;
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+}
+
+.quote-draft {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+    border-radius: var(--r-row);
+    background: var(--card);
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.quote-draft .quote-text {
+    flex: 1;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.mention {
+    color: var(--accent);
+    font-weight: 700;
+}
+
+.mention.me {
+    background: var(--accent-soft);
+    padding: 0 0.15rem;
+}
+
+.mention-list {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--line);
+    background: var(--panel);
+}
+
+.mention-list .list-item {
+    margin: 0;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+}
+
+.pin-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    overflow-y: auto;
+}
+
+.pin {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    background: var(--card);
+    border: 1px solid var(--hair);
+    border-radius: calc(var(--r-control) + 1px);
+    padding: 9px 8px 9px 12px;
+}
+
+.pin-main {
+    flex: 1;
+    min-width: 0;
+    text-align: left;
+}
+
+.pin-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    font-size: 11.5px;
+}
+
+.pin-text {
+    color: var(--text);
+    font-size: 13px;
+    overflow-wrap: anywhere;
+}
+
+textarea.notes {
+    min-height: 12rem;
+    resize: vertical;
+    line-height: 1.5;
+}
+
+/* Bars above the message box: who drives (take turns), plan mode, a goal, a PR watch, and project trust. The dot says
+   which: the accent for plan mode, a goal, and a watch, the warning color for a question (who drives, whether to
+   trust) and for a watch that had to stop. */
+.driver-bar,
+.plan-bar,
+.held-bar,
+.goal-bar,
+.watch-bar,
+.trust-bar,
+.view-only {
+    --tone: var(--warn);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    padding: 6px 10px 6px 14px;
+    margin-bottom: 5px;
+    background: var(--card);
+    border: 1px solid var(--hair);
+    border-radius: var(--r-card);
+    font-size: 13px;
+    line-height: 1.4;
+}
+
+.driver-bar::before,
+.plan-bar::before,
+.held-bar::before,
+.goal-bar::before,
+.watch-bar::before,
+.trust-bar::before,
+.view-only::before {
+    content: "";
+    flex: none;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--tone);
+}
+
+.plan-bar,
+.goal-bar,
+.watch-bar:is(.watching, .merged, .closed) {
+    --tone: var(--accent);
+}
+
+.watch-bar a {
+    color: inherit;
+}
+
+/* The trust question keeps its words a readable width: on a phone its answers go under them, together, to the right. */
+.trust-bar > .grow {
+    flex: 1 1 15rem;
+}
+
+/* The plan bar's words keep a readable width too: its buttons go under them when they would squeeze them. */
+.plan-bar > .grow {
+    flex: 1 1 18rem;
+}
+
+.plan-bar > .link {
+    margin-left: auto;
+}
+
+/* Messages a Stop held: their words, then Show and Send; the list under them scrolls past a few rows. */
+.held-bar {
+    --tone: var(--accent);
+}
+
+.held-bar > .grow {
+    flex: 1 1 14rem;
+}
+
+.held-bar > .link {
+    margin-left: auto;
+}
+
+.held-list {
+    flex-basis: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: min(24vh, 10rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    /* Room for a ×'s larger touch area, which would make the list scroll for 4 px. */
+    padding-block: 4px;
+    margin-block: -4px;
+}
+
+.held-list > .queued > .link {
+    flex: none;
+}
+
+/* Words, not a button as in the queue: on the row's middle line, as its label is. */
+.held-list .queued-text {
+    align-self: center;
+}
+
+/* Trust choices keep the three existing decisions, with a selected radio and soft accent card. */
+.trust-choice {
+    justify-content: flex-start;
+    gap: 12px;
+    padding: 14px;
+    margin-bottom: 8px;
+    border: 1px solid var(--hair);
+    border-radius: var(--r-card);
+}
+
+.trust-choice.active {
+    border-color: var(--accent-line);
+}
+
+.trust-radio {
+    width: 18px;
+    height: 18px;
+    flex: none;
+    border-radius: var(--r-pill);
+    border: 1.5px solid var(--hair-2);
+}
+
+.active > .trust-radio {
+    border: 5px solid var(--accent);
+}
+
+.trust-choice-text {
+    flex: 1;
+}
+
+/* An answer in the trust sheet: what it does over the folder it is about, which wraps rather than squeezes it. */
+.list-item > span.trust-choice-text {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.15rem;
+    min-width: 0;
+    text-align: left;
+}
+
+.trust-choice-text > .mono {
+    overflow-wrap: anywhere;
+}
+
+.trust-current {
+    flex: none;
+    color: var(--accent);
+    font-size: 0.78rem;
+}
+
+.trust-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    margin-left: auto;
+}
+
+.driver-bar.mine {
+    --tone: var(--ok);
+}
+
+.driver-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--text);
+    font-weight: 600;
+}
+
+.driver-label > .icon {
+    color: var(--tone, var(--muted));
+}
+
+.driver-ask {
+    color: var(--warn);
+}
+
+.driver-pick {
+    flex-basis: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+}
+
+.view-only {
+    --tone: var(--muted);
+}
+
+.view-only > span {
+    flex: 1;
+}
+
+.composer-row.stop-only {
+    padding: 4px 6px;
+}
+
+.unread-dot {
+    width: 8px;
+    height: 8px;
+    background: var(--accent);
+}
+
+.person-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+}
+
+@media (max-width: 480px) {
+    .person-row {
+        flex-wrap: wrap;
+    }
+    .person-actions {
+        flex-basis: 100%;
+    }
+}
+
+.person-main {
+    flex: 1;
+    min-width: 0;
+}
+
+.person-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.3rem;
+}
+
+.flash {
+    animation: flash 1.6s ease-out;
+}
+
+@keyframes flash {
+    0%,
+    30% {
+        background: var(--accent-soft);
+        outline: 1px solid var(--accent-line);
+    }
+}

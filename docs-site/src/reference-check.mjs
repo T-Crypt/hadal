@@ -1,10 +1,10 @@
-// The reference pages and the public types file say the same. types/pocket.d.ts is the one source of the signatures,
+// The reference pages and the public types file say the same. types/hadal.d.ts is the one source of the signatures,
 // and each member's TSDoc gives its release (@since) and stability (@experimental, @deprecated). The pages are
 // written by hand, in this format:
 //
 // - a heading at level 2 to 4 that is only the name in code (### `resolveModel`), then the signature, then the line
 //   "Since 0.14.0 · Stable" (or Experimental, or Deprecated);
-// - the members of Host, Web, Pocket, Command, CommandContext, Module, and BrowserModule have headings with their
+// - the members of Host, Web, Hadal, Command, CommandContext, Module, and BrowserModule have headings with their
 //   names alone; the nested ones are written `text.quoted` and `linkedSessions.start`;
 // - every other exported type has a heading of its own name, with its fields as bullets.
 //
@@ -14,14 +14,14 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import ts from "typescript";
 
-export const TYPES = "types/pocket.d.ts";
+export const TYPES = "types/hadal.d.ts";
 const REFERENCE = "docs/extensions/reference";
 
 /** The interfaces whose members are headings, and the prefix of nested ones. */
 const HEADED = new Map([
     ["Host", ""],
     ["Web", ""],
-    ["Pocket", ""],
+    ["Hadal", ""],
     ["Command", ""],
     ["CommandContext", ""],
     ["Module", ""],
@@ -76,7 +76,7 @@ export const PAGES = {
         "SettingValue",
     ],
     "pocket.md": [
-        "Pocket",
+        "Hadal",
         "BrowserModule",
         "Action",
         "RailSpec",

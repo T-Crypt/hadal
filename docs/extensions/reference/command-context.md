@@ -2,7 +2,7 @@
 
 A module adds a command with `web.command(name, command)`. This page gives the fields of `command`, the context that its handler gets, and what the handler returns. [Slash commands](../commands.md) tells you how runs are kept, how a person stops one, and how to refuse a run.
 
-The types are `Command`, `CommandContext`, and `CommandResult`, in [types/pocket.d.ts](../../../types/pocket.d.ts).
+The types are `Command`, `CommandContext`, and `CommandResult`, in [types/hadal.d.ts](../../../types/hadal.d.ts).
 
 ```typescript
 web.command("acme-status", {

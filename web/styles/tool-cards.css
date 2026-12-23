@@ -1,0 +1,1152 @@
+/* ─── Tool cards ───────────────────────────────────────────── */
+
+/* What HADAL did between its words: a card with one line ("Read 2 files, ran 1 command · 18s") that opens into a
+ * timeline. */
+.activity {
+    min-width: 0;
+    border: 1px solid var(--hair);
+    border-radius: var(--r-card);
+    overflow: hidden;
+}
+
+.entry-anchor {
+    display: block;
+    height: 0;
+}
+
+/* One between rows takes no room: the gap before it is taken back. */
+.entry-mark {
+    margin-top: calc(-16px * var(--space-y));
+}
+
+.activity-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    /* 40px, 35px, and 30px; a thumb's 34px at least on a touch screen. */
+    min-height: calc(22px + 18px * var(--space-y));
+    padding: 0 calc(12px * var(--space-x));
+    text-align: left;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--muted);
+    transition:
+        color var(--t-hover) var(--ease-out),
+        background-color var(--t-hover) var(--ease-out);
+}
+
+.activity.open > .activity-head {
+    border-bottom: 1px solid var(--hair);
+}
+
+@media (hover: hover) {
+    .activity-head:hover {
+        color: var(--text);
+        background: var(--hover);
+    }
+}
+
+/* Inside a card that cuts off what is past it. */
+:is(.activity-head, .step-head):focus-visible {
+    outline-offset: -2px;
+}
+
+.activity-summary {
+    flex: 1;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* The other machines a folded group worked on: etched tags beside its summary, so its line says where as well as
+ * what. Two at most, then a count; the run log has the rest. */
+.activity-hosts {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    max-width: 40%;
+    overflow: hidden;
+}
+
+.activity-host {
+    flex: none;
+    padding: 1px 5px;
+    border: 1px solid var(--h-line);
+    border-radius: var(--h-r-chip);
+    background: color-mix(in oklab, var(--h-depth-2) 45%, transparent);
+    color: var(--h-ink-2);
+    font: 500 10.5px/1.4 var(--h-mono);
+    white-space: nowrap;
+}
+
+.activity-host--more {
+    color: var(--h-ink-3);
+}
+
+.activity-failed {
+    flex: none;
+    padding: 1px 7px;
+    border-radius: var(--r-pill);
+    background: var(--err-soft);
+    color: var(--err);
+    font: 500 11px var(--sans);
+}
+
+.activity-time {
+    flex: none;
+    font: 11.5px var(--mono);
+    font-variant-numeric: tabular-nums;
+    color: var(--faint);
+}
+
+.activity-time.live {
+    color: var(--accent);
+}
+
+/* The timeline: a line per call, each with its mark on a thin rule. */
+.timeline {
+    position: relative;
+    padding: calc(6px * var(--space-y)) 0;
+}
+
+/* A group that is one thought alone: its words, under the line that names it. */
+.activity-thought {
+    padding: calc(10px * var(--space-y)) calc(12px * var(--space-x)) calc(12px * var(--space-y));
+}
+
+/* What a person opened unrolls (`unrolling`, transcript.js); what opens by itself (a session's open groups, a group
+ * that goes live) shows at once. A clip-path is painted on each frame, which a phone cannot spare as a session opens. */
+:is(.timeline, .activity-thought, .step-body).unrolling {
+    animation: unroll var(--t-in) var(--ease-out);
+}
+
+/* Above a long group's newest steps: it shows the rest, from the rule's left. */
+.timeline-earlier {
+    display: block;
+    margin: 0 0 calc(4px * var(--space-y))
+        calc(var(--timeline-x) + var(--step-mark-size) / 2 + var(--step-gap));
+    padding: 4px 0;
+}
+
+.timeline::before {
+    content: "";
+    position: absolute;
+    left: calc(var(--timeline-x) - 0.5px);
+    top: 20px;
+    bottom: 20px;
+    width: 1px;
+    background: var(--hair-2);
+}
+
+.step {
+    position: relative;
+    min-width: 0;
+}
+
+/* A run of calls reads as one aligned log: every row shares the column track, so the kind, the argument, and the
+ * result line up down the group. The mark, the kind, the argument (which takes the room), and the result. */
+.step-line {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+}
+
+.step-head {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: var(--step-gap);
+    min-height: 34px;
+    padding: 0 14px 0 calc(var(--timeline-x) - var(--step-mark-size) / 2);
+    text-align: left;
+    transition: background-color var(--t-hover) var(--ease-out);
+}
+
+@media (hover: hover) {
+    .step-head:hover {
+        background: var(--hover);
+    }
+}
+
+/* Just finished: the line flashes its success color once. */
+.step.settled > .step-line > .step-head {
+    animation: settle 0.9s var(--ease-out);
+}
+
+@keyframes settle {
+    from {
+        background-color: color-mix(in srgb, var(--ok) 14%, transparent);
+    }
+}
+
+/* How the call went, in a circle on the rule: its tint over the window's color, so the rule does not show through. */
+.step-mark {
+    --tint: var(--card-2);
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: var(--step-mark-size);
+    height: var(--step-mark-size);
+    border-radius: 50%;
+    background: linear-gradient(var(--tint), var(--tint)), var(--bg);
+    box-shadow: 0 0 0 3px var(--bg);
+    color: var(--muted);
+    font: 600 10px / 1 var(--mono);
+    transition:
+        background-color var(--t-border) var(--ease-out),
+        color var(--t-border) var(--ease-out);
+}
+
+.step-mark.done {
+    --tint: var(--ok-soft);
+    color: var(--ok);
+}
+
+.step-mark.error {
+    --tint: var(--err-soft);
+    color: var(--err);
+}
+
+.step-mark.asking {
+    --tint: var(--warn-soft);
+    color: var(--warn);
+    box-shadow:
+        inset 0 0 0 1px var(--warn-line),
+        0 0 0 3px var(--bg);
+}
+
+.step-mark.spinning,
+.step-mark.agent {
+    --tint: var(--accent-soft);
+    color: var(--accent);
+}
+
+.step-mark.thought {
+    --tint: color-mix(in srgb, var(--spark) 16%, transparent);
+    color: var(--spark);
+}
+
+/* Light themes' magenta can be faint as text on their ground: toward the foreground, as code's colors are. */
+:root[data-mode="light"] .step-mark.thought {
+    color: color-mix(in oklab, var(--spark) 60%, var(--body));
+}
+
+/* A run of calls reads as one aligned log: the kind holds one column (wide enough for a tool and its action, e.g.
+ * "Subagent run", at 14ch in the mono), so the argument and the result line up down the group. A longer name (an
+ * extension's) ellipsizes, and the subject carries the detail. The head is a real button, kept for its hit area, thumb
+ * height, and theme part. */
+.step-label {
+    flex: none;
+    width: 14ch;
+    font: 600 12.5px var(--mono);
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.step-subject {
+    flex: 1;
+    min-width: 0;
+    font: 12.5px var(--mono);
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.step-meta {
+    flex: 0 1 auto;
+    min-width: 4ch;
+    max-width: 40%;
+    font: 12px var(--mono);
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-variant-numeric: tabular-nums;
+}
+
+/* The machine a call ran on: an etched tag in the log, only for a call that left this one. The argument keeps the
+ * room; the tag clips instead of pushing it out. */
+.step-host {
+    flex: none;
+    max-width: 11ch;
+    padding: 1px 5px;
+    border: 1px solid var(--h-line);
+    border-radius: var(--h-r-chip);
+    background: color-mix(in oklab, var(--h-depth-2) 45%, transparent);
+    color: var(--h-ink-2);
+    font: 500 10.5px/1.4 var(--h-mono);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.step-meta.ok {
+    color: var(--ok);
+}
+
+.step-meta.warn {
+    color: var(--warn);
+}
+
+.step-meta.err {
+    color: var(--err);
+}
+
+/* A subagent's line goes to it. */
+.step-open {
+    flex: none;
+    height: 28px;
+    margin-right: 8px;
+    padding: 0 8px;
+    border-radius: var(--r-seg);
+    font-size: 12px;
+    color: var(--accent);
+    transition: background-color var(--t-hover) var(--ease-out);
+}
+
+@media (hover: hover) {
+    .step-open:hover {
+        background: var(--hover);
+    }
+}
+
+/* Who allowed or denied a call Lancet Guard asked about. */
+.step-decision {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 14px 6px calc(var(--timeline-x) + var(--step-mark-size) / 2 + var(--step-gap));
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.step-decision.allowed .icon {
+    color: var(--ok);
+}
+
+.step-decision.denied .icon {
+    color: var(--err);
+}
+
+/* Under a line, in line with its words: what the call made, and once tapped, its input and output. */
+.step-extras,
+.step-body {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+    margin: 2px 14px 10px calc(var(--timeline-x) + var(--step-mark-size) / 2 + var(--step-gap));
+}
+
+.step-extras + .step-body {
+    margin-top: 0;
+}
+
+.step-extras > .thumbs {
+    margin-top: 0;
+}
+
+/* An image the model just viewed rises in with a brief signal edge, live, the moment its call settles; the same
+ * thumbnails from a session opened earlier stay still. The reveal plays once, as the settle flash does, so scrolling
+ * an old transcript never replays it. */
+.step.settled > .step-extras .thumb {
+    animation: image-reveal 0.5s var(--ease-out) backwards;
+}
+
+@keyframes image-reveal {
+    from {
+        opacity: 0;
+        transform: translateY(10px) scale(0.97);
+        border-color: var(--accent-line);
+    }
+}
+
+.step-extras > .artifact-preview {
+    max-width: min(100%, 420px);
+}
+
+.step-extras > .artifact-preview img {
+    max-height: 240px;
+}
+
+.thought-body {
+    max-height: 50vh;
+    overflow: auto;
+    padding: 10px 12px;
+    border: 1px solid var(--hair);
+    border-radius: var(--r-control);
+    background: var(--code-bg);
+    font-size: 13px;
+    line-height: 1.55;
+    color: var(--muted);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.tool-note {
+    white-space: pre-wrap;
+    font-size: 13px;
+    color: var(--muted);
+}
+
+/* Under an opened call that left this machine: its host tag and the SSH destination, in one quiet etched line. */
+.tool-note.host-note {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 8px;
+    border: 1px solid var(--h-line);
+    border-radius: var(--h-r-chip);
+    background: color-mix(in oklab, var(--h-depth-2) 35%, transparent);
+    font: 11.5px var(--h-mono);
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.host-tag {
+    flex: none;
+    padding: 1px 5px;
+    border: 1px solid var(--h-line);
+    border-radius: var(--h-r-chip);
+    color: var(--h-ink-1);
+    font-weight: 500;
+}
+
+.step-body .dv-block {
+    border-radius: var(--r-control);
+    overflow: hidden;
+    font-size: 0.76rem;
+    line-height: 1.6;
+}
+
+pre.output,
+pre.cmd,
+pre.diff {
+    margin: 0;
+    padding: 10px 12px;
+    max-height: 45vh;
+    overflow: auto;
+    border: 1px solid var(--hair);
+    border-radius: var(--r-control);
+    background: var(--code-bg);
+    color: var(--body);
+    font: 12px / 1.55 var(--mono);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+pre.cmd {
+    color: var(--ok);
+}
+
+pre.output.error {
+    color: var(--err);
+}
+
+pre.diff .add {
+    color: var(--ok);
+}
+
+pre.diff .del {
+    color: var(--err);
+}
+
+.cmd-sign {
+    color: var(--faint);
+}
+
+/* An artifact a call made, or the browser it used: a way there. */
+.artifact-link {
+    align-self: flex-start;
+    max-width: 100%;
+    min-height: 30px;
+    padding: 0 8px;
+    margin-left: -8px;
+    border-radius: var(--r-seg);
+    text-align: left;
+    font-size: 12.5px;
+    color: var(--accent);
+    overflow-wrap: anywhere;
+    transition: background-color var(--t-hover) var(--ease-out);
+}
+
+@media (hover: hover) {
+    .artifact-link:hover {
+        background: var(--hover);
+    }
+}
+
+/* A subagent's report: a card. */
+.report {
+    padding: 12px 14px;
+    border: 1px solid var(--hair);
+    border-radius: var(--r-window);
+    background: var(--card);
+}
+
+.report.failed {
+    border-color: var(--err-line);
+}
+
+/* Reports that arrived together, as one message to HADAL: a card each. */
+.report-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.report-head {
+    display: flex;
+    gap: 0.4rem;
+    align-items: center;
+    margin-bottom: 4px;
+    font-size: 13px;
+    color: var(--muted);
+}
+
+/* A background task's end: its command can be one long word, and its output keeps its lines as printed. */
+.background-command {
+    overflow-wrap: anywhere;
+}
+
+.background-output pre {
+    margin: 6px 0 0;
+    padding: 8px 10px;
+    overflow-x: auto;
+    border: 1px solid var(--hair);
+    border-radius: var(--r-card);
+    background: var(--code-bg);
+    font: calc(var(--text-size, 15px) * 5 / 6) / 1.5 var(--mono);
+    white-space: pre;
+}
+
+.report-name {
+    color: var(--text);
+    font-weight: 600;
+    font-family: var(--mono);
+}
+
+.report-why {
+    color: var(--err);
+    font-size: 13px;
+    overflow-wrap: anywhere;
+}
+
+/* Lancet Guard asks before a call: at the end of the turn, until someone answers. */
+.approval {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 16px;
+    border: 1px solid var(--warn-line);
+    border-radius: calc(var(--r-window) + 2px);
+    background: var(--warn-soft);
+    animation: pop 0.35s var(--ease-out);
+}
+
+.approval-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+}
+
+.approval-shield {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: var(--r-row);
+    background: color-mix(in srgb, var(--o-yellow) 16%, transparent);
+    color: var(--warn);
+}
+
+.approval-title {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+}
+
+.approval-ask {
+    font-size: 14.5px;
+    font-weight: 600;
+    line-height: 1.35;
+    color: var(--text);
+}
+
+.approval-reason {
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--muted);
+}
+
+.approval pre.cmd {
+    padding: 10px 12px;
+    border: 0;
+    font-size: 12.5px;
+    line-height: 1.5;
+}
+
+/* An extension's question for the person HADAL works for (`host.ask`): a field for each value, a thumb's height. */
+.ask-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 13px;
+    color: var(--muted);
+}
+
+.ask-field input {
+    min-height: 40px;
+    padding: 8px 10px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-control);
+    background: var(--bg);
+    color: var(--text);
+    font: inherit;
+    font-size: 15px;
+}
+
+.ask-choices {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+/* One question's options and its own answer sit close; the next question starts clearly further down. */
+.ask-choices + .ask-choices {
+    margin-top: 12px;
+}
+
+/*
+ * The header tag on a line of its own, then the question, so short and long questions start alike. A fieldset's
+ * legend takes no part in its gap, so it keeps a margin of its own.
+ */
+.ask-question {
+    display: block;
+    margin-bottom: 8px;
+    padding: 0;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--text);
+    overflow-wrap: anywhere;
+}
+
+.ask-header {
+    flex: none;
+    padding: 1px 6px;
+    border-radius: var(--r-tag);
+    background: var(--card-2);
+    font-size: 11.5px;
+    font-weight: 500;
+    color: var(--muted);
+}
+
+.ask-question .ask-header {
+    display: block;
+    width: fit-content;
+    margin-bottom: 4px;
+}
+
+.ask-hint {
+    margin-left: 8px;
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--muted);
+}
+
+.ask-options {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 8px;
+}
+
+@media (min-width: 700px) {
+    .ask-options {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    /* An odd one out takes the whole row rather than leaving a hole beside it. */
+    .ask-option:last-child:nth-child(odd) {
+        grid-column: 1 / -1;
+    }
+}
+
+/* Label and description start at the top, so the options in a row line up whatever their length. */
+.ask-option {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 2px;
+    min-width: 0;
+    min-height: 44px;
+    padding: 8px 12px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-control);
+    background: var(--bg);
+    color: var(--text);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color var(--t-hover) var(--ease-out);
+}
+
+.ask-option-label {
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+
+.ask-option-text {
+    font-size: 12.5px;
+    line-height: 1.4;
+    color: var(--muted);
+    overflow-wrap: anywhere;
+}
+
+.ask-option[aria-pressed="true"] {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+/* Chosen shows in a mark too, not by color alone. */
+.ask-option[aria-pressed="true"] .ask-option-label::after {
+    content: " ✓";
+    color: var(--accent);
+}
+
+.ask-option:focus-visible,
+.ask-other:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.ask-option:disabled {
+    cursor: default;
+    opacity: 0.6;
+}
+
+@media (hover: hover) {
+    .ask-option:not(:disabled):hover {
+        border-color: var(--accent-line);
+    }
+}
+
+/* A question's own answer: a quiet one-line box under its options, not one more option. */
+.ask-other {
+    min-width: 0;
+    height: 38px;
+    padding: 0 12px;
+    border: 1px solid var(--hair-2);
+    border-radius: var(--r-control);
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    font-size: 14px;
+}
+
+/* A finger's box stays 44 px high, as every touch target. */
+@media (pointer: coarse) {
+    .ask-other {
+        height: 44px;
+    }
+}
+
+/* The answers end above a hairline; Decline and Send sit apart below it. */
+.ask .approval-actions {
+    margin-top: 4px;
+    padding-top: 12px;
+    border-top: 1px solid var(--hair);
+}
+
+.ask-answers {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    padding: 10px 12px;
+    border: 1px solid var(--hair);
+    border-radius: var(--r-card);
+    font-size: 13px;
+    line-height: 1.45;
+}
+
+.ask-answer dt {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 8px;
+    color: var(--muted);
+    overflow-wrap: anywhere;
+}
+
+.ask-answer dd {
+    margin: 2px 0 0;
+    color: var(--text);
+    font-weight: 500;
+    overflow-wrap: anywhere;
+}
+
+.approval-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.approval-actions .button {
+    height: 36px;
+    padding: 0 16px;
+    border-radius: var(--r-control);
+    font-size: 13.5px;
+}
+
+.approval-actions .button.primary {
+    padding: 0 18px;
+}
+
+/* The shared button's least height is 38px; touch screens keep their thumb height. */
+@media not (pointer: coarse) {
+    .approval-actions .button {
+        min-height: 0;
+    }
+}
+
+.approval-actions .button.deny {
+    border-color: transparent;
+    background: var(--card-2);
+    color: var(--text);
+}
+
+@media (hover: hover) {
+    .approval-actions .button.deny:hover {
+        color: var(--err);
+    }
+}
+
+/* On a phone: the answers share the width, thumb-tall. */
+@media (max-width: 699px) {
+    .approval {
+        padding: 14px;
+    }
+
+    .approval-shield {
+        width: 30px;
+        height: 30px;
+    }
+
+    .approval-ask {
+        font-size: 14px;
+    }
+
+    .approval-actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .approval-actions .button {
+        height: 42px;
+        border-radius: calc(var(--r-control) + 1px);
+        font-size: 14px;
+    }
+}
+
+/* The live turn's last line: what HADAL does now, for how long, and how to stop it. */
+.live-line {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+    padding: 2px 2px 0;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--muted);
+    animation: fade var(--t-fade) var(--ease-almost);
+}
+
+/* A dot with a soft ring, pulsing; the warning color while a call waits for an approval. */
+.live-dot {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    margin-inline: 4px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 0 4px var(--accent-soft);
+    animation: pulse 1.4s infinite;
+}
+
+.live-line.waiting .live-dot {
+    background: var(--warn);
+    box-shadow: 0 0 0 4px var(--warn-soft);
+}
+
+.live-state {
+    flex: none;
+    color: var(--accent);
+}
+
+.live-line.waiting .live-state {
+    color: var(--warn);
+}
+
+.live-time {
+    flex: none;
+    font: 11.5px var(--mono);
+    font-variant-numeric: tabular-nums;
+    color: var(--faint);
+}
+
+.live-why {
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.live-line .live-limit {
+    flex: none;
+    font-variant-numeric: tabular-nums;
+}
+
+.live-retry {
+    flex: none;
+    padding: 1px 8px;
+    font: inherit;
+    font-size: 12px;
+    color: var(--accent);
+    background: transparent;
+    border: 1px solid var(--accent-soft);
+    border-radius: var(--r-control);
+    cursor: pointer;
+}
+
+.live-retry:hover {
+    background: var(--accent-soft);
+}
+
+/* Narrow: the line wraps, so the wait's facts and Retry now stay inside the column. */
+@media (max-width: 600px) {
+    .live-line {
+        flex-wrap: wrap;
+        row-gap: 2px;
+    }
+
+    .live-line .live-limit {
+        flex: 0 1 auto;
+    }
+
+    .live-stop {
+        min-height: 40px;
+        min-width: 40px;
+    }
+
+    .live-why {
+        flex: 1 1 100%;
+    }
+}
+
+.live-esc {
+    flex: none;
+    margin-left: auto;
+    font: 11px var(--mono);
+    color: var(--faint);
+}
+
+/*
+ * Show thinking adds the timeline's bare chevron before the dot. It turns up when open, toward the thought above the
+ * line. Its hit area reaches past the glyph without drawing a box, and the gap after it stays the line's own.
+ */
+.live-fold {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 14px;
+    height: 14px;
+    margin-right: -4px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--faint);
+    position: relative;
+    transition: color var(--t-hover) var(--ease-out);
+}
+
+.live-fold::before {
+    content: "";
+    position: absolute;
+    inset: -8px;
+}
+
+.live-fold.open {
+    color: var(--muted);
+}
+
+.live-fold.open > .chev {
+    transform: rotate(-90deg);
+}
+
+@media (hover: hover) {
+    .live-fold:hover {
+        color: var(--body);
+    }
+}
+
+@media (pointer: coarse) {
+    .live-fold::before {
+        inset: -13px;
+    }
+}
+
+/* A quiet reading area, not another timeline card. The existing Thought steps and their boxes are unchanged. */
+.live-thought {
+    min-width: 0;
+    padding: 10px 14px 12px;
+    border-radius: var(--r-card);
+    background: var(--card);
+    animation: fade var(--t-fade) var(--ease-almost);
+}
+
+.live-thought-label {
+    margin-bottom: 4px;
+    color: var(--faint);
+    font-size: 11.5px;
+}
+
+.live-thought-text {
+    max-height: min(32vh, 260px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+    font-size: 13px;
+    line-height: 1.65;
+    color: var(--muted);
+}
+
+.live-thought-text.is-empty {
+    color: var(--faint);
+}
+
+.live-thought-text.streaming::after {
+    content: "";
+    display: inline-block;
+    width: 2px;
+    height: 1em;
+    margin-left: 3px;
+    vertical-align: -2px;
+    background: var(--accent);
+    animation: blink 1s steps(2) infinite;
+}
+
+.error-box {
+    padding: 10px 14px;
+    border: 1px solid var(--err-line);
+    border-radius: var(--r-card);
+    background: var(--err-soft);
+    color: var(--err);
+    font-size: 13.5px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.divider {
+    text-align: center;
+    color: var(--muted);
+    font-size: 13px;
+    border-top: 1px solid var(--hair);
+    padding-top: 0.5rem;
+}
+
+.divider-body {
+    text-align: left;
+    margin-top: 0.5rem;
+    font-size: 13.5px;
+}
+
+.history {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    opacity: 0.75;
+}
+
+.history > :is(.user-row, .report, .report-group):not(:first-child) {
+    margin-top: 10px;
+}
+
+.pulse {
+    width: 7px;
+    height: 7px;
+    border-radius: var(--radius);
+    background: var(--accent);
+    display: inline-block;
+    animation: pulse 1.4s infinite;
+}
+
+@keyframes pulse {
+    50% {
+        opacity: 0.35;
+    }
+}
+
+/* The way back to the newest message: right above the end of the message box, beside the conversation's rows, not at
+ * the far edge of a wide pane. A margin's percentage is of the scroller's width, as the column's width is. */
+.jump {
+    position: sticky;
+    bottom: 0.8rem;
+    left: 100%;
+    margin-right: max(
+        0.8rem,
+        calc((100% - min(100%, var(--composer-width))) / 2 + 24px * var(--space-x))
+    );
+    width: 40px;
+    height: 40px;
+    border: 1px solid var(--hair-2);
+    border-radius: var(--r-pill);
+    background: var(--bg);
+    box-shadow: var(--shadow);
+    color: var(--body);
+    display: grid;
+    place-items: center;
+    float: right;
+    animation: popin var(--t-in) var(--ease-out);
+    transition:
+        border-color var(--t-hover) var(--ease-out),
+        color var(--t-hover) var(--ease-out),
+        transform 90ms var(--ease-out);
+}
+
+/* A narrow pane: the message box spans it, and the button keeps to its edge. */
+@media (max-width: 699px) {
+    .jump {
+        margin-right: 0.8rem;
+    }
+}
+
+@media (hover: hover) {
+    .jump:hover {
+        border-color: var(--accent-line);
+        color: var(--accent);
+    }
+}
+
+.jump:active {
+    transform: scale(0.92);
+}

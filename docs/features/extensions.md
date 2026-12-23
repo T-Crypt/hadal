@@ -10,9 +10,10 @@ HADAL's own features are extensions on Pi Durable. The owner turns them on in **
 | -------- | --------------------------------------------------------------------------------------------------------- |
 | Sessions | `subagents`, `agent-teams`, `routers`, `schedules`, `goals`, `triggers`, `memory`, `session-tags`, `todo` |
 | Context  | `prompt`, `pruner`, `read-economy`, `read-first`, `tool-search`, `today`                                  |
-| Calls    | `loop-guard`, `tool-repair`, `bash-timeout`, `quiet-shell`                                                |
+| Calls    | `loop-guard`, `tool-repair`, `bash-timeout`, `quiet-shell`, `anchored-edit`, `sandbox`                    |
 | Work     | `artifacts`, `design`, `diagrams`, `codemode`, `browser`, `hosts`, `background`, `ask`, `ask-someone`     |
 | App      | `gallery`, `updates`, `guard`, `plan`, `pip`, `anthropic-subscription`                                    |
+| Tools    | `mcp`, `lsp`                                                                                              |
 
 ## Extensions' commands
 
@@ -59,6 +60,38 @@ HADAL's own features are extensions on Pi Durable. The owner turns them on in **
 - Tools that wait for `tool_search` still wait, and a tool that it loads goes through codemode.
 - A subagent that gets one of these tools also gets `codemode`.
 - One limit: a subagent started in On mode with a list of tools without `codemode` cannot call a tool in Only mode, because the setting cannot see each session's list.
+
+## Sandbox mode
+
+- The built-in Sandbox module is on by default and wraps local shell and codemode commands in bubblewrap on Linux.
+  See [docs/sandbox.md](../sandbox.md) for the exact mounts, flags, and limits.
+- Its **Mode** setting has `read-only`, `workspace-write` (the default), and `full-access`; **Allow network in
+  restricted modes** is off by default.
+- `workspace-write` makes the session folder and a private temp (`TMPDIR` under `/tmp`) writable, leaves the rest of
+  the filesystem readable and read-only, and turns the network off unless Allow network is on. `read-only` allows
+  reads and no filesystem writes, with the network off by default. `full-access` uses no bubblewrap and allows the
+  network.
+- It covers the `bash` tool, `!` and `!!` commands, **Done when** checks, background tasks, and codemode scripts that
+  call tools running shell commands. File tools and drop-in module code are not sandboxed; folder locks still guard
+  the file tools and compose with the sandbox. Commands on SSH hosts and SSH-host workspaces run elsewhere and are
+  not wrapped.
+- Turning the module off restores the previous behavior with no sandbox and no warning. Without bubblewrap
+  installed, a restricted mode warns in the log and to the owner, then runs commands unsandboxed rather than breaking
+  them; folder-lock refusals still win.
+- An owner turns it off and on in Menu → Extensions, and changes apply to the next command.
+- Since 0.30.0.
+
+## Anchored edits
+
+- The built-in **Anchored edits** module is on by default. Its **Edit style** setting is `exact` by default, which
+  leaves `read` and `edit` unchanged.
+- With `anchored`, `read` shows `LINE#HASH|TEXT` and `edit` takes `{ line, hash, replacement }` entries. See
+  [Tools](tools.md#anchored-edits) for the format, checks, and failure messages.
+- A model profile's `editStyle` can select `anchored` or `exact` for its sessions when the module setting is not
+  explicitly set; the module's **Edit style** setting remains the explicit owner override, and other modules can read
+  the module setting through the module's service (`web.use("anchored-edit")`, `{ style() }`). Changes apply to the
+  next tool resolution or call without a restart.
+- Turning the module off removes its read and edit wraps and restores exact text editing.
 
 ## Questions from extensions
 
@@ -113,13 +146,30 @@ HADAL's own features are extensions on Pi Durable. The owner turns them on in **
 - Your **Extensions** (from the gallery and your own drop-ins), each with how it stands now: **On**, **Off**, **Did not load** (with the error under it), **Off in this tab** (its browser part failed here), **Edited since install**, or **Revoked**.
 - Your **Themes** (from the gallery, and your own, marked **Yours**, which open Appearance).
 - A module's row shows its tools, the routes, commands, and browser module it adds to the app, and any load error, in this browser too.
-- The owner can turn Artifacts, Design, Browser, Subagents, Scheduled messages, Done when, Plan mode, Codemode, Memory, Lantern, Triggers, Extension gallery, HADAL updates, Agent Teams, Session tags, Lancet Guard, or a drop-in off and on, or reload one.
+- The owner can turn Artifacts, Design, Browser, Subagents, Scheduled messages, Auto-archive, MCP, LSP diagnostics, Anchored edits, Sandbox, Done when, Plan mode, Codemode, Memory, Lantern, Triggers, Extension gallery, HADAL updates, Agent Teams, Session tags, Lancet Guard, or a drop-in off and on, or reload one.
 - The change applies to every session at once, stays after restarts (`disabledExtensions` and `enabledExtensions` in `~/.hadal/config.json`), and everyone in a session sees who changed what.
 - Turning Lancet Guard off first shows a warning card with **Keep it on** and **Turn off**.
 - Only **Turn off** applies the change.
 - This leaves HADAL's own setting (`~/.pi/lancet-guard.json`) alone.
 - Under Lantern, the owner picks when Lantern compacts its context.
 - The system prompt cannot be turned off.
+
+## MCP servers
+
+- The built-in MCP module is on by default. It reads `mcp-servers.json` in the data folder (`{ "mcpServers": { ... } }`): stdio servers with `command`, `args`, `env`, `cwd`, and Streamable HTTP servers with `url` and `headers`. When that file is absent, the module reads its JSON from the **MCP servers (JSON)** setting instead.
+- Entries are validated with `@earendil-works/pi-mcp`'s validator. An invalid entry is skipped with a warning that names the server; tokens, headers, and environment values are never logged.
+- The setting is a secret: its JSON stays on the server, and the sheet shows only whether it is set.
+- Each server's tools are deferred, named `mcp__<server>__<tool>`, and grouped in the server's codemode namespace. Their schemas come from the live server list, refreshed on connect, on `notifications/tools/list_changed`, after a reconnect, and when the config changes.
+- Calls are normal extension tool calls, so hooks, Lancet Guard, and approvals apply. A server that is unavailable keeps its last tools; a call fails with the server's name, and the module reconnects with backoff. A server entry's optional `timeout` (seconds) bounds connect and each request. Turning the module off, or removing or changing a server, stops its processes.
+- Since 0.30.0.
+
+## LSP diagnostics
+
+- The built-in LSP module is on by default and gives HADAL the `lsp_diagnostics` tool for a file: syntax and type errors with line and column after an edit.
+- Configure stdio language servers in `lsp-servers.json` in the data folder (`{ "servers": { "name": { "command": "...", "args": ["--stdio"], "extensions": [".ts"], "languageId": "typescript" } } }`), or in the **LSP servers (JSON)** setting when the file is absent. Optional fields: `rootMarkers`, `cwd`, `env`, and `timeout` (seconds, default 10). The setting is a secret.
+- Files map by extension, and a server starts in the nearest folder with one of its `rootMarkers` (or the file's folder). The matching server starts on first use and stays open between checks; a config change or turning the module off stops it. A server that does not answer in time, or a file type with no configured server, returns a clear message instead of a failure.
+- The report lists at most 40 diagnostics, each message up to 300 characters, and skips files over 2,000,000 bytes.
+- Since 0.30.0.
 
 ## Extension settings
 

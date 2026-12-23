@@ -12,8 +12,15 @@ const { PARTS, TOKENS } = (await import(join(web, "theme-surface.js"))) as {
     TOKENS: string[];
 };
 
-test("every documented token is defined in style.css, and every documented part is on an element", () => {
-    const css = readFileSync(join(web, "style.css"), "utf8");
+test("every documented token is defined in style.css and its component sheets, and every documented part is on an element", () => {
+    const css = [
+        join(web, "style.css"),
+        ...readdirSync(join(web, "styles"))
+            .filter((file) => file.endsWith(".css"))
+            .map((file) => join(web, "styles", file)),
+    ]
+        .map((file) => readFileSync(file, "utf8"))
+        .join("\n");
     const missingTokens = TOKENS.filter((token) => !new RegExp(`^\\s*${token}:`, "m").test(css));
     const code = readdirSync(web, { recursive: true, encoding: "utf8" })
         .filter((file) => file.endsWith(".js") && file !== "theme-surface.js")

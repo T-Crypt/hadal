@@ -528,6 +528,13 @@ const COMMANDS = [
         run: (arg) => (arg === "" ? openPip() : askPip(arg)),
     },
     {
+        name: "lantern",
+        args: "[message]",
+        description: "Open Lantern, your assistant over every session, or ask it something",
+        available: pipAvailable,
+        run: (arg) => (arg === "" ? openPip() : askPip(arg)),
+    },
+    {
         name: "peek",
         description: "Show or hide peek tiles: other sessions' live work beside this one",
         available: () => store.state.server?.peeks === true,

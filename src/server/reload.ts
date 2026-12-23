@@ -31,8 +31,8 @@ import { pathToFileURL } from "node:url";
 import type { Extension, Registry } from "@earendil-works/pi-durable";
 import { describe } from "./errors.ts";
 import { documentImports } from "./extension-document-imports.ts";
-import { ExtensionWebs, OLDEST_POCKET_API, POCKET_API } from "./extension-web.ts";
-import type { ExtensionModule, PocketHost, WebAccess } from "./host.ts";
+import { ExtensionWebs, OLDEST_HADAL_API, HADAL_API } from "./extension-web.ts";
+import type { ExtensionModule, HadalHost, WebAccess } from "./host.ts";
 
 /**
  * How long a module may take to load (its import, and an async default export) before its load fails. At the server's
@@ -65,8 +65,11 @@ const ORDER = [
     "loop-guard.ts",
     "pruner.ts",
     "tool-repair.ts",
+    "ledger.ts",
+    "endpoints.ts",
     "bash-timeout.ts",
     "quiet-shell.ts",
+    "anchored-edit.ts",
     "read-first.ts",
     // After every module that wraps bash, read, write or edit: its wrap is the outermost, so theirs see the host's
     // environment and never the `host` argument.
@@ -80,6 +83,10 @@ const ORDER = [
     "updates.ts",
     "design.ts",
     "tool-search.ts",
+    "auto-archive.ts",
+    "mcp.ts",
+    "lsp.ts",
+    "sandbox.ts",
 ];
 /**
  * Modules installed after every other one, drop-ins included: the day is the one prompt line that changes on its own,
@@ -123,9 +130,12 @@ const TITLES: Record<string, string> = {
     "loop-guard.ts": "Loop guard",
     "pruner.ts": "Context pruner",
     "tool-repair.ts": "Tool repair",
+    "ledger.ts": "Run ledger",
+    "endpoints.ts": "Endpoint registry",
     "bash-timeout.ts": "Bash timeout",
     "quiet-shell.ts": "Quiet shell",
     "read-first.ts": "Read first",
+    "anchored-edit.ts": "Anchored edits",
     "hosts.ts": "SSH hosts",
     "todo.ts": "Todo",
     "today.ts": "Today",
@@ -136,6 +146,10 @@ const TITLES: Record<string, string> = {
     "updates.ts": "HADAL updates",
     "design.ts": "Design",
     "tool-search.ts": "Tool search",
+    "auto-archive.ts": "Auto-archive",
+    "mcp.ts": "MCP",
+    "lsp.ts": "LSP diagnostics",
+    "sandbox.ts": "Sandbox",
 };
 
 /**
@@ -242,7 +256,7 @@ function moduleFiles(directory: string): string[] {
  * Make the drop-in folder, with a `node_modules` link to HADAL's own packages. Drop-ins then import
  * `@earendil-works/pi-durable` and the rest as built-in modules do, and get the very modules the server runs. A
  * `node_modules` folder the owner made there stays as it is; a link to another place is replaced. Where npm split HADAL
- * Pocket's packages between folders (a local install beside other versions of them), `packageModules` says where each
+ * HADAL's packages between folders (a local install beside other versions of them), `packageModules` says where each
  * is, and the link leads to a hidden folder with a link to each one instead.
  */
 export function prepareDropInFolder(
@@ -257,7 +271,7 @@ export function prepareDropInFolder(
 
     // All in one folder, as in a checkout and most installs: one link to it, as before.
     if (Object.values(packageModules).some((modules) => modules !== appModules)) {
-        target = join(directory, ".pocket-packages");
+        target = join(directory, ".hadal-packages");
         mkdirSync(target, { recursive: true });
 
         for (const [name, modules] of Object.entries(packageModules)) {
@@ -275,17 +289,28 @@ export function prepareDropInFolder(
 
 /** The first line of a copy of the types that HADAL made where it cannot link: it refreshes only such a copy. */
 const TYPES_COPY =
+    "// A copy of HADAL's types/hadal.d.ts: HADAL refreshes it at each start. Edits here are lost.\n";
+/** The old first line, kept so a copy from before the rename is refreshed too. */
+const OLD_TYPES_COPY =
     "// A copy of HADAL's types/pocket.d.ts: HADAL refreshes it at each start. Edits here are lost.\n";
 
+const isTypesCopy = (text: string) =>
+    text.startsWith(TYPES_COPY) || text.startsWith(OLD_TYPES_COPY);
+
 /**
- * Link `_pocket.d.ts` in the drop-in folder to HADAL's public types (`types/pocket.d.ts`), so a drop-in imports them
- * from beside it on any machine. Its leading `_` keeps it from loading as a module. A link that leads to a file that can
- * be read stays as it is, wherever it leads (the owner's own checkout, say); a link to nowhere is made again. A file the
- * owner made stays as it is. Where links cannot be made (Windows, or a file system that refuses them with `EPERM`), it
- * is a copy instead, refreshed when the types change.
+ * Link `_hadal.d.ts` (and its legacy name `_pocket.d.ts`) in the drop-in folder to HADAL's public types
+ * (`types/hadal.d.ts`), so a drop-in imports them from beside it on any machine. The leading `_` keeps them from
+ * loading as modules. A link that leads to a file that can be read stays as it is, wherever it leads (the owner's own
+ * checkout, say); a link to nowhere is made again. A file the owner made stays as it is. Where links cannot be made
+ * (Windows, or a file system that refuses them with `EPERM`), it is a copy instead, refreshed when the types change.
  */
 export function linkTypes(directory: string, types: string): void {
-    const link = join(directory, "_pocket.d.ts");
+    for (const name of ["_hadal.d.ts", "_pocket.d.ts"]) {
+        linkType(join(directory, name), types);
+    }
+}
+
+function linkType(link: string, types: string): void {
     let found: ReturnType<typeof lstatSync> | undefined;
 
     try {
@@ -307,7 +332,7 @@ export function linkTypes(directory: string, types: string): void {
 
         rmSync(link, { force: true });
     } else if (found !== undefined) {
-        if (found.isFile() && readFileSync(link, "utf8").startsWith(TYPES_COPY)) {
+        if (found.isFile() && isTypesCopy(readFileSync(link, "utf8"))) {
             copyTypes(link, types);
         }
 
@@ -368,7 +393,7 @@ function keepLink(link: string, target: string, type: "dir" | "file" | "junction
 
 export class ExtensionLoader {
     readonly #registry: Registry;
-    readonly #host: PocketHost;
+    readonly #host: HadalHost;
     readonly #builtIn: string;
     readonly #dropIn: string | undefined;
     readonly #choice: (file: string) => boolean | undefined;
@@ -405,7 +430,7 @@ export class ExtensionLoader {
      */
     constructor(
         registry: Registry,
-        host: PocketHost,
+        host: HadalHost,
         folders: { builtIn: string; dropIn?: string },
         choice: (file: string) => boolean | undefined = () => undefined,
         options: {
@@ -709,18 +734,18 @@ export class ExtensionLoader {
 
         const needs = loaded.pocketApi;
 
-        if (typeof needs === "number" && Number.isInteger(needs) && needs < OLDEST_POCKET_API) {
+        if (typeof needs === "number" && Number.isInteger(needs) && needs < OLDEST_HADAL_API) {
             throw new Error(
-                `the module was written for version ${String(needs)} of HADAL's extension API, and this HADAL loads ${OLDEST_POCKET_API} to ${POCKET_API}: update the module`,
+                `the module was written for version ${String(needs)} of HADAL's extension API, and this HADAL loads ${OLDEST_HADAL_API} to ${HADAL_API}: update the module`,
             );
         }
 
         if (
             needs !== undefined &&
-            (typeof needs !== "number" || !Number.isInteger(needs) || !(needs <= POCKET_API))
+            (typeof needs !== "number" || !Number.isInteger(needs) || !(needs <= HADAL_API))
         ) {
             throw new Error(
-                `the module needs version ${String(needs)} of HADAL's extension API, and this HADAL has ${POCKET_API}: update HADAL`,
+                `the module needs version ${String(needs)} of HADAL's extension API, and this HADAL has ${HADAL_API}: update HADAL`,
             );
         }
 
@@ -787,17 +812,11 @@ export class ExtensionLoader {
             this.#replace(installed, previous);
             this.#installed.set(file, installed);
 
-            // A newly installed extension lands at the end of the registry; put the last modules back behind it.
+            // A newly installed extension lands at the end of the registry; put modules back in install order.
             if (
-                !LAST.has(file) &&
                 installed.some((extension) => !previous.some((old) => old.name === extension.name))
             ) {
-                for (const last of LAST) {
-                    for (const extension of this.#installed.get(last) ?? []) {
-                        this.#registry.uninstall(extension);
-                        this.#registry.install(extension);
-                    }
-                }
+                this.#reorderInstalled();
             }
 
             this.#errors.delete(file);
@@ -851,6 +870,46 @@ export class ExtensionLoader {
         } finally {
             clearTimeout(timer);
             this.#waiting.delete(stop);
+        }
+    }
+
+    /**
+     * Put installed extensions back in load order (modules in `#modules()`, the `LAST` ones after all): a module that was
+     * turned off and on again appends at the end, and wrappers such as hosts and read-first must stay outside it.
+     */
+    #reorderInstalled(): void {
+        const current = this.#registry.snapshot().installed();
+        const modules = this.#modules();
+        const ordered = [
+            ...modules.filter((module) => !LAST.has(module.file)),
+            ...modules.filter((module) => LAST.has(module.file)),
+        ];
+        const managed = new Set([...this.#installed.values()].flatMap((extensions) => extensions));
+        // Core extensions (`CodingTools`, `pocket-core`) stay where they were installed, before every module.
+        const desired = [
+            ...current.filter((extension) => !managed.has(extension)),
+            ...ordered.flatMap((module) => this.#installed.get(module.file) ?? []),
+        ];
+        let first = 0;
+
+        while (
+            first < current.length &&
+            first < desired.length &&
+            current[first] === desired[first]
+        ) {
+            first++;
+        }
+
+        if (first === current.length && first === desired.length) {
+            return;
+        }
+
+        for (let at = current.length - 1; at >= first; at--) {
+            this.#registry.uninstall(current[at]!);
+        }
+
+        for (let at = first; at < desired.length; at++) {
+            this.#registry.install(desired[at]!);
         }
     }
 

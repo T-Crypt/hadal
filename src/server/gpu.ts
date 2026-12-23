@@ -14,8 +14,14 @@
  * person is about to use (`warm`), when the card is not busy with another.
  */
 
-/** What llama-swap says about one model: the model a name stands for, and whether it is on the card. */
-export type SwapModel = { physical: string; state: string };
+/** What llama-swap says about one model: the model a name stands for, whether it is on the card, and local metadata if it gives any. */
+export type SwapModel = {
+    physical: string;
+    state: string;
+    architecture?: string;
+    experts?: number;
+    contextWindow?: number;
+};
 
 /** What the GPU is doing for this server, for the status line: empty when nothing waits. */
 export type GpuStatus = {
@@ -92,14 +98,51 @@ export class LlamaSwap {
                         continue;
                     }
 
+                    const meta = (
+                        model as {
+                            meta?: {
+                                architecture?: unknown;
+                                experts?: unknown;
+                                contextWindow?: unknown;
+                                llamaswap?: {
+                                    aliases?: unknown;
+                                    architecture?: unknown;
+                                    experts?: unknown;
+                                    contextWindow?: unknown;
+                                };
+                            };
+                        }
+                    ).meta;
+                    const architecture =
+                        typeof meta?.llamaswap?.architecture === "string" &&
+                        meta.llamaswap.architecture.trim() !== ""
+                            ? meta.llamaswap.architecture.trim()
+                            : typeof meta?.architecture === "string" &&
+                                meta.architecture.trim() !== ""
+                              ? meta.architecture.trim()
+                              : undefined;
+                    const expertsValue = meta?.llamaswap?.experts ?? meta?.experts;
+                    const contextValue = meta?.llamaswap?.contextWindow ?? meta?.contextWindow;
                     const entry = {
                         physical: model.id,
                         state:
                             typeof model.status?.value === "string"
                                 ? model.status.value
                                 : "unknown",
+                        ...(architecture === undefined ? {} : { architecture }),
+                        ...(typeof expertsValue === "number" &&
+                        Number.isSafeInteger(expertsValue) &&
+                        expertsValue >= 0 &&
+                        expertsValue <= 1024
+                            ? { experts: expertsValue }
+                            : {}),
+                        ...(typeof contextValue === "number" &&
+                        Number.isSafeInteger(contextValue) &&
+                        contextValue > 0
+                            ? { contextWindow: contextValue }
+                            : {}),
                     };
-                    const aliases = model.meta?.llamaswap?.aliases;
+                    const aliases = meta?.llamaswap?.aliases;
 
                     models.set(model.id, entry);
 
@@ -117,6 +160,26 @@ export class LlamaSwap {
         this.#list = { at: this.#now(), models };
 
         return models;
+    }
+
+    /**
+     * Local metadata llama-swap last reported for a name in its `/v1/models` answer, without asking again or
+     * loading anything: undefined when none was reported (or the list has not been read yet).
+     */
+    facts(
+        name: string,
+    ): { architecture?: string; experts?: number; contextWindow?: number } | undefined {
+        const entry = this.#list?.models?.get(name);
+
+        if (entry === undefined) {
+            return undefined;
+        }
+
+        return {
+            ...(entry.architecture === undefined ? {} : { architecture: entry.architecture }),
+            ...(entry.experts === undefined ? {} : { experts: entry.experts }),
+            ...(entry.contextWindow === undefined ? {} : { contextWindow: entry.contextWindow }),
+        };
     }
 
     /** Ask llama-swap to load a model, as a request for it would; what it answers does not matter. */
@@ -457,6 +520,18 @@ export class Gpu {
         view.warm(known.physical);
 
         return true;
+    }
+
+    /** Local metadata a llama-swap last reported for a model name (never a request or a load); undefined otherwise. */
+    facts(
+        baseUrl: string | undefined,
+        id: string,
+    ): { architecture?: string; experts?: number; contextWindow?: number } | undefined {
+        if (baseUrl === undefined) {
+            return undefined;
+        }
+
+        return this.#swaps.get(baseUrl)?.view.facts(id);
     }
 
     status(): GpuStatus {

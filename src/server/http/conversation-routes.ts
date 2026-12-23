@@ -249,7 +249,7 @@ export async function conversationRoutes(
         return json(response, 200, { ok: true });
     }
 
-    // Someone started writing: load the session's local model while they do (`PocketApp.warmFor`).
+    // Someone started writing: load the session's local model while they do (`HadalApp.warmFor`).
     if (third === "warm" && method === "POST") {
         return json(response, 200, { warming: await app.warmFor(id, user) });
     }

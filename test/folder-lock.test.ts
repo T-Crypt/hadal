@@ -434,12 +434,21 @@ test(
             "0",
             "nor is the lock file there",
         );
-        assert.equal(
-            (
-                await output(blind, "echo $SSH_AUTH_SOCK$DBUS_SESSION_BUS_ADDRESS", project)
-            ).text.trim(),
-            "",
+        const env = (
+            await output(
+                blind,
+                'printf "%s\\n%s\\n%s" "$SSH_AUTH_SOCK" "$DBUS_SESSION_BUS_ADDRESS" "$XDG_RUNTIME_DIR"',
+                project,
+            )
+        ).text.split("\n");
+
+        assert.equal(env[0], "", "the ssh agent is not passed into the sandbox");
+        assert.notEqual(
+            env[1],
+            process.env.DBUS_SESSION_BUS_ADDRESS ?? "unset",
+            "the host's D-Bus session is not passed into the sandbox",
         );
+        assert.equal(env[2], "", "the user runtime folder is not passed into the sandbox");
         assert.equal((await output(blind, "exit 3", project)).code, 3, "exit codes come through");
 
         const inside = lockEnv(new NodeExecutionEnv({ cwd: vault }), lock, () => vault);

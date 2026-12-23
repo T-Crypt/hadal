@@ -1,6 +1,6 @@
 {
     "name": "@tcrypt/hadal",
-    "version": "0.30.0",
+    "version": "0.31.0",
     "description": "A self-hosted agent harness, built for local models.",
     "keywords": [
         "pi",
@@ -28,6 +28,7 @@
     "bin": {
         "hadal": "bin/hadal.js"
     },
+    "types": "types/hadal.d.ts",
     "files": [
         "bin/",
         "src/",
@@ -35,6 +36,7 @@
         "types/",
         "docs/",
         "contrib/",
+        "scripts/backup-db",
         "AGENTS.md",
         "CONTRIBUTING.md",
         "SECURITY.md",
@@ -47,12 +49,16 @@
     "scripts": {
         "start": "node bin/hadal.js",
         "dev": "node bin/hadal.js --cwd .",
+        "conformance": "node src/conformance/main.ts",
+        "profiles": "node src/server/profiles/cli.ts",
+        "ledger": "node src/server/ledger/cli.ts",
         "check": "tsc --noEmit -p . && node test/types-file.ts && node docs-site/check-reference.mjs",
         "check:web": "node scripts/check-web.mjs",
         "test": "node --test --test-concurrency=4 test/*.test.ts",
-        "coverage": "node --test --experimental-test-coverage --test-coverage-lines=60 test/*.test.ts",
+        "coverage": "node --test --experimental-test-coverage --test-coverage-lines=70 --test-concurrency=4 test/*.test.ts",
         "format": "eslint --fix . && prettier --write .",
         "format:check": "prettier --check . && eslint .",
+        "backup-db": "node scripts/backup-db",
         "lint": "eslint .",
         "shots": "node scripts/readme-shots.mjs",
         "gallery:index": "node scripts/build-gallery-index.mjs",
@@ -90,6 +96,7 @@
         "@types/node": "^26.6.11",
         "@types/proper-lockfile": "^4.1.4",
         "@types/qrcode": "^1.5.6",
+        "axe-core": "^4.14.1",
         "eslint": "^10.16.0",
         "eslint-config-prettier": "10.2.0",
         "prettier": "3.10.2",

@@ -17,13 +17,13 @@ import type { User } from "../src/server/config.ts";
 import type { LimitTuning } from "../src/server/limit-gate.ts";
 import { SENT_STAMP } from "../src/server/sent-at.ts";
 import type { Client } from "../src/server/room.ts";
-import { PocketApp } from "../src/server/app.ts";
+import { HadalApp } from "../src/server/app.ts";
 
 export { home, root, work };
 
 export const context = BACKGROUND_CONTEXT;
 
-export type App = Awaited<ReturnType<typeof PocketApp.open>>;
+export type App = Awaited<ReturnType<typeof HadalApp.open>>;
 
 /** The text of the newest message a model request carries, and who sent it, without the time it was sent. */
 export function lastText(context: { messages: readonly { role: string; content: unknown }[] }): {
@@ -81,7 +81,7 @@ export function openApp(
     now?: () => number,
     limits?: Partial<LimitTuning>,
 ): Promise<App> {
-    return PocketApp.open({
+    return HadalApp.open({
         dataDir,
         defaultCwd: work,
         supervised: false,

@@ -10,7 +10,7 @@ import type {
     EntryId,
     EntryRecord,
 } from "@earendil-works/pi-durable";
-import type { PocketApp } from "./app.ts";
+import type { HadalApp } from "./app.ts";
 import type { User } from "./config.ts";
 import { AuthorsDoc } from "./docs.ts";
 import { transcriptMarkdown } from "./export.ts";
@@ -23,9 +23,9 @@ const context = BACKGROUND_CONTEXT;
 type AuthorMap = Readonly<Record<string, string>>;
 
 export class Transcripts {
-    readonly #app: PocketApp;
+    readonly #app: HadalApp;
 
-    constructor(app: PocketApp) {
+    constructor(app: HadalApp) {
         this.#app = app;
     }
 

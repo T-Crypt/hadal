@@ -6,7 +6,8 @@
  * nothing secret is stored here.
  */
 import { spawn } from "node:child_process";
-import { mkdirSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { mkdirSync, unlinkSync } from "node:fs";
 import { join } from "node:path";
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import { HttpError } from "./errors.ts";
@@ -39,6 +40,21 @@ export const MAX_HOSTS = 20;
 const PERSIST_SECONDS = 600;
 /** How long a connection that was checked is trusted before it is checked again. */
 const CHECKED_MS = 30_000;
+
+/** The kept connection's socket for a target, under the data folder. */
+export function controlPath(dataDir: string, target: string): string {
+    const name = createHash("sha256").update(target).digest("hex").slice(0, 24);
+
+    return join(dataDir, "hosts", name);
+}
+
+function removeSocket(path: string): void {
+    try {
+        unlinkSync(path);
+    } catch {
+        // Not there, or another master already removed it.
+    }
+}
 
 /** Hosts as the owner sent them, checked; throws a 400 that says what is wrong. */
 export function checkHosts(value: unknown): HostEntry[] {
@@ -154,6 +170,7 @@ function run(program: string, args: readonly string[], timeoutMs: number): Promi
 }
 
 export class Hosts {
+    readonly #dataDir: string;
     readonly #socketDir: string;
     readonly #list: () => readonly HostEntry[];
     readonly #ssh: string;
@@ -162,6 +179,7 @@ export class Hosts {
 
     /** `list` reads the owner's hosts each time, so a change applies to the next call. */
     constructor(dataDir: string, list: () => readonly HostEntry[], ssh = "ssh") {
+        this.#dataDir = dataDir;
         this.#socketDir = join(dataDir, "hosts");
         this.#list = list;
         this.#ssh = ssh;
@@ -181,7 +199,7 @@ export class Hosts {
     }
 
     /** The options every ssh call shares: no prompts, a kept connection, a dead link noticed within a minute. */
-    #options(): string[] {
+    #options(target: string): string[] {
         return [
             "-o",
             "BatchMode=yes",
@@ -192,7 +210,7 @@ export class Hosts {
             "-o",
             "ServerAliveCountMax=3",
             "-o",
-            `ControlPath=${join(this.#socketDir, "%C")}`,
+            `ControlPath=${controlPath(this.#dataDir, target)}`,
         ];
     }
 
@@ -213,17 +231,18 @@ export class Hosts {
         known.opening = (async () => {
             mkdirSync(this.#socketDir, { recursive: true, mode: 0o700 });
 
-            const check = await run(
-                this.#ssh,
-                [...this.#options(), "-O", "check", "--", target],
-                5000,
-            );
+            const options = this.#options(target);
+            const check = await run(this.#ssh, [...options, "-O", "check", "--", target], 5000);
 
             if (check.code !== 0) {
+                // A master that died or was killed leaves its socket behind. ssh then refuses to become a
+                // master and keeps a plain -N session alive forever, so remove the stale socket first.
+                removeSocket(controlPath(this.#dataDir, target));
+
                 const opened = await run(
                     this.#ssh,
                     [
-                        ...this.#options(),
+                        ...options,
                         "-o",
                         "ControlMaster=yes",
                         "-o",
@@ -242,6 +261,27 @@ export class Hosts {
                     throw new Error(
                         `${target}: ${said === "" ? `ssh exited with ${String(opened.code)}` : said}`,
                     );
+                }
+
+                let ready = false;
+
+                for (let attempt = 0; attempt < 20; attempt++) {
+                    const checked = await run(
+                        this.#ssh,
+                        [...options, "-O", "check", "--", target],
+                        2000,
+                    );
+
+                    if (checked.code === 0) {
+                        ready = true;
+                        break;
+                    }
+
+                    await new Promise((resolve) => setTimeout(resolve, 100));
+                }
+
+                if (!ready) {
+                    throw new Error(`${target}: the kept SSH connection did not start.`);
                 }
             }
 
@@ -278,7 +318,7 @@ export class Hosts {
 
         const transport = [
             this.#ssh,
-            ...this.#options(),
+            ...this.#options(host.target),
             "-o",
             "ControlMaster=no",
             "--",
@@ -373,8 +413,12 @@ export class Hosts {
         this.#envs.clear();
         await Promise.all(
             targets.map((target) =>
-                run(this.#ssh, [...this.#options(), "-O", "exit", "--", target], 3000),
+                run(this.#ssh, [...this.#options(target), "-O", "exit", "--", target], 3000),
             ),
         );
+
+        for (const target of targets) {
+            removeSocket(controlPath(this.#dataDir, target));
+        }
     }
 }

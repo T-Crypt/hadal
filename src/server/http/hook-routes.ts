@@ -3,7 +3,7 @@
  * into messages to HADAL. No sign-in and no `X-Pocket` header: the secret is what lets a post in.
  */
 import type { IncomingMessage, ServerResponse } from "node:http";
-import type { PocketApp } from "../app.ts";
+import type { HadalApp } from "../app.ts";
 import { HttpError } from "../errors.ts";
 import { MAX_POST } from "../hooks.ts";
 import { json, readBody } from "./io.ts";
@@ -27,7 +27,7 @@ export const hookReads = { timeoutMs: 15_000 };
 export const readingNow = (): number => reading;
 
 export async function hookRoute(
-    app: PocketApp,
+    app: HadalApp,
     request: IncomingMessage,
     response: ServerResponse,
     id: string,

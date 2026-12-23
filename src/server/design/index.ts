@@ -2,7 +2,7 @@
 import { StringEnum } from "@earendil-works/pi-ai";
 import { arr, bool, int, num, obj, opt, str, union } from "@earendil-works/pi-schema";
 import { defineTool, type ToolRegistration } from "@earendil-works/pi-durable";
-import type { ExtensionWeb, PocketHost } from "../host.ts";
+import type { ExtensionWeb, HadalHost } from "../host.ts";
 import { readBundle } from "./bundle.ts";
 import { EXPORT_TYPES, type ExportFormat, saveDesignExport } from "./export.ts";
 import { localFolder, REMOTE_DESIGN } from "./files.ts";
@@ -167,7 +167,7 @@ function renderNotes(
 
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
 
-export function designTools(host: PocketHost, deps: DesignToolDeps = {}): ToolRegistration[] {
+export function designTools(host: HadalHost, deps: DesignToolDeps = {}): ToolRegistration[] {
     const loadSystem = deps.loadSystem ?? loadDesignSystem;
     const preview = Object.assign(
         defineTool({
@@ -515,7 +515,7 @@ function slideOf(value: unknown): number | "all" | undefined {
  * `POST c/:conversation/export` for the workspace: the same export as `design_export`, written in the session folder at its default
  * path. It answers `{ path, name, size }`; the browser downloads the file through the core file route.
  */
-export function designRoutes(web: ExtensionWeb, host: PocketHost, deps: DesignToolDeps = {}): void {
+export function designRoutes(web: ExtensionWeb, host: HadalHost, deps: DesignToolDeps = {}): void {
     const loadSystem = deps.loadSystem ?? loadDesignSystem;
 
     web.conversationRoute(

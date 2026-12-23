@@ -12,17 +12,12 @@
 import type { ToolRegistration } from "@earendil-works/pi-durable";
 import { CodingTools } from "@earendil-works/pi-durable/tools";
 import { defineExtension, wrapTool } from "@earendil-works/pi-durable";
-import {
-    outlineRegion,
-    OUTLINE_BYTE_BUDGET,
-    OUTLINE_LINE_BUDGET,
-    readWindow,
-    READ_ECONOMY_LIMIT,
-} from "../read-economy.ts";
+import { outlineRegion, readWindow } from "../read-economy.ts";
 import { repairToolArguments } from "../tool-repair.ts";
-import type { PocketHost } from "../host.ts";
+import { DEFAULT_PROFILE } from "../profiles/schema.ts";
+import type { HadalHost } from "../host.ts";
 
-export default function createReadEconomy(host: PocketHost) {
+export default function createReadEconomy(host: HadalHost) {
     const read = (CodingTools.tools ?? []).find((tool) => tool.name === "read") as
         ToolRegistration | undefined;
 
@@ -35,29 +30,27 @@ export default function createReadEconomy(host: PocketHost) {
         wraps: [
             wrapTool(read, (tool) => ({
                 ...tool,
-                // A read that did not say how much to read gets the default cap; one that did, keeps its own.
-                // The repair (a JSON string where the object belongs) runs here too, because the harness asks
-                // only the outermost wrapper to prepare the arguments, and this wrapper is read's outermost one.
-                prepareArguments: (args: unknown) => {
-                    const repaired = repairToolArguments(args, tool.parameters);
-
-                    if (
-                        typeof repaired !== "object" ||
-                        repaired === null ||
-                        Array.isArray(repaired)
-                    ) {
-                        return repaired as never;
-                    }
-
-                    const { limit, ...rest } = repaired as Record<string, unknown>;
-
-                    return (
-                        limit === undefined ? { ...rest, limit: READ_ECONOMY_LIMIT } : repaired
-                    ) as never;
-                },
+                // The repair (a JSON string where the object belongs) runs here, because the harness asks only
+                // the outermost wrapper to prepare the arguments, and this wrapper is read's outermost one. The
+                // default limit waits for execute, where the conversation's profile is known.
+                prepareArguments: (args: unknown) =>
+                    repairToolArguments(args, tool.parameters) as never,
                 execute: async (args, api, context) => {
-                    const input = args as { path: string };
-                    const result = await tool.execute(args, api, context);
+                    const input = args as { path: string; limit?: number };
+                    const ref = (await api.agent(context)).model;
+                    const selected =
+                        ref === undefined
+                            ? undefined
+                            : host.profileFor(`${ref.provider}/${ref.modelId}`);
+                    const read = selected?.profile.read ?? DEFAULT_PROFILE.read;
+                    const asked = args as Record<string, unknown>;
+                    const result = await tool.execute(
+                        (asked.limit === undefined
+                            ? { ...asked, limit: read.limit }
+                            : asked) as typeof args,
+                        api,
+                        context,
+                    );
 
                     // A park is not this wrapper's to read: pass it on as it came.
                     if (result.kind !== undefined) {
@@ -81,6 +74,10 @@ export default function createReadEconomy(host: PocketHost) {
                     }
 
                     if (window.end >= window.total) {
+                        return result;
+                    }
+
+                    if (read.outlineLineBudget === 0 || read.outlineByteBudget === 0) {
                         return result;
                     }
 
@@ -113,7 +110,7 @@ export default function createReadEconomy(host: PocketHost) {
                         const tail = await reader.scanLines(
                             {
                                 startLine: window.end,
-                                endLine: window.end + OUTLINE_LINE_BUDGET,
+                                endLine: window.end + read.outlineLineBudget,
                             },
                             context,
                         );
@@ -125,7 +122,7 @@ export default function createReadEconomy(host: PocketHost) {
                         const range = tail.value;
                         const length = Math.min(
                             Math.max(0, range.end - range.start),
-                            OUTLINE_BYTE_BUDGET,
+                            read.outlineByteBudget,
                         );
 
                         if (length === 0) {

@@ -4,7 +4,7 @@
 //
 // - `repoDocsLoader` is Astro's glob loader on the repository root. A page's title is its `# H1`, its description
 //   its first paragraph. Each build also checks every relative link and anchor of every page (`checkLinks`), and
-//   that the reference says what types/pocket.d.ts says (`checkReference`), and that docs/ has no links in it. It fails
+//   that the reference says what types/hadal.d.ts says (`checkReference`), and that docs/ has no links in it. It fails
 //   with the whole list.
 // - `repoMarkdown` is a Sätteri mdast plugin for the pages: it drops the H1 (Starlight draws the title), rewrites
 //   relative links (a page to its address on the site, anything else to GitHub), and draws a reference member's
@@ -21,7 +21,25 @@ import { MOVED } from "./sidebar.mjs";
 
 export const REPO = resolve(fileURLToPath(new URL("../../", import.meta.url)));
 export const GITHUB = "https://github.com/T-Crypt/hadal";
-export const BASE = "/hadal/docs";
+/** Where the current docs always live, and where the version menu points. */
+export const SITE_BASE = "/hadal/docs";
+
+/** A base path with one leading slash and no trailing slash, as Astro's `base` wants. */
+function cleanBase(raw) {
+    if (typeof raw !== "string" || raw.trim() === "") {
+        return SITE_BASE;
+    }
+
+    const trimmed = `/${raw.trim().replace(/^\/+|\/+$/g, "")}`;
+
+    return trimmed === "/" ? "" : trimmed;
+}
+
+/** This build's address prefix: `/hadal/docs` for current docs, or `/hadal/docs/v0.30.0` for an archived build. */
+export const BASE = cleanBase(process.env.DOCS_BASE ?? SITE_BASE);
+
+/** Version directories look like `v0.30.0` (a stable release; a pre-release is not archived). */
+export const VERSION_DIR = /^v(\d+\.\d+\.\d+)$/;
 
 /** The commit code links point at: DOCS_REF, or this checkout's. */
 export const REF =
@@ -37,8 +55,43 @@ export const REF =
         }
     })();
 
-/** HADAL's version, as the footer says it. */
-export const VERSION = JSON.parse(readFileSync(join(REPO, "package.json"), "utf8")).version;
+/** HADAL's version, as the footer says it; DOCS_VERSION lets a test build stand in for another release. */
+export const VERSION =
+    process.env.DOCS_VERSION ??
+    JSON.parse(readFileSync(join(REPO, "package.json"), "utf8")).version;
+
+/**
+ * The versions the build knows before its page loads `versions.json`: the current version, then any stable versions
+ * in `DOCS_VERSIONS` (comma separated), newest first. The Pages workflow fills it from the archive branch, so the
+ * picker also works without JavaScript; the page then refreshes the list from `/hadal/docs/versions.json`.
+ */
+export function listedVersions() {
+    const listed = new Set([VERSION]);
+
+    for (const raw of (process.env.DOCS_VERSIONS ?? "").split(",")) {
+        const version = raw.trim().replace(/^v/, "");
+
+        if (/^\d+\.\d+\.\d+$/.test(version)) {
+            listed.add(version);
+        }
+    }
+
+    return [...listed].sort((left, right) => compareVersions(right, left));
+}
+
+/** Compare two `major.minor.patch` versions numerically; newest is greater. */
+export function compareVersions(left, right) {
+    const a = left.split(".").map(Number);
+    const b = right.split(".").map(Number);
+
+    for (let index = 0; index < 3; index++) {
+        if (a[index] !== b[index]) {
+            return (a[index] ?? 0) - (b[index] ?? 0);
+        }
+    }
+
+    return 0;
+}
 
 const ROOT_PAGES = ["SECURITY.md", "CONTRIBUTING.md"];
 

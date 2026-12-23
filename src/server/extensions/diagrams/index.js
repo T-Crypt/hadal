@@ -112,7 +112,7 @@ function sourceBlock(h, source, label, error = false) {
     return h(
         "pre",
         {
-            className: error ? "pocket-diagrams-error" : "pocket-diagrams-source",
+            className: error ? "hadal-diagrams-error" : "hadal-diagrams-source",
             "aria-label": `${label} source`,
             ...(error ? { role: "status" } : {}),
         },
@@ -218,7 +218,7 @@ export default function (pocket) {
 
         if (result?.html) {
             return h("div", {
-                className: "pocket-diagrams-output",
+                className: "hadal-diagrams-output",
                 role: "img",
                 "aria-label": `${label} diagram`,
                 dangerouslySetInnerHTML: { __html: result.html },
@@ -284,7 +284,7 @@ export default function (pocket) {
         }
 
         return h("div", {
-            className: "pocket-diagrams-math-fence",
+            className: "hadal-diagrams-math-fence",
             role: "math",
             "aria-label": `${label} expression`,
             "data-tex": result.source,
@@ -309,10 +309,10 @@ export default function (pocket) {
                 }
 
                 element.innerHTML = renderMath(katex, source, display);
-                element.classList.add("pocket-diagrams-math");
+                element.classList.add("hadal-diagrams-math");
 
                 if (display) {
-                    element.classList.add("pocket-diagrams-math-display");
+                    element.classList.add("hadal-diagrams-math-display");
                 }
             })
             .catch(() => {

@@ -2,6 +2,23 @@
 
 Providers, model choice, context, and local inference.
 
+## Tool-call conformance
+
+- `hadal conformance` scores any served OpenAI-compatible model on 40 scripted tool calls (single, parallel, nested
+  arguments, strings, unicode, thinking, recovery after a tool error) with valid and malformed call counts and a JSON
+  report.
+- It never loads or swaps a model. Load or warm the model first, then run it with `--min-score` set for the role.
+- See [conformance.md](../conformance.md) for the flags, scenario list, scoring and threshold guidance.
+
+## Model profiles
+
+- A table maps a served model's architecture, expert count, and context window to a profile: thinking defaults per role, tool-repair strictness, loop-guard repeats, read limits and outline budgets, compaction thresholds, a prompt tail note, an edit style, and subagent fork policy.
+- The built-in profiles are `default`, `qwen35-dense`, `qwen35-moe`, `qwen4exp`, and `qwen4-dense` (seeded from `qwen35-dense`); an unknown model gets `default`, which keeps HADAL's previous behavior.
+- Detection uses local metadata only: owner `profiles/*.json` overrides, `models.json` optional `architecture`/`experts` fields, and llama-swap `/v1/models` metadata when reported. It never loads a model or contacts a provider.
+- Add or override profiles, rules, and model facts in `~/.hadal/profiles/*.json`; changes apply on next use without a restart, and invalid files are logged and skipped.
+- Explicit session, tool-call, agent-definition, router-stage, and HADAL/Pi settings still win over profile defaults.
+- Inspect a selection with `npm run profiles -- --model provider/modelId`; see [profiles.md](../profiles.md).
+
 ## A lean prompt
 
 - A new session gets only the tools most conversations use.
@@ -120,4 +137,4 @@ Providers, model choice, context, and local inference.
 - Healthy providers finish independently of slow ones.
 - Each provider has an eight-second limit.
 - Running sessions keep their chosen models.
-- A local model must be configured in `models.json` or registered by a Pocket-compatible extension: refresh does not load regular Pi CLI extensions or discover arbitrary local servers.
+- A local model must be configured in `models.json` or registered by a HADAL-compatible extension: refresh does not load regular Pi CLI extensions or discover arbitrary local servers.

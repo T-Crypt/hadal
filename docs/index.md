@@ -10,7 +10,7 @@ These pages cover using HADAL, extending it, and changing its code. HADAL's syst
     - `hadal.sqlite` has all sessions.
     - `extensions/` has the owner's drop-in extensions.
     - `themes/` has the owner's themes.
-    - Change the data through the app, never in these files: the server keeps them in memory, and writes over them. There are two exceptions: `extensions/`, where drop-ins go ([extensions.md](extensions.md)), and `themes/`, where themes go ([extensions/themes.md](extensions/themes.md)).
+    - Change the data through the app, never in these files: the server keeps them in memory, and writes over them. There are three exceptions: `extensions/`, where drop-ins go ([extensions.md](extensions.md)), `themes/`, where themes go ([extensions/themes.md](extensions/themes.md)), and `harness.yaml`, the canonical harness config ([harness-config.md](harness-config.md)), which the owner or a bridge writes and HADAL rereads on next use.
 - **HADAL's own files** are in `~/.pi/agent/`: sign-ins, models, settings, `AGENTS.md`, skills, and prompt templates. HADAL uses them as HADAL does. It only reads HADAL's sessions (`sessions/`), so that the owner can continue one here.
 
 ## Pick the lightest change
@@ -44,23 +44,29 @@ A drop-in extension stays when HADAL updates, and the owner can turn it off in t
     - [features/agents.md](features/agents.md): subagents, Agent Teams, routers, and Lantern.
     - [features/extensions.md](features/extensions.md): drop-ins, the gallery, commands, and live editing.
 - [performance.md](performance.md): the measured numbers, and how to measure a change.
+- [conformance.md](conformance.md): the tool-call conformance suite: 40 scripted calls, scoring, JSON output, and the role threshold before a model gets a role.
+- [profiles.md](profiles.md): model profiles by architecture: detection from local engine metadata, owner overrides in `profiles/*.json`, each knob and its default, and the conformance role threshold.
+- [ledger.md](ledger.md): the run ledger and metabolism review: what is recorded, privacy and bounds, CLI and owner-only routes, proposals, approval boundaries, and weekly metrics.
+- [harness-config.md](harness-config.md): the canonical `harness.yaml`: roles, skills, MCP servers, permissions and policies, the `hadal harness` CLI, exporters for the other harnesses, and how HADAL's MCP runtime merges it with `mcp-servers.json`.
+- [endpoints.md](endpoints.md): the endpoint registry: `endpoints.json`, key references and masking, health, discovery, fair queues, cache preference, provider registration, Berth and ModelHelm delegation, routes, and CLI.
 - [customizing.md](customizing.md): how to change how HADAL works, without code.
 - [extensions.md](extensions.md): how to write extensions: tools, prompt sections, hooks, and pages, buttons, and routes in the app. It is an index: read it, then the guides in [extensions/](extensions/) that your task needs.
     - The members of `host`, `web`, and `pocket` are in [extensions/reference/](extensions/reference/host.md).
-    - The exact types are in [types/pocket.d.ts](../types/pocket.d.ts).
+    - The exact types are in [types/hadal.d.ts](../types/hadal.d.ts).
     - Working examples are in [examples/](examples/).
 - [extensions/themes.md](extensions/themes.md): how to make a theme, which changes how the app looks and is laid out. Every token and part is in [extensions/reference/theme-surface.md](extensions/reference/theme-surface.md).
 - [extensions/policies/](extensions/policies/index.md): the rules for extensions and changes to HADAL: what belongs in core, the public API and how it changes, the security model for authors, and the gallery's review.
 - [self-editing.md](self-editing.md): how to change HADAL's code while it runs, check the change, and undo a change that breaks it.
 - [embedders.md](embedders.md): the app bridge, for an embedder (an app that shows HADAL inside itself, such as an Electron or Tauri wrapper): `/api/pocket/info`, `window.pocketHost`, and notifications without Web Push.
 - [cli.md](cli.md): `hadal cli` and `hadal run`, the terminal as a tab in a session: how it connects, what it draws, and its exit codes.
+- [acp.md](acp.md): `hadal acp`, the Agent Client Protocol adapter for Zed, JetBrains, and Neovim: methods, streaming, approvals, setup, and limits.
 - [docker.md](docker.md): running HADAL in a container, with extensions, themes, HADAL's folder, and the workspace mounted from the host.
 - [systemd.md](systemd.md): running HADAL as a systemd service, with a template unit whose instance name is the access mode.
 - [map.md](map.md): where each part of the code is, and how to add the usual things.
 - [architecture.md](architecture.md): how the parts depend on each other, and the orders that they need.
 - [../notes/RESEARCH.md](../notes/RESEARCH.md): the 2026-10-11 survey of what other harnesses do with context on local models, with measurements. The implemented results are in [performance.md](performance.md).
-- [ROADMAP.md](ROADMAP.md): where HADAL goes, with the metric each change must move, and the research leads it draws on.
-- [releases.md](releases.md): the weekly release on Fridays, the betas between releases, and how to run a beta.
+- [ROADMAP.md](ROADMAP.md): where HADAL goes, with the metric each change must move, the research leads it draws on, and the 2026-12-23 aether-harness decision.
+- [releases.md](releases.md): the biweekly stable release every other Friday, the betas on the cycle, patch fixes, tag signing, npm provenance, archived docs versions, and how to run a beta.
 - [release-notes.md](release-notes.md): how to write the notes of a release.
 - [../SECURITY.md](../SECURITY.md): what HADAL protects, and what it does not.
 

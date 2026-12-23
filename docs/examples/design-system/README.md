@@ -1,6 +1,6 @@
 # Example design system: HADAL
 
-`pocket/.pi/design/` is HADAL's own design system, written the way Design mode expects it (see the design system in [features.md](../../features.md)). It is the reference for the file format and a ready system to try.
+`hadal/.pi/design/` is HADAL's own design system, written the way Design mode expects it (see the design system in [features.md](../../features.md)). It is the reference for the file format and a ready system to try.
 
 | File                        | What it holds                                                                                                                               |
 | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |

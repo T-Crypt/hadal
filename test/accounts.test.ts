@@ -18,7 +18,7 @@ import {
 import { createHandler } from "../src/server/http.ts";
 import type { App } from "./helpers.ts";
 
-const { PocketApp } = await import("../src/server/app.ts");
+const { HadalApp } = await import("../src/server/app.ts");
 
 const route: FauxResponseStep = () => fauxAssistantMessage([fauxText("ok")]);
 const faux = scriptedModel(route);
@@ -116,7 +116,7 @@ before(async () => {
         }),
     );
 
-    app = await PocketApp.open({
+    app = await HadalApp.open({
         dataDir,
         defaultCwd: work,
         supervised: false,
@@ -467,7 +467,7 @@ test("accounts, and which one is in use, survive a restart", async () => {
     assert.notEqual(inUse.id, "default");
     await app.close();
 
-    app = await PocketApp.open({
+    app = await HadalApp.open({
         dataDir,
         defaultCwd: work,
         supervised: false,

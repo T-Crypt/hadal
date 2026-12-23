@@ -12,7 +12,7 @@ The package preserves owner-created extensions and live edits. The NixOS module
 also preserves owner additions across service starts and configuration changes.
 It records declared filenames in `extensions/.nix-managed-extensions`: service
 starts restore those copies from Nix and remove retired declarations. An empty
-list removes only previously managed extensions. Pocket's in-app restart does
+list removes only previously managed extensions. HADAL's in-app restart does
 not reset managed edits. New declarations cannot overwrite unmanaged files;
 move a colliding file aside before declaring it. Existing installations without
 a manifest are treated as unmanaged too.

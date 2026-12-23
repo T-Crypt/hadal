@@ -25,7 +25,7 @@ export async function installModel({ onProgress }) {
 }
 `,
     );
-    process.env.PI_POCKET_LANCET_DIR = pkg;
+    process.env.HADAL_LANCET_DIR = pkg;
 
     const { LancetGuard } = await import("../src/server/lancet.ts");
     const guard = new LancetGuard();

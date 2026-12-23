@@ -83,7 +83,7 @@ export interface ModelChoice {
     thinkingLevel?: string;
 }
 
-interface PocketConfig {
+interface HadalConfig {
     version: 1;
     /** Printed in the login URL at every start. Keep this file private. */
     ownerToken: string;
@@ -157,14 +157,14 @@ export const MAX_INVITES = 50;
 /** `config.json` in the data directory, written atomically with mode 0600. */
 export class ConfigStore {
     readonly file: string;
-    #config: PocketConfig;
+    #config: HadalConfig;
 
     constructor(directory: string) {
         mkdirSync(directory, { recursive: true, mode: 0o700 });
         this.file = join(directory, "config.json");
 
         if (existsSync(this.file)) {
-            this.#config = JSON.parse(readFileSync(this.file, "utf8")) as PocketConfig;
+            this.#config = JSON.parse(readFileSync(this.file, "utf8")) as HadalConfig;
         } else {
             const ownerToken = newToken();
 
@@ -394,7 +394,7 @@ export class ConfigStore {
      */
     #adoptHandEdits(): void {
         try {
-            const onDisk = (JSON.parse(readFileSync(this.file, "utf8")) as PocketConfig)
+            const onDisk = (JSON.parse(readFileSync(this.file, "utf8")) as HadalConfig)
                 .extensionScopes;
 
             if (onDisk !== undefined) {

@@ -13,8 +13,8 @@ import type { Message, ToolCall } from "@earendil-works/pi-ai";
 import { validateToolArguments } from "@earendil-works/pi-ai/utils/validation";
 import type { ConversationId, JsonObject, ToolRegistration } from "@earendil-works/pi-durable";
 
-/** Identical calls allowed in one turn before the next is blocked. */
-const REPEAT_LIMIT = 3;
+/** Identical calls allowed in one turn before the next is blocked; `default` profile keeps this. */
+export const REPEAT_LIMIT = 3;
 /** Reads: after a mutating call, a repeat may legitimately return something new, so their repeats clear. */
 const READ_TOOLS = new Set(["read", "grep", "find", "ls"]);
 /** Shell commands: after a file edit, a check (a test run, a build) may legitimately pass, so their repeats clear too. */
@@ -75,8 +75,18 @@ export function preparedArguments(call: ToolCall, tool: ToolRegistration | undef
 }
 
 /** What the guard remembers, by conversation: one guard the app's extensions share. */
+export type LoopGuardOptions = {
+    /** Per conversation: identical calls allowed in one turn before the next is blocked. Default 3. */
+    repeatLimit?: (conversationId: ConversationId) => number;
+};
+
 export class LoopGuard {
     readonly #state = new Map<ConversationId, GuardState>();
+    readonly #repeatLimit: (conversationId: ConversationId) => number;
+
+    constructor(options: LoopGuardOptions = {}) {
+        this.#repeatLimit = options.repeatLimit ?? (() => REPEAT_LIMIT);
+    }
 
     #stateOf(conversationId: ConversationId): GuardState {
         let state = this.#state.get(conversationId);
@@ -170,8 +180,13 @@ export class LoopGuard {
     blocked(conversationId: ConversationId, name: string, args: unknown): string | undefined {
         const state = this.#stateOf(conversationId);
         const prior = state.calls.get(signatureOf(name, args)) ?? 0;
+        const asked = this.#repeatLimit(conversationId);
+        const limit =
+            typeof asked === "number" && Number.isFinite(asked) && asked >= 1
+                ? Math.floor(asked)
+                : REPEAT_LIMIT;
 
-        if (prior < REPEAT_LIMIT - 1) {
+        if (prior < limit - 1) {
             return undefined;
         }
 

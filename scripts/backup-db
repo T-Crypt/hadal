@@ -1,0 +1,122 @@
+#!/usr/bin/env node
+// Backs up a HADAL data folder's hadal.sqlite with SQLite's online backup API. It copies the database and its WAL
+// consistently, works with the server stopped or running, and never overwrites an earlier backup.
+import { existsSync } from "node:fs";
+import { join } from "node:path";
+import "../bin/strip-types.js";
+
+const { DATABASE, resolveDataDir } = await import("../src/server/env.ts");
+const { BACKUP_DIR, backupSqliteDatabase, sqliteSchemaVersion } =
+    await import("../src/server/database-backup.ts");
+
+const USAGE = `Back up a HADAL data folder's hadal.sqlite.
+
+Usage:
+  scripts/backup-db [DATA_DIR]
+  scripts/backup-db --data DIR
+
+Without a folder, uses HADAL_DIR (or the deprecated PI_POCKET_DIR alias), or ~/.hadal. The backup is written to
+<DATA_DIR>/backups/hadal-v<schema>-<UTC timestamp>.sqlite and never overwrites an earlier
+backup. SQLite's online backup API makes it safe with the server stopped or running.`;
+
+/** Read the command line: a data folder, `--data DIR`, or `--help`. */
+function options(args) {
+    let dataDir;
+    let help = false;
+
+    for (let index = 0; index < args.length; index++) {
+        const arg = args[index];
+
+        if (arg === "-h" || arg === "--help") {
+            help = true;
+            continue;
+        }
+
+        if (arg === "--data") {
+            const value = args[++index];
+
+            if (value === undefined) {
+                throw new Error("--data needs a folder");
+            }
+
+            if (dataDir !== undefined) {
+                throw new Error("Give one data folder");
+            }
+
+            dataDir = value;
+            continue;
+        }
+
+        if (arg.startsWith("-")) {
+            throw new Error(`Unknown option ${arg}`);
+        }
+
+        if (dataDir !== undefined) {
+            throw new Error("Give one data folder");
+        }
+
+        dataDir = arg;
+    }
+
+    return { dataDir, help };
+}
+
+async function main(args) {
+    const { dataDir: given, help } = options(args);
+
+    if (help) {
+        console.log(USAGE);
+
+        return 0;
+    }
+
+    const dataDir = given ?? resolveDataDir();
+    const databasePath = join(dataDir, DATABASE);
+
+    if (!existsSync(databasePath)) {
+        console.error(
+            `No HADAL database at ${databasePath}. Check the data folder, or start HADAL once to create ${DATABASE}.`,
+        );
+
+        return 1;
+    }
+
+    let schemaVersion;
+
+    try {
+        schemaVersion = sqliteSchemaVersion(databasePath);
+    } catch (error) {
+        console.error(
+            `Could not read ${databasePath}: ${error instanceof Error ? error.message : String(error)}`,
+        );
+
+        return 1;
+    }
+
+    let backupPath;
+
+    try {
+        backupPath = await backupSqliteDatabase(
+            databasePath,
+            join(dataDir, BACKUP_DIR),
+            schemaVersion === undefined ? {} : { schemaVersion },
+        );
+    } catch (error) {
+        console.error(
+            `Could not back up ${databasePath}: ${error instanceof Error ? error.message : String(error)}. The database was not changed.`,
+        );
+
+        return 1;
+    }
+
+    console.log(`Backed up ${databasePath} to ${backupPath}`);
+
+    return 0;
+}
+
+try {
+    process.exitCode = await main(process.argv.slice(2));
+} catch (error) {
+    console.error(`backup-db: ${error instanceof Error ? error.message : String(error)}`);
+    process.exitCode = 1;
+}

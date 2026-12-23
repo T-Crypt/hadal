@@ -4,7 +4,7 @@
 
 Register routes, the browser module, commands, and presentations while the module loads. After that, these calls throw. What you register goes when this version of the module goes: an edit replaces it, or the owner turns the module off.
 
-The types are `Web` and the types that it uses, in [types/pocket.d.ts](../../../types/pocket.d.ts).
+The types are `Web` and the types that it uses, in [types/hadal.d.ts](../../../types/hadal.d.ts).
 
 ## About the module
 
@@ -183,6 +183,16 @@ setting(name: string): SettingValue | undefined;
 Since 0.22.0 · Experimental
 
 A setting's value now: the owner's, or the field's default, or `undefined` when it has neither. A value that no longer fits the field, from an older version of the module, gives the default. A name the module did not declare throws. Read it when you need it: the owner can change it at any time.
+
+### `settingSet`
+
+```ts
+settingSet(name: string): boolean;
+```
+
+Since 0.31.0 · Experimental
+
+Whether the owner has explicitly set this setting to a value that fits the field. False means `setting` returns the field's default. A name the module did not declare throws. Use it when a module lets another setting or a profile supply the fallback, and an explicit choice for the module must win.
 
 ### `onSettings`
 

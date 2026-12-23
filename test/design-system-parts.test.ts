@@ -861,7 +861,7 @@ test("the Ferry page's image has a real source (a small picture, not a broken ic
     );
 });
 
-const FLAGSHIP = new URL("../docs/examples/design-system/pocket", import.meta.url).pathname;
+const FLAGSHIP = new URL("../docs/examples/design-system/hadal", import.meta.url).pathname;
 
 test("spacing is grouped as the documentation page groups it: steps, roles, sizes, then a component's own", async () => {
     const flagship = loadDesignSystem(FLAGSHIP)!;

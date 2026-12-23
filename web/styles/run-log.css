@@ -1,0 +1,454 @@
+/* ─── Where commands ran: the session's run log ─────────────────────────────────────────────── */
+
+/* The filters are the summary too: one etched chip for each machine, with its count and failures. */
+.host-run-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 2px 0 calc(10px * var(--space-y));
+}
+
+.host-filter {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 30px;
+    padding: 0 8px;
+    border: 1px solid var(--h-line);
+    border-radius: var(--h-r-chip);
+    background: transparent;
+    color: var(--h-ink-2);
+    font: 500 11.5px var(--h-mono);
+    cursor: pointer;
+    transition:
+        color var(--h-t-micro) var(--h-ease-out),
+        border-color var(--h-t-micro) var(--h-ease-out),
+        background-color var(--h-t-micro) var(--h-ease-out);
+}
+
+.host-filter .icon {
+    flex: none;
+    color: var(--h-ink-3);
+}
+
+.host-filter .num {
+    color: var(--faint);
+    font-weight: 400;
+}
+
+.host-filter .failed {
+    color: var(--err);
+    font-weight: 500;
+}
+
+/* The host this session reached most recently: a 2px signal edge, not a fill. */
+.host-filter.latest {
+    box-shadow: inset 2px 0 0 var(--h-signal);
+}
+
+.host-filter.on {
+    border-color: var(--h-line-strong);
+    background: color-mix(in oklab, var(--h-depth-2) 70%, transparent);
+    color: var(--h-ink-1);
+}
+
+.host-filter.on .icon {
+    color: var(--h-ink-1);
+}
+
+@media (hover: hover) {
+    .host-filter:not(.on):hover {
+        color: var(--h-ink-1);
+        border-color: var(--h-line-strong);
+    }
+}
+
+.host-run-list {
+    border-top: 1px solid var(--h-line);
+}
+
+.host-run {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    width: 100%;
+    min-height: 38px;
+    padding: 7px 2px;
+    border: 0;
+    border-bottom: 1px solid var(--h-line);
+    border-radius: 0;
+    background: none;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color var(--h-t-micro) var(--h-ease-out);
+}
+
+@media (hover: hover) {
+    .host-run:hover {
+        background: var(--hover);
+    }
+}
+
+.host-run:focus-visible {
+    outline-offset: -2px;
+}
+
+.host-run-line {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+/* How the run went: the same marks and colors the call log uses. */
+.host-run-mark {
+    flex: none;
+    width: 14px;
+    text-align: center;
+    font: 500 12px var(--mono);
+    color: var(--faint);
+}
+
+.host-run-mark.done {
+    color: var(--ok);
+}
+
+.host-run-mark.error {
+    color: var(--err);
+}
+
+.host-run-mark.running {
+    color: var(--signal);
+}
+
+.host-run-mark.stopped {
+    color: var(--faint);
+}
+
+.host-run-host {
+    flex: none;
+    width: 9ch;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font: 500 11.5px var(--mono);
+    color: var(--h-ink-2);
+    white-space: nowrap;
+}
+
+.host-run[data-host="local"] .host-run-host {
+    color: var(--h-ink-3);
+}
+
+.host-run-tool {
+    flex: none;
+    width: 6ch;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font: 600 11.5px var(--mono);
+    color: var(--text);
+    white-space: nowrap;
+}
+
+.host-run-subject {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font: 11.5px var(--mono);
+    color: var(--muted);
+    white-space: nowrap;
+}
+
+.host-run-duration {
+    flex: none;
+    width: 6ch;
+    text-align: right;
+    font: 11px var(--mono);
+    color: var(--faint);
+    font-variant-numeric: tabular-nums;
+}
+
+.host-run-time {
+    flex: none;
+    width: 8ch;
+    text-align: right;
+    font: 11px var(--mono);
+    color: var(--faint);
+    font-variant-numeric: tabular-nums;
+}
+
+.host-run.error .host-run-duration {
+    color: var(--err);
+}
+
+.host-run-error {
+    padding-left: 22px;
+    font: 11.5px var(--mono);
+    color: var(--err);
+    overflow-wrap: anywhere;
+}
+
+.host-runs-note {
+    margin-top: calc(10px * var(--space-y));
+}
+
+/* The host's own sheet: one plate for the list, a line between rows, no card inside the sheet. */
+.host-summary {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 6px 10px;
+    padding: 8px 10px;
+    margin-bottom: calc(10px * var(--space-y));
+    border: 1px solid var(--h-line);
+    border-radius: var(--h-r-surface);
+    background: color-mix(in oklab, var(--h-depth-2) 40%, transparent);
+}
+
+.host-summary-here {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font: 500 12px var(--mono);
+    color: var(--h-ink-1);
+}
+
+.host-summary-here .icon {
+    color: var(--h-ink-3);
+}
+
+.host-list {
+    border: 1px solid var(--h-line);
+    border-radius: var(--h-r-surface);
+    overflow: hidden;
+}
+
+.host-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 10px 12px;
+}
+
+.host-row + .host-row {
+    border-top: 1px solid var(--h-line);
+}
+
+.host-row[data-mode="off"] {
+    opacity: 0.72;
+}
+
+.host-row-head {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px 8px;
+}
+
+.host-row-name {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font: 500 12.5px var(--mono);
+    color: var(--h-ink-1);
+}
+
+.host-row-name .icon {
+    color: var(--h-ink-3);
+}
+
+.host-mode {
+    padding: 1px 6px;
+    border: 1px solid var(--h-line);
+    border-radius: var(--h-r-chip);
+    font: 500 10.5px var(--mono);
+    text-transform: lowercase;
+}
+
+.host-mode.allow {
+    color: var(--ok);
+    border-color: color-mix(in oklab, var(--ok) 35%, transparent);
+}
+
+.host-mode.ask {
+    color: var(--warn);
+    border-color: color-mix(in oklab, var(--warn) 35%, transparent);
+}
+
+.host-mode.off {
+    color: var(--h-ink-3);
+}
+
+.host-row-actions {
+    display: flex;
+    gap: 2px;
+    margin-left: auto;
+}
+
+.host-where {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 10px;
+    font: 11.5px var(--mono);
+    color: var(--h-ink-3);
+    overflow-wrap: anywhere;
+}
+
+.host-note-line {
+    font-size: 12.5px;
+    color: var(--h-ink-2);
+    overflow-wrap: anywhere;
+}
+
+.host-test {
+    font: 11.5px var(--mono);
+    color: var(--h-ink-2);
+    overflow-wrap: anywhere;
+}
+
+.host-test.ok {
+    color: var(--ok);
+}
+
+.host-test.err {
+    color: var(--err);
+}
+
+.host-empty {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 16px;
+    border: 1px dashed var(--h-line-strong);
+    border-radius: var(--h-r-surface);
+    color: var(--h-ink-2);
+}
+
+.host-empty .icon {
+    flex: none;
+    color: var(--h-ink-3);
+}
+
+.host-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: calc(12px * var(--space-y));
+}
+
+.host-actions .button {
+    flex: 1;
+}
+
+/* On a phone the run log keeps the host, the tool, the subject, and the time; the duration goes. */
+@media (max-width: 520px) {
+    .host-run-duration {
+        display: none;
+    }
+
+    .host-run-host {
+        width: 7ch;
+    }
+
+    .host-run-tool {
+        width: 5ch;
+    }
+
+    .host-run-time {
+        width: 6ch;
+    }
+
+    .activity-hosts {
+        max-width: 32%;
+    }
+
+    /* The call log gives the kind a narrower column and the result a smaller cap, so the argument keeps its room
+     * beside a host tag. */
+    .step-label {
+        width: 10ch;
+    }
+
+    .step-subject {
+        min-width: 6ch;
+    }
+
+    .step-meta {
+        max-width: 30%;
+    }
+
+    .host-filter,
+    .host-run {
+        min-height: 40px;
+    }
+}
+
+/* A thumb's target on the host rows, as on the rest of the app's controls. */
+@media (pointer: coarse) {
+    .host-row-actions .button {
+        min-height: 40px;
+    }
+
+    .host-filter {
+        min-height: 40px;
+    }
+
+    .status-line .hosts-now {
+        min-height: 34px;
+    }
+}
+
+/* A provider's accounts, and which is in use. */
+.provider-accounts {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px 14px 14px;
+    background: var(--bg-2);
+    border-top: 1px solid var(--line);
+}
+
+.provider-accounts > .label {
+    font-size: 11.5px;
+    font-weight: 500;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.provider-account {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 10px;
+    border-radius: var(--r);
+    background: var(--bg);
+    border: 1px solid var(--line);
+}
+
+.provider-account.active {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+}
+
+.provider-account-info {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.provider-account-inuse {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.provider-accounts-add {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding-top: 4px;
+}

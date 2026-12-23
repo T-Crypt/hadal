@@ -43,9 +43,10 @@ import {
 } from "./sheets/viewers.js";
 import { PiSessionSheet, PiSessionsSheet, piSessionsAvailable } from "./sheets/pi-sessions.js";
 import { WorktreeSheet } from "./sheets/worktree.js";
+import { BulkArchiveSheet } from "./sessions.js";
 import { TrustSheet } from "./trust.js";
 import { addLayer, goBack, removeLayer } from "./back.js";
-import { actions, api, signOut, store } from "./store.js";
+import { actions, api, sessionById, signOut, store } from "./store.js";
 import { Boundary, html, Icon, SheetBack, SheetInfo, usePresence } from "./ui.js";
 
 // ─── Back ─────────────────────────────────────────────────────────────────────────
@@ -289,9 +290,10 @@ function sheetBody(sheet) {
             body = html`<${MenuSheet} places=${!sheet.fromPlaces} />`;
             break;
         case "session":
-            body = store.state.sessions.some((each) => each.id === sheet.id)
-                ? html`<${SessionSheet} id=${sheet.id} at=${sheet.at ?? null} />`
-                : null;
+            body =
+                sessionById(sheet.id) !== undefined
+                    ? html`<${SessionSheet} id=${sheet.id} at=${sheet.at ?? null} />`
+                    : null;
             break;
         case "places":
             body = view.conversation ? html`<${PlacesSheet} />` : null;
@@ -301,9 +303,7 @@ function sheetBody(sheet) {
             break;
 
         case "rename": {
-            const renamed = sheet.id
-                ? store.state.sessions.find((each) => each.id === sheet.id)
-                : view.conversation;
+            const renamed = sheet.id ? sessionById(sheet.id) : view.conversation;
 
             body =
                 renamed &&
@@ -347,6 +347,9 @@ function sheetBody(sheet) {
             break;
         case "spend":
             body = html`<${SpendSheet} />`;
+            break;
+        case "bulk-archive":
+            body = html`<${BulkArchiveSheet} />`;
             break;
         case "background":
             body = view.conversation

@@ -15,6 +15,7 @@ Subagents, Agent Teams, routers, and Lantern.
 - A model that cannot be used now is refused, with no session made.
 - HADAL's tool, `team`, starts linked sessions, lists them, and sends them messages, both ways.
 - Since 0.28.0 a message lands at its session's next pause (`steer: false` waits for its run), and when a linked session's run ends, its final answer goes back by itself to the session that started it, as a card from its address (or why it failed, or that it was stopped), so the lead asks for nothing, polls nothing, and wakes when the answers come.
+- A long report is clipped to its first and last 3,000 characters and names a report reference. `team read` returns a bounded slice of the answer by address and report reference without waking the worker, and rechecks access after its final wait. An answer that hit the model's output limit keeps its text and says `Output limit reached. This reply may be incomplete.`
 - Everything waiting in a session's queue goes in together at its next pause, so ten reports cost one turn, not ten.
 - Before 0.28.0 an answer did not go back by itself, and each waiting message took a turn of its own.
 - A message from a linked session shows as a card of its own, not as a person's message (since 0.28.0): its head names the session and has **Open** when you can see it ("A session you cannot open" when you cannot), its text shows as Markdown, as HADAL's replies do, with its first line leading, and a long one folds to its first lines with **Show all**.
@@ -65,7 +66,7 @@ Subagents, Agent Teams, routers, and Lantern.
 
 ## Lantern
 
-- The owner's assistant, "HADAL in Pocket", over every screen.
+- The owner's assistant, Lantern, over every screen.
 - It stays out of the way until called: Alt+A, the rail's orb, the Lantern tile in the places, the launcher, or `/pip` (`/pip what needs me?` asks at once).
 - A small mark shows in the corner only while it works or has something new.
 - It opens as a rounded, shadowed window anchored 16px from the bottom right corner on wide screens (on a short screen it is shorter, never over a session's top bar; on a screen narrower than about 1600 px it covers the right end of a session's message box until it closes) and a sheet from the bottom on phones, over whatever is open, which stays as it was.

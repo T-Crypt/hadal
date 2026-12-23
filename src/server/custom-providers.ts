@@ -21,7 +21,7 @@ import {
 import { dirname, join } from "node:path";
 import { getBuiltinProviders } from "@earendil-works/pi-ai/providers/all";
 import { getAgentDir, ModelRuntime } from "@earendil-works/pi-coding-agent";
-import type { PocketApp } from "./app.ts";
+import type { HadalApp } from "./app.ts";
 import { describe, HttpError } from "./errors.ts";
 import { MODELS_JSON_REFUSED } from "./model-refresh.ts";
 
@@ -41,6 +41,10 @@ const DISCOVER_BYTES = 5_000_000;
 export interface CustomModel {
     id: string;
     contextWindow?: number;
+    /** Local metadata for architecture profiles (`profiles/table.json`), e.g. qwen35 or qwen4exp; optional. */
+    architecture?: string;
+    /** Expert count for architecture profiles: 0 is dense, more is MoE; optional. */
+    experts?: number;
 }
 
 export interface CustomProvider {
@@ -125,12 +129,39 @@ function modelsOf(value: unknown): CustomModel[] {
         }
 
         const window = entry?.contextWindow;
+        const architecture = entry?.architecture;
+        const experts = entry?.experts;
+
+        if (
+            architecture !== undefined &&
+            (typeof architecture !== "string" ||
+                architecture.trim() === "" ||
+                architecture.trim().length > 120 ||
+                /[\r\n\0]/.test(architecture))
+        ) {
+            throw new HttpError(
+                400,
+                `Model ${id}: architecture must be text of 1 to 120 characters.`,
+            );
+        }
+
+        if (
+            experts !== undefined &&
+            (typeof experts !== "number" ||
+                !Number.isSafeInteger(experts) ||
+                experts < 0 ||
+                experts > 1024)
+        ) {
+            throw new HttpError(400, `Model ${id}: experts must be a whole number from 0 to 1024.`);
+        }
 
         seen.set(id, {
             id,
             ...(typeof window === "number" && Number.isFinite(window) && window > 0
                 ? { contextWindow: Math.floor(window) }
                 : {}),
+            ...(typeof architecture === "string" ? { architecture: architecture.trim() } : {}),
+            ...(typeof experts === "number" ? { experts } : {}),
         });
     }
 
@@ -192,13 +223,13 @@ export function parseModelList(body: unknown): CustomModel[] {
 }
 
 export class CustomProviders {
-    readonly #app: PocketApp;
+    readonly #app: HadalApp;
     /** Changes, one after another: each reads the file the one before wrote. */
     #queue: Promise<unknown> = Promise.resolve();
     /** The file's text when the change in progress read it. */
     #seen: string | undefined;
 
-    constructor(app: PocketApp) {
+    constructor(app: HadalApp) {
         this.#app = app;
     }
 
@@ -688,6 +719,8 @@ function entryOf(model: CustomModel): Json {
     return {
         id: model.id,
         ...(model.contextWindow === undefined ? {} : { contextWindow: model.contextWindow }),
+        ...(model.architecture === undefined ? {} : { architecture: model.architecture }),
+        ...(model.experts === undefined ? {} : { experts: model.experts }),
     };
 }
 

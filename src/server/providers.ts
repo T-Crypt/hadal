@@ -17,7 +17,7 @@ import { randomUUID } from "node:crypto";
 import type { AuthPrompt, Credential, ProviderAuthInteraction } from "@earendil-works/pi-ai";
 import type { ModelRef } from "@earendil-works/pi-durable";
 import { DEFAULT_ACCOUNT } from "./accounts.ts";
-import type { PocketApp } from "./app.ts";
+import type { HadalApp } from "./app.ts";
 import type { User } from "./config.ts";
 import { describe, HttpError } from "./errors.ts";
 import { ModelRefresh } from "./model-refresh.ts";
@@ -78,7 +78,7 @@ interface AuthFlow {
 }
 
 export class Providers {
-    readonly #app: PocketApp;
+    readonly #app: HadalApp;
     readonly #flows = new Map<string, AuthFlow>();
     readonly modelRefresh: ModelRefresh;
     /** Providers whose sign-in could not be renewed, and what they said, by the account the mark is of. In memory: asked again after a restart. */
@@ -91,7 +91,7 @@ export class Providers {
      */
     readonly #signIns = new Map<string, number>();
 
-    constructor(app: PocketApp) {
+    constructor(app: HadalApp) {
         this.#app = app;
         this.modelRefresh = new ModelRefresh(app);
     }
@@ -738,7 +738,7 @@ export class Providers {
     async #signIn(
         providerId: string,
         type: "api_key" | "oauth",
-        interaction: Parameters<PocketApp["models"]["login"]>[2],
+        interaction: Parameters<HadalApp["models"]["login"]>[2],
     ): Promise<void> {
         // Sign-ins that identify the installation (ChatGPT) get the ID HADAL keeps for it, the same as HADAL's own login.
         await this.#app.models.login(providerId, type, interaction, {

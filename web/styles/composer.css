@@ -1,0 +1,1122 @@
+/* ─── Composer ─────────────────────────────────────────────── */
+
+.composer-wrap {
+    padding: 4px calc(24px * var(--space-x) + var(--inset-r))
+        calc(env(safe-area-inset-bottom) + 12px * var(--space-y))
+        calc(24px * var(--space-x) + var(--inset-l));
+    max-width: var(--composer-width);
+    width: 100%;
+    margin: 0 auto;
+}
+
+@media (max-width: 699px) {
+    .composer-wrap {
+        padding-inline: calc(12px * var(--space-x) + var(--inset-l))
+            calc(12px * var(--space-x) + var(--inset-r));
+    }
+}
+
+/*
+ * What is above the message box: who is typing, the queue, and the bars. `dock.js` shares its room: the bars show
+ * whole, and the queue and the subagents' list take what is left of its share, and scroll.
+ */
+.inbox-count {
+    display: none;
+    height: 1.25rem;
+    line-height: 1.25rem;
+    margin: 0 0 0.25rem 0.1rem;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+/* How many wait, when the queue does not show them all. */
+.dock[data-count="on"] > .inbox-count {
+    display: block;
+}
+
+/* Folded for the subagents' list: out of sight, its rows still laid out for `dock.js` to measure. */
+.dock[data-queue="folded"] > .inbox {
+    visibility: hidden;
+}
+
+/* Too little room even so (a phone on its side with every bar up): the dock stops, and scrolls. */
+.dock[data-capped] {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+/* There, a swipe on the queue that reaches its end goes on to scroll the dock, to the bars below it. */
+.dock[data-capped] > .inbox {
+    overscroll-behavior: auto;
+}
+
+/* Little room for the conversation: each bar keeps one line, its words cut short, its buttons whole. */
+.dock[data-compact] > :is(.plan-bar, .goal-bar, .watch-bar, .trust-bar) {
+    flex-wrap: nowrap;
+}
+
+.dock[data-compact] > :is(.plan-bar, .goal-bar, .watch-bar, .trust-bar) > .grow {
+    flex: 1 1 0;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.dock[data-compact] > :is(.plan-bar, .goal-bar, .watch-bar, .trust-bar) > :not(.grow) {
+    flex: none;
+    white-space: nowrap;
+}
+
+.dock[data-compact] .trust-actions {
+    gap: 0.5rem;
+}
+
+/* Messages waiting for HADAL: a few rows' height at most, so the conversation stays in view; more scroll inside. */
+.inbox {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 6px;
+    max-height: min(28vh, 12rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+/* A message waiting for HADAL: Steer or Queue, what it says, and a way to take it back. */
+.queued {
+    /* Its own height in a queue that scrolls: shrunk, the dock would measure it smaller and let it grow again. */
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 34px;
+    padding: 0 4px 0 12px;
+    border: 1px solid var(--hair);
+    border-radius: var(--r-control);
+    background: var(--card);
+    font-size: 13px;
+}
+
+.queued-mode {
+    color: var(--accent);
+    font-weight: 600;
+    flex: none;
+}
+
+.queued-text {
+    flex: 1;
+    min-width: 0;
+    align-self: stretch;
+    padding: 0;
+    color: var(--text);
+    font: inherit;
+    text-align: left;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Tapped: what the queue holds of the message (its start), wrapped (the queue scrolls past a few lines), with who sent it
+   and its × at its top. */
+.queued-text.open {
+    padding: 8px 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.queued:has(> .queued-text.open) {
+    align-items: flex-start;
+}
+
+.queued:has(> .queued-text.open) > .queued-mode {
+    padding-top: 8px;
+}
+
+.queued:has(> .queued-text.open) > .queued-remove {
+    margin-top: 4px;
+}
+
+.queued .queued-remove {
+    width: 26px;
+    height: 26px;
+    color: var(--muted);
+}
+
+/* Tapped open, one's own message: a quiet row under it, past a line from edge to edge, to move it to Steer or Queue, or
+   send it now. Words at the end, as under HADAL's answers. */
+.queued:has(> .queued-actions) {
+    flex-wrap: wrap;
+}
+
+.queued-actions {
+    flex-basis: calc(100% + 16px);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 2px;
+    margin: 0 -4px 0 -12px;
+    padding: 3px 4px 3px 12px;
+    border-top: 1px solid var(--hair);
+}
+
+.queued-actions .button.small {
+    min-height: 26px;
+    padding: 0 9px;
+    border: 0;
+    border-radius: var(--r-seg);
+    background: none;
+    color: var(--muted);
+}
+
+@media (hover: hover) {
+    .queued-actions .button.small:hover {
+        color: var(--text);
+        background: var(--hover);
+    }
+}
+
+/* Interrupt, tapped once: the color of stopping the run. */
+.queued-actions .button.small.danger {
+    color: var(--err);
+    background: var(--err-soft);
+}
+
+/* A thumb's room around the small mark, and around the words under an open message. */
+@media (pointer: coarse) {
+    .queued .queued-remove::after {
+        content: "";
+        position: absolute;
+        inset: -8px -4px;
+    }
+
+    .queued-actions .button {
+        position: relative;
+    }
+
+    .queued-actions .button::after {
+        content: "";
+        position: absolute;
+        inset: -6px 0;
+    }
+}
+
+/* Slash commands: suggestions while typing a name, then a hint for the one that will run. */
+.commands {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin-bottom: 6px;
+    padding: 4px;
+    background: var(--card);
+    border: 1px solid var(--hair);
+    border-radius: var(--r-card);
+    max-height: 40vh;
+    overflow-y: auto;
+    animation: rise-in 0.3s var(--ease-out);
+}
+
+.command {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    width: 100%;
+    text-align: left;
+    padding: 7px 10px;
+    border-radius: var(--r-row);
+    font-size: 13px;
+    transition: background-color var(--t-hover) var(--ease-out);
+}
+
+.command.on {
+    background: var(--hover);
+}
+
+@media (hover: hover) {
+    .command:hover {
+        background: var(--hover);
+    }
+}
+
+.command-name {
+    color: var(--accent);
+    flex: none;
+}
+
+.command-args {
+    color: var(--muted);
+    flex: none;
+}
+
+.command-description {
+    color: var(--muted);
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* File mentions: an icon, the name with what matched marked, then its folder. */
+.file-option {
+    align-items: center;
+}
+
+.file-icon {
+    flex: none;
+    color: var(--muted);
+}
+
+.file-option.on .file-icon {
+    color: var(--accent);
+}
+
+.file-name {
+    flex: none;
+    max-width: 60%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.file-option mark {
+    background: none;
+    color: var(--accent);
+    font-weight: 700;
+}
+
+.file-note {
+    font-size: 12.5px;
+    color: var(--muted);
+    padding: 7px 10px;
+}
+
+.command-hint.wraps {
+    white-space: normal;
+}
+
+.command-hint {
+    font-size: 12.5px;
+    padding: 0 10px 6px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* The message box: a card that takes the accent's line while it has the focus. */
+.composer {
+    container: composer / inline-size;
+    position: relative;
+    background: var(--card);
+    border: 1px solid var(--field-edge);
+    border-radius: var(--r-sheet);
+    box-shadow: var(--shadow);
+    transition: border-color var(--t-border) var(--ease-out);
+}
+
+.composer:focus-within {
+    border-color: var(--accent-line);
+}
+
+@media (max-width: 699px) {
+    .composer {
+        border-radius: var(--r-float);
+    }
+}
+
+.composer .files {
+    margin: 0;
+    padding: 10px 14px 0;
+}
+
+/* One line to start with, growing with the text (`fitBox`). */
+.composer textarea {
+    display: block;
+    border: 0;
+    border-radius: 0;
+    outline: none;
+    background: none;
+    color: var(--text);
+    resize: none;
+    padding: calc(14px * var(--space-y)) calc(16px * var(--space-x)) 2px;
+    max-height: 40vh;
+    font-size: 15px;
+    line-height: 1.5;
+    /* As tall as what is written, to the most above; browsers without this measure it in script (`fitBox`). */
+    field-sizing: content;
+}
+/* A message on its way: what it says and sends stays, dimmed and still, until the server takes it. */
+.composer.sending textarea,
+.composer.sending .files {
+    opacity: 0.5;
+    transition: opacity var(--t-border) var(--ease-out);
+}
+
+.composer.sending .files button {
+    pointer-events: none;
+}
+
+/* Touch screens keep 16px, below which iOS zooms into the field. */
+@media (pointer: coarse) {
+    .composer textarea {
+        padding: calc(13px * var(--space-y)) calc(15px * var(--space-x)) 2px;
+        font-size: 16px;
+    }
+    /* The status line's own room below it is enough. */
+    .composer-wrap {
+        padding-bottom: calc(env(safe-area-inset-bottom) + 2px);
+    }
+}
+
+.composer-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: calc(6px * var(--space-y)) calc(10px * var(--space-x)) calc(4px + 6px * var(--space-y));
+}
+
+/* On a phone its bottom keeps 5px or more at every density: the status line's guard reaches up into it for a thumb's
+ * tap. */
+@media (max-width: 699px) {
+    .composer-row {
+        gap: 4px;
+        padding: calc(6px * var(--space-y)) calc(8px * var(--space-x))
+            calc(3px + 5px * var(--space-y));
+    }
+}
+
+.composer-row .attach-button {
+    width: 32px;
+    height: 32px;
+    border-radius: var(--r-control);
+    color: var(--muted);
+}
+
+/* The model and its thinking level: opens the model menu. Its parts (the mark, the name, the level, the chevron) cannot
+ * shrink below their own widths, so a tight row squeezes the pill past what they leave: the pill clips what is left over
+ * (overflow: hidden) rather than painting its name over the chip beside it. */
+/* The model and its thinking level as a labeled knob: the `model` label sits boxed on the left, the value to its
+ * right. Opens the model menu. Etched, mono, quiet; the value clips (never the label) on a tight row. */
+.model-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    height: 30px;
+    padding: 0 9px 0 0;
+    border: 1px solid var(--hair-2);
+    border-radius: var(--r-control);
+    background: transparent;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    transition:
+        border-color var(--t-hover) var(--ease-out),
+        background-color var(--t-hover) var(--ease-out);
+}
+
+@media (hover: hover) {
+    .model-chip:hover {
+        border-color: var(--muted);
+    }
+}
+
+/* The `model` label: boxed on the left, a surface step and a hairline from the value. */
+.model-chip .knob-lab {
+    flex: none;
+    padding: 3px 8px 3px 9px;
+    border: 1px solid var(--hair-2);
+    border-left-width: 0;
+    color: var(--muted);
+    background: color-mix(in srgb, var(--card-2) 55%, transparent);
+    font-size: 11px;
+}
+
+/* A narrow box gives the label up first (the value is what matters); the sparkle's old slot is gone with it. */
+@container composer (max-width: 452px) {
+    .model-chip .knob-lab {
+        display: none;
+    }
+}
+
+.model-chip .model-name {
+    min-width: 4ch;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.model-chip .model-level {
+    color: var(--muted);
+}
+
+/* The chevron points down: the menu opens up from it, over the conversation. */
+.model-chip .model-caret {
+    color: var(--faint);
+    transform: rotate(90deg);
+}
+
+.model-chip.warn {
+    color: var(--warn);
+}
+
+/* A narrow message box (a narrow pane, or a phone) gives up the level first, then, while HADAL works and Steer and Queue
+ * take room, Plan and the sparkle: the model's name stays. On a phone the row is full at rest too, so the parts step out
+ * there as well, and the pill clips what is left rather than drawing over its neighbour ("Phones", below). */
+@container composer (max-width: 340px) {
+    .model-chip .model-level {
+        display: none;
+    }
+}
+
+@container composer (max-width: 540px) {
+    .composer.busy .model-chip .model-level {
+        display: none;
+    }
+}
+
+@container composer (max-width: 400px) {
+    .composer.busy :is(.plan-chip, .model-caret) {
+        display: none;
+    }
+}
+
+/* Steer, Queue, and Interrupt leave no room for the model on a narrow box while HADAL works: it shows again after. */
+@container composer (max-width: 480px) {
+    .composer.busy .composer-row .model-chip {
+        display: none;
+    }
+}
+
+/* The buttons that extensions add to the row: any number of them can come. Where they would push Send (or Stop) out of a
+ * narrow box (two or more up to 480 px, one up to 340 px), they take a line of their own under the row, where they stay
+ * while HADAL works. The break is the row's `::after`: a line of no height, so only the buttons' margin parts the lines. A
+ * wrapping row breaks before an item that is too wide, not after shrinking one: the model asks for no room, so Send
+ * stays on the first line, then takes what is left, up to its whole name. */
+@container composer (max-width: 480px) {
+    .composer-row:has(.ext-composer-button ~ .ext-composer-button) {
+        flex-wrap: wrap;
+        row-gap: 0;
+    }
+
+    .composer-row:has(.ext-composer-button ~ .ext-composer-button) .model-chip {
+        flex: 100 1 0;
+        max-width: max-content;
+    }
+
+    .composer-row:has(.ext-composer-button ~ .ext-composer-button)::after {
+        content: "";
+        order: 1;
+        flex-basis: 100%;
+        height: 0;
+    }
+
+    .composer-row:has(.ext-composer-button ~ .ext-composer-button) .ext-composer-button {
+        order: 2;
+        margin-top: 4px;
+    }
+}
+
+@container composer (max-width: 340px) {
+    .composer-row:has(.ext-composer-button) {
+        flex-wrap: wrap;
+        row-gap: 0;
+    }
+
+    .composer-row:has(.ext-composer-button) .model-chip {
+        flex: 100 1 0;
+        max-width: max-content;
+    }
+
+    .composer-row:has(.ext-composer-button)::after {
+        content: "";
+        order: 1;
+        flex-basis: 100%;
+        height: 0;
+    }
+
+    .composer-row:has(.ext-composer-button) .ext-composer-button {
+        order: 2;
+        margin-top: 4px;
+    }
+}
+
+/* One button, on its line in the row: while HADAL works it steps aside on a narrow box, so Steer, Queue, Interrupt, and
+ * Stop stay inside it. It shows again after. */
+@container composer (340px < width <= 480px) {
+    .composer.busy
+        .composer-row:not(:has(.ext-composer-button ~ .ext-composer-button))
+        .ext-composer-button {
+        display: none;
+    }
+}
+
+/* On a screen up to 360 px wide (an iPhone SE is 320 px; a 360 px screen's box is 334 px, and the row needs 335), Steer,
+ * Queue, and Interrupt would push Stop out of the box: while HADAL works, Attach goes and the three get closer. Attach
+ * comes back when HADAL stops. */
+@container composer (max-width: 340px) {
+    .composer.busy .composer-row .attach-button {
+        display: none;
+    }
+
+    .composer.busy .mode-switch button {
+        padding-inline: 6px;
+    }
+}
+
+/* Whatever else takes room in the row, Stop, Send, and the mic keep theirs, and the three modes give way: their labels
+ * are cut before Stop leaves the box. Cut sideways only: a touch screen's taller tap layer (`::before`, below) reaches
+ * above and below each mode, and a clip there would take it away. */
+.composer.busy .composer-row :is(.stop-button, .send-button, .composer-mic) {
+    flex: none;
+}
+
+.composer.busy .mode-switch {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow-x: clip;
+}
+
+.composer.busy .mode-switch button {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow-x: clip;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    border: 1px solid var(--line);
+    background: var(--card-2);
+    border-radius: var(--radius);
+    padding: 0.2rem 0.55rem;
+    font-size: 0.78rem;
+    max-width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transition:
+        background-color var(--t-hover) var(--ease-out),
+        border-color var(--t-hover) var(--ease-out),
+        color var(--t-hover) var(--ease-out);
+}
+
+/* An attachment: a long name gives way, never its size or the button that removes it. */
+.files .chip > * {
+    flex: none;
+}
+
+.files .chip > .chip-name {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+@media (hover: hover) {
+    button.chip:hover {
+        border-color: var(--edge);
+        color: var(--text);
+    }
+}
+
+.chip.toggle.on {
+    color: var(--accent);
+    border-color: var(--accent-line);
+    background: var(--accent-soft);
+}
+
+/* Plan mode: an outlined pill, filled softly in the accent while it is on. */
+/* Plan and Browser are knobs like the model: etched, mono, quiet; on, they take the signal, a quiet tint, not a fill. */
+.composer-row .plan-chip {
+    flex: none;
+    height: 30px;
+    padding: 0 11px;
+    border: 1px solid var(--hair-2);
+    border-radius: var(--r-control);
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: var(--muted);
+    white-space: nowrap;
+    transition:
+        background-color var(--t-hover) var(--ease-out),
+        border-color var(--t-hover) var(--ease-out),
+        color var(--t-hover) var(--ease-out);
+}
+
+@media (hover: hover) {
+    .composer-row .plan-chip:hover {
+        border-color: var(--muted);
+        color: var(--text);
+    }
+}
+
+.composer-row .plan-chip.on {
+    border-color: var(--accent-line);
+    background: color-mix(in srgb, var(--accent) 9%, transparent);
+    color: var(--accent);
+}
+
+/* Browser use: a plan-style switch with the globe before its word. */
+.composer-row .browser-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+
+/* Which models this session's subagents may run on: a quiet knob like the rest of the row; the signal while some run
+ * besides the session's own. */
+.composer-row .subagents-chip {
+    flex: none;
+    height: 30px;
+    padding: 0 11px;
+    border: 1px solid var(--hair-2);
+    border-radius: var(--r-control);
+    font-family: var(--mono);
+    font-size: 11.5px;
+    background: none;
+    color: var(--muted);
+    white-space: nowrap;
+}
+
+.composer-row .subagents-chip.on {
+    color: var(--accent);
+}
+
+.subagents-now {
+    margin: 0 0 8px;
+}
+
+/* While HADAL works: whether a message steers the run or waits for its end. */
+.mode-switch {
+    flex: none;
+    display: flex;
+    padding: 2px;
+    border-radius: var(--r-pill);
+    background: var(--hover);
+}
+
+.mode-switch button {
+    height: 28px;
+    padding: 0 10px;
+    border-radius: var(--r-pill);
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--muted);
+    transition:
+        color var(--t-hover) var(--ease-out),
+        background-color var(--t-hover) var(--ease-out);
+}
+
+@media (hover: hover) {
+    .mode-switch button:hover {
+        color: var(--text);
+    }
+}
+
+.mode-switch button.on {
+    color: var(--text);
+    background: var(--raised);
+}
+
+.mode-switch button.interrupt.on {
+    color: var(--err);
+}
+
+.stop-button,
+.send-button {
+    flex: none;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    transition:
+        background-color var(--t-hover) var(--ease-out),
+        color var(--t-hover) var(--ease-out),
+        transform 90ms var(--ease-out);
+}
+
+.stop-button:active,
+.send-button:active:not(:disabled) {
+    transform: scale(0.92);
+}
+
+/* Stop: a square in the failure color, on its soft tint. */
+.stop-button {
+    background: var(--err-soft);
+}
+
+@media (hover: hover) {
+    .stop-button:hover {
+        background: color-mix(in srgb, var(--o-red) 22%, transparent);
+    }
+}
+
+.stop-square {
+    width: 11px;
+    height: 11px;
+    border-radius: var(--r-mark);
+    background: var(--err);
+}
+
+/* Send: the accent with something to send, quiet without; then a tap on it goes to the text (composer.js). */
+.send-button {
+    background: var(--card-2);
+    color: var(--faint);
+    cursor: default;
+}
+
+.send-button:disabled {
+    pointer-events: none;
+}
+
+.send-button.ready {
+    background: var(--accent-fill);
+    color: var(--accent-ink);
+    cursor: pointer;
+}
+
+@media (hover: hover) {
+    .send-button.ready:hover {
+        background: color-mix(in oklab, var(--accent-fill) 85%, var(--text));
+    }
+}
+
+.send-button.ready .icon {
+    transition: transform var(--t-in) var(--ease-out);
+}
+
+@media (hover: hover) {
+    .send-button.ready:hover .icon {
+        transform: translateY(-2px);
+    }
+}
+
+/* Dictation (voice.js): a quiet mic beside Send; while it listens, the accent and a ring that breathes. */
+.composer-row .composer-mic {
+    width: 32px;
+    height: 32px;
+    border-radius: var(--r-control);
+    color: var(--muted);
+}
+
+.mic-button.listening {
+    color: var(--accent);
+    background: var(--accent-soft);
+    box-shadow: inset 0 0 0 1px var(--accent-line);
+}
+
+.mic-button.listening::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border: 1px solid var(--accent);
+    border-radius: var(--r-control);
+    pointer-events: none;
+    animation: listening 1.6s var(--ease-out) infinite;
+}
+
+@keyframes listening {
+    from {
+        opacity: 0.9;
+        transform: scale(1);
+    }
+    to {
+        opacity: 0;
+        transform: scale(1.35);
+    }
+}
+
+/* Still, the inset ring alone says it listens. */
+:root[data-motion="reduced"] .mic-button.listening::after {
+    display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    :root:not([data-motion="full"], [data-motion="fluid"]) .mic-button.listening::after {
+        display: none;
+    }
+}
+
+/* Square buttons elsewhere: the chat's send. */
+.round {
+    width: 36px;
+    height: 36px;
+    border-radius: var(--radius);
+    display: grid;
+    place-items: center;
+    flex: none;
+    animation: popin 0.3s var(--ease-out);
+    transition:
+        background-color var(--t-hover) var(--ease-out),
+        color var(--t-hover) var(--ease-out),
+        transform 90ms var(--ease-out);
+}
+
+.round:active:not(:disabled) {
+    transform: scale(0.9);
+}
+
+.round.send {
+    background: var(--accent-fill);
+    color: var(--accent-ink);
+}
+
+@media (hover: hover) {
+    .round.send:not(:disabled):hover {
+        background: color-mix(in oklab, var(--accent-fill) 85%, var(--text));
+    }
+}
+
+.round.send:not(:disabled) .icon {
+    transition: transform var(--t-in) var(--ease-out);
+}
+
+@media (hover: hover) {
+    .round.send:not(:disabled):hover .icon {
+        transform: translateY(-2px);
+    }
+}
+
+.round.send:disabled {
+    background: var(--raised);
+    color: var(--muted);
+    cursor: default;
+}
+
+/* Under the message box: who is here, how fast the last answer came, the context, the cache, the spend, and Lancet
+ * Guard. Its numbers are in mono. */
+.status-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 4px 14px;
+    padding-top: calc(3px + 5px * var(--space-y));
+    font-size: 11.5px;
+    line-height: 16px;
+    color: var(--muted);
+    white-space: nowrap;
+}
+
+.status-line .num {
+    font: 11px var(--mono);
+    font-variant-numeric: tabular-nums;
+}
+
+.status-line .context {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    /* A button that looks like the rest of the line: tapping it shows where the context goes. */
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+}
+
+.status-line .meter {
+    width: 36px;
+}
+
+/* Lancet Guard: a pill that opens Extensions, green while it guards and yellow while it does not. */
+.status-line .guard {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: var(--r-pill);
+    background: var(--ok-soft);
+    color: var(--ok);
+    font: inherit;
+}
+
+.status-line .guard.off {
+    background: var(--warn-soft);
+    color: var(--warn);
+}
+
+/* Commands HADAL runs in the background: a pill that opens Running now, with a dot that pulses while they run. */
+.status-line .background-now {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 8px;
+    border-radius: var(--r-pill);
+    background: var(--accent-soft);
+    color: var(--accent);
+    font: inherit;
+}
+
+.status-line .background-now .dot {
+    flex: none;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+    animation: pulse 1.4s infinite;
+}
+
+/* Where this session's commands ran: the latest remote host as an etched chip, and how many others. It opens the run
+ * log; the signal marks a call running there now, the warning color a failure. */
+.status-line .hosts-now {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 7px;
+    border: 1px solid var(--h-line);
+    border-radius: var(--h-r-chip);
+    background: color-mix(in oklab, var(--h-depth-2) 45%, transparent);
+    color: var(--h-ink-2);
+    font: inherit;
+    cursor: pointer;
+}
+
+.status-line .hosts-now .icon {
+    flex: none;
+    color: var(--h-ink-3);
+}
+
+.status-line .hosts-now .host-name {
+    font: 500 11px var(--h-mono);
+    color: var(--text);
+}
+
+.status-line .hosts-now .num {
+    color: var(--faint);
+}
+
+.status-line .hosts-now.running {
+    border-color: color-mix(in oklab, var(--h-signal) 38%, transparent);
+}
+
+.status-line .hosts-now.running .icon,
+.status-line .hosts-now.running .host-name {
+    color: var(--accent);
+}
+
+.status-line .hosts-now .failed {
+    color: var(--err);
+    font: 600 11px var(--mono);
+}
+
+.status-line .hosts-now.warn .num {
+    color: var(--warn);
+}
+
+@media (hover: hover) {
+    .status-line .hosts-now:hover {
+        border-color: var(--h-line-strong);
+        color: var(--h-ink-1);
+    }
+}
+
+/* How fast the last answer came, once Appearance turns it on: its two halves spaced like the line's items. */
+.status-line .speed {
+    display: inline-flex;
+    align-items: center;
+    column-gap: inherit;
+}
+
+.status-line .speed .short {
+    display: none;
+}
+
+/* A line too narrow for one row takes shorter forms, one after another, until it fits (`fitStatus`, composer.js). */
+.status-line[data-short~="words"] {
+    column-gap: 8px;
+}
+
+/* On a phone the activity's time keeps a readable size, and the readout's controls a thumb's target. */
+@media (max-width: 699px) {
+    .activity-time {
+        font-size: 12px;
+    }
+}
+
+@media (pointer: coarse) {
+    .status-line .context {
+        padding-block: 7px;
+        margin-block: -7px;
+    }
+
+    .status-line .guard,
+    .status-line .background-now {
+        min-height: 30px;
+    }
+}
+
+.status-line[data-short~="words"] .speed {
+    column-gap: 1ch;
+}
+
+.status-line[data-short~="words"] .speed .long,
+.status-line[data-short~="here"] .here.alone,
+.status-line[data-short~="guard"] .guard .word,
+.status-line[data-short~="guard"] .background-now .word,
+.status-line[data-short~="cache"] .cache,
+.status-line[data-short~="hosts"] .hosts-now,
+.status-line[data-short~="wait"] .speed .wait,
+.status-line[data-short~="wait"] .speed.wait-only {
+    display: none;
+}
+
+.status-line[data-short~="words"] .speed .short {
+    display: inline;
+}
+
+/* Extensions' items: their text, in a tone, and their short form on a narrow line. */
+.status-line .ext-status .short,
+.status-line[data-short~="ext"] .ext-status .long {
+    display: none;
+}
+
+.status-line[data-short~="ext"] .ext-status .short {
+    display: inline;
+}
+
+.status-line .ext-status.warn {
+    color: var(--warn);
+}
+
+.status-line .ext-status.error {
+    color: var(--err);
+}
+
+.status-line .ext-status.muted {
+    color: var(--faint);
+}
+
+/* One whose page or panel is open: lit in the accent, as the top bar's toggles are. */
+.status-line .ext-status.on {
+    color: var(--accent);
+}
+
+@media (hover: hover) {
+    .status-line button.ext-status:hover {
+        color: var(--text);
+    }
+}
+
+/* Words that go from sight but not from a screen reader: "77%" is still the context's, "1.2s" the first token's. */
+.status-line[data-short~="words"] .speed .rate + .wait .word,
+.status-line[data-short~="context"] .context .word {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+/* Narrow, the wait has no words of its own: "42 tok/s · 1.2s". */
+.status-line[data-short~="words"] .speed .rate + .wait::before {
+    content: "·";
+    margin-right: 1ch;
+}

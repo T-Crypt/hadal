@@ -8,22 +8,43 @@
  * request.
  */
 import { defineExtension, GenerationTask, hook, section } from "@earendil-works/pi-durable";
-import type { PocketHost } from "../host.ts";
+import type { HadalHost } from "../host.ts";
 import { stampMessages, todayText } from "../sent-at.ts";
 
-export default function createToday(host: PocketHost) {
+/** The profile's optional append-only tail note, after the date in the last section so nothing earlier moves. */
+function withProfileTail(
+    host: HadalHost,
+    input: { agent: { model?: { provider: string; modelId: string } } },
+): string {
+    const text = todayText(Date.now());
+    const ref = input.agent.model;
+
+    if (ref === undefined || typeof host.profileFor !== "function") {
+        return text;
+    }
+
+    const tail = host.profileFor(`${ref.provider}/${ref.modelId}`).profile.promptTail;
+
+    return tail.mode === "append-only" && tail.note !== null && tail.note !== ""
+        ? `${text}\n\n${tail.note}`
+        : text;
+}
+
+export default function createToday(host: HadalHost) {
     return defineExtension({
         name: "pocket-today",
         sections: [
+            // The profile's optional tail note is last within the last section, after the date: a profile change
+            // never moves an earlier byte of the prompt, and the default profile leaves the prompt unchanged.
             section("today", (input) =>
                 host.pip.ownerOf(input.conversationId) === undefined
-                    ? todayText(Date.now())
+                    ? withProfileTail(host, input)
                     : undefined,
             ),
             section("pip_today", (input) =>
                 host.pip.ownerOf(input.conversationId) === undefined
                     ? undefined
-                    : todayText(Date.now()),
+                    : withProfileTail(host, input),
             ),
         ],
         hooks: [

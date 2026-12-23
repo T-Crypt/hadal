@@ -165,6 +165,23 @@ export function checkSettings(fields: unknown): SettingField[] {
     return out;
 }
 
+/** Whether the owner explicitly set this setting to a value that fits the field (not just the default). */
+export function settingIsSet(field: SettingField, stored: Record<string, SettingValue>): boolean {
+    const value = stored[field.name];
+
+    if (value === undefined) {
+        return false;
+    }
+
+    try {
+        checkValue(field, value);
+
+        return true;
+    } catch {
+        return false;
+    }
+}
+
 /** A setting's value: the owner's, when it still fits the field, else its default. */
 export function settingValue(
     field: SettingField,

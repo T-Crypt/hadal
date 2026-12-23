@@ -16,7 +16,7 @@ import {
     DEFAULT_COMPACTION_POLICY,
     type HookApi,
 } from "@earendil-works/pi-durable";
-import type { PocketApp } from "./app.ts";
+import type { HadalApp } from "./app.ts";
 import { pruneSettings, type PruneSettings } from "./compaction.ts";
 import { clip } from "./fence.ts";
 
@@ -381,9 +381,9 @@ export function measuredPromptTokens(view: ContextView): number {
  * decision, so the LLM summary (Pi Durable's, or Lantern's own) runs. Undefined for Lantern and when the pruner is off.
  */
 export class Pruner {
-    readonly #app: PocketApp;
+    readonly #app: HadalApp;
 
-    constructor(app: PocketApp) {
+    constructor(app: HadalApp) {
         this.#app = app;
     }
 

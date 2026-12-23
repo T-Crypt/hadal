@@ -50,6 +50,8 @@ Each section links to the full page. For setup, read [Quick start](quick-start.m
 ## Tools and workspace
 
 - `@` mentions files; `!` runs a shell command the next message can see.
+- Sandbox mode wraps local shell and codemode commands in bubblewrap: read-only, workspace-write (default), or full access, with the network off by default.
+- Anchored edits is an optional edit style: `read` shows line hashes and `edit` replaces a line by its text, 12-character hash, and replacement, with a JS/TS syntax check before writing. Exact text remains the default.
 - Background tasks run detached, keep logs, and stop cleanly across a restart.
 - SSH hosts run `bash`, `read`, `write`, and `edit` on another machine.
 - Running now shows work, schedules, and background commands.
@@ -65,7 +67,7 @@ Each section links to the full page. For setup, read [Quick start](quick-start.m
 - Requests queue per model, so sessions on the same model share one load.
 - Tool search keeps a new session's prompt lean.
 - Provider limit waits and a prompt cache keeper keep runs going.
-- Subagents, background subagents, and Agent Teams work in their own conversations.
+- Subagents, background subagents, and Agent Teams work in their own conversations; `team read` reads a bounded slice of a linked worker's finished answer and flags output-limit replies.
 - Routers run a task through stages you configure, such as plan, implement, review, fix, and ship.
 - Lantern is an assistant for sessions and GitHub watches.
 
@@ -90,7 +92,7 @@ Each section links to the full page. For setup, read [Quick start](quick-start.m
 - Forks are separate sessions; there is no branch tree to switch between inside one session.
 - HADAL's own extensions are not supported: HADAL runs its own extensions on Pi Durable, and drop-ins from
   `~/.hadal/extensions/`. HADAL's prompt templates work as slash commands.
-- A git worktree keeps a session's files apart; it is not a sandbox. HADAL can still reach everything you can.
+- A git worktree keeps a session's files apart; it is not a sandbox. File tools and drop-in code run as the server user; sandbox mode limits shell and codemode commands only.
 - Artifacts run in an opaque-origin sandbox, so `localStorage` and cookies are unavailable inside them. In the
   viewer, they can save up to 16 KB of state for each person through the app instead.
 - The browser needs Chromium, Chrome, Brave, or Edge on the server. Its pages live in memory: a restart opens each

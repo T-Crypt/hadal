@@ -226,3 +226,56 @@ test("a warm-up loads only an idle card's missing model, and not again within tw
     );
     busy.release();
 });
+
+test("llama-swap metadata facts are read from the cached model list without another request", async () => {
+    const calls: string[] = [];
+    const fetchImpl = (async (url: string | URL | Request) => {
+        calls.push(String(url));
+
+        return new Response(
+            JSON.stringify({
+                data: [
+                    {
+                        id: "Qwen-Local",
+                        owned_by: "llama-swap",
+                        meta: {
+                            llamaswap: {
+                                aliases: ["agent"],
+                                architecture: "qwen35",
+                                experts: 8,
+                                contextWindow: 131072,
+                            },
+                        },
+                        status: { value: "ready" },
+                    },
+                ],
+            }),
+        );
+    }) as typeof fetch;
+    const swap = new LlamaSwap("http://swap:9090/v1", fetchImpl);
+
+    assert.equal(swap.facts("agent"), undefined);
+    await swap.models();
+    assert.equal(calls.length, 1);
+    assert.deepEqual(swap.facts("agent"), {
+        architecture: "qwen35",
+        experts: 8,
+        contextWindow: 131072,
+    });
+    assert.deepEqual(swap.facts("Qwen-Local"), swap.facts("agent"));
+    assert.equal(swap.facts("missing"), undefined);
+    assert.equal(calls.length, 1, "facts never ask llama-swap again");
+
+    const gpu = new Gpu({ fetch: fetchImpl });
+    const held = await gpu.acquire(at("Qwen-Local"));
+
+    held.release();
+    const beforeFacts = calls.length;
+
+    assert.deepEqual(gpu.facts("http://swap:9090/v1", "Qwen-Local"), {
+        architecture: "qwen35",
+        experts: 8,
+        contextWindow: 131072,
+    });
+    assert.equal(calls.length, beforeFacts, "the profile facts read the cached list");
+});

@@ -22,8 +22,8 @@ import { findBrowser } from "../src/server/browser/discovery.ts";
 import type { BrowserPage } from "../src/server/browser/page.ts";
 import type { ExtensionWeb } from "../src/server/host.ts";
 import { createHandler } from "../src/server/http.ts";
-import type { Pocket } from "../types/pocket.d.ts";
-import { pocketVersion } from "../src/server/versions.ts";
+import type { Hadal } from "../types/hadal.d.ts";
+import { hadalVersion } from "../src/server/versions.ts";
 
 const chromium = findBrowser();
 const real = {
@@ -33,8 +33,8 @@ const DESKTOP = { width: 1440, height: 900, scale: 1, mobile: false };
 const dropIns = join(root, "data", "extensions");
 const seen = globalThis as unknown as { meterWeb?: ExtensionWeb };
 
-/** `Pocket`'s members in the public types: `npm run check` holds this to them, and the first test holds `pocket` to it. */
-const POCKET_MEMBERS: Record<keyof Pocket, true> = {
+/** `Hadal`'s members in the public types: `npm run check` holds this to them, and the first test holds `pocket` to it. */
+const HADAL_MEMBERS: Record<keyof Hadal, true> = {
     settings: true,
     onSettings: true,
     version: true,
@@ -131,7 +131,7 @@ export default function (pocket) {
 	pocket.replyAction({ id: "quote", label: "Quote", run: (reply) => pocket.insertText("> " + reply.text) });
 	const rail = pocket.rail({ id: "meter", title: "Meter", icon: "pulse", page: "meter" });
 	// The tests reach this version's pocket, and its rail button, through these.
-	globalThis.meterPocket = pocket;
+	globalThis.meterHadal = pocket;
 	globalThis.meterRail = rail;
 }
 `;
@@ -182,7 +182,7 @@ const notices = () =>
 
 /** Run `script` in the page with the meter's `pocket` (the version loaded now) and `html`; what it returns. */
 const withMeter = <T>(script: string) =>
-    inPage<T>(`const pocket = globalThis.meterPocket; const { html } = pocket; ${script}`);
+    inPage<T>(`const pocket = globalThis.meterHadal; const { html } = pocket; ${script}`);
 
 /** How this tab's copy of a module's browser module stands, as the Extensions sheet reads it. */
 const stateOf = (module: string) =>
@@ -228,7 +228,7 @@ before(async () => {
         join(dropIns, "shared", "index.js"),
         `export default (pocket) => {
 	pocket.rail({ id: "hi", title: "Shared", run: () => pocket.notify("info", "hi from shared") });
-	globalThis.sharedPocket = pocket;
+	globalThis.sharedHadal = pocket;
 };
 `,
     );
@@ -303,8 +303,8 @@ test(
         await until(() => has(rail("Meter")), "the meter's rail button");
         assert.deepEqual(
             await withMeter<string[]>(`return JSON.stringify(Object.keys(pocket).sort())`),
-            Object.keys(POCKET_MEMBERS).sort(),
-            "pocket has the members of Pocket in types/pocket.d.ts",
+            Object.keys(HADAL_MEMBERS).sort(),
+            "pocket has the members of Hadal in types/hadal.d.ts",
         );
         await settled();
         await page.click({ selector: rail("Meter") });
@@ -315,7 +315,7 @@ test(
 
         assert.equal(
             await withMeter<string>(`return JSON.stringify(pocket.pocketVersion)`),
-            pocketVersion(),
+            hadalVersion(),
         );
         seen.meterWeb!.send("reading", 7);
         await until(
@@ -934,7 +934,7 @@ test(
         await page.navigate(`${base}/s/${session}`);
         await until(() => has(rail("Meter")), "the meter's rail button");
         await until(
-            () => inPage<boolean>(`return JSON.stringify(Boolean(globalThis.meterPocket))`),
+            () => inPage<boolean>(`return JSON.stringify(Boolean(globalThis.meterHadal))`),
             "the meter's pocket",
         );
         // The submit goes nowhere: the test is about what the app sends, not about Lantern's answer.
@@ -953,7 +953,7 @@ test(
             };
             document.body.insertAdjacentHTML("beforeend", '<button id="ask-pip" style="position:fixed;top:0;left:0;z-index:99999">Ask</button>');
             document.querySelector("#ask-pip").onclick = async () => {
-                globalThis.asked = await globalThis.meterPocket.pip.ask("Look at this", { send: true });
+                globalThis.asked = await globalThis.meterHadal.pip.ask("Look at this", { send: true });
             };
         `);
 
@@ -1010,7 +1010,7 @@ test(
                 async () =>
                     JSON.parse(
                         await other.evaluate(
-                            `return JSON.stringify(Boolean(globalThis.sharedPocket) && (await import("/store.js")).store.state.server !== undefined)`,
+                            `return JSON.stringify(Boolean(globalThis.sharedHadal) && (await import("/store.js")).store.state.server !== undefined)`,
                         ),
                     ) as boolean,
                 "the guest's tab",
@@ -1018,7 +1018,7 @@ test(
             assert.deepEqual(
                 JSON.parse(
                     await other.evaluate(
-                        `return JSON.stringify(await globalThis.sharedPocket.pip.ask("Look", { send: true }))`,
+                        `return JSON.stringify(await globalThis.sharedHadal.pip.ask("Look", { send: true }))`,
                     ),
                 ),
                 { ok: false, reason: "Lantern is not available" },

@@ -15,7 +15,7 @@ import type {
     LiveState,
     UsageState,
 } from "@earendil-works/pi-durable";
-import type { PocketApp } from "./app.ts";
+import type { HadalApp } from "./app.ts";
 import type { Head } from "./branches.ts";
 import type { User } from "./config.ts";
 import {
@@ -188,15 +188,15 @@ export interface Client {
      * briefly overlaps the old connection. Sent in `hello`; peek lists name it.
      */
     readonly connection: string;
-    /** Other sessions this tab shows as peek tiles on screen now; each gets `peek` events (`PocketApp.setPeeks`). */
+    /** Other sessions this tab shows as peek tiles on screen now; each gets `peek` events (`HadalApp.setPeeks`). */
     peeks?: Set<ConversationId>;
     /** The number of the last peek list taken, so one that arrives late does not undo a newer one. */
     peekSeq?: number;
-    /** The number of the last switch taken (`PocketApp.switchTo`), so one that arrives late does not undo a newer one. */
+    /** The number of the last switch taken (`HadalApp.switchTo`), so one that arrives late does not undo a newer one. */
     switchSeq?: number;
     /** Counts the times the tab entered a session: a room that opens after a later switch is not entered. */
     visit?: number;
-    /** This tab shows the subagents board: it gets every subagent with each session list (`PocketApp.setBoard`). */
+    /** This tab shows the subagents board: it gets every subagent with each session list (`HadalApp.setBoard`). */
     board?: boolean;
     /** The number of the last board request taken, so one that arrives late does not undo a newer one. */
     boardSeq?: number;
@@ -206,7 +206,7 @@ export interface Client {
     sessionsSent?: string;
     /**
      * This tab's Lantern panel, while open: a view of Lantern's conversation beside the one the tab shows, which reaches the tab
-     * as `pipview` events (`PocketApp.setPip`).
+     * as `pipview` events (`HadalApp.setPip`).
      */
     pip?: Client;
     /** The number of the last Lantern panel request taken, so one that arrives late does not undo a newer one. */
@@ -362,7 +362,7 @@ export class Room {
     /** The JSON of the peek each peeker last got, so an unchanged tile is not sent again. */
     readonly #peekSent = new WeakMap<Client, string>();
     #peekTimer: NodeJS.Timeout | undefined;
-    readonly #app: PocketApp;
+    readonly #app: HadalApp;
     #view: ActiveView | undefined;
     #watch: ConversationWatch | undefined;
     #timer: NodeJS.Timeout | undefined;
@@ -405,7 +405,7 @@ export class Room {
     parent: { id: ConversationId; title: string } | undefined;
     subagentName: string | undefined;
 
-    constructor(app: PocketApp, id: ConversationId) {
+    constructor(app: HadalApp, id: ConversationId) {
         this.#app = app;
         this.id = id;
     }
@@ -438,10 +438,9 @@ export class Room {
             }
         });
         const harness = this.#app.harness;
+        const authorsDoc = await harness.snapshot(AuthorsDoc, this.id, context);
 
-        this.authors = {
-            ...((await harness.snapshot(AuthorsDoc, this.id, context))?.entries ?? {}),
-        };
+        this.authors = { ...(authorsDoc?.entries ?? {}) };
         this.artifacts = {
             ...((await harness.snapshot(ArtifactsDoc, this.id, context))?.items ?? {}),
         } as Record<string, ArtifactMeta>;
@@ -450,9 +449,9 @@ export class Room {
         this.subagents = { ...(subagents?.agents ?? {}) } as Record<string, SubagentRecord>;
         this.#reporting = reportingOf(subagents);
         this.#held = subagents?.held;
-        this.chat = [
-            ...((await harness.snapshot(ChatDoc, this.id, context))?.messages ?? []),
-        ] as ChatMessage[];
+        const chatDoc = await harness.snapshot(ChatDoc, this.id, context);
+
+        this.chat = [...(chatDoc?.messages ?? [])] as ChatMessage[];
         this.reactions = {
             ...((await harness.snapshot(ReactionsDoc, this.id, context))?.entries ?? {}),
         };
@@ -498,6 +497,14 @@ export class Room {
                 title: await this.#app.conversationTitle(owner.conversationId),
             };
         }
+
+        // A cold archived session's heavy documents load when its room opens. The documents this room already read
+        // go along, so they are not read again.
+        await this.#app.roomOpened(this.id, {
+            authors: authorsDoc,
+            chat: chatDoc,
+            subagents,
+        });
 
         // Every update reads the branch; this catches a switch made in a terminal while nothing else changes. Started
         // last, so a room that failed to open leaves no timer behind.
@@ -810,7 +817,7 @@ export class Room {
             entries.push(lighter ?? entry);
         });
 
-        // That update goes at once, after the rest of what a tab gets as it opens the session (`PocketApp.attach`).
+        // That update goes at once, after the rest of what a tab gets as it opens the session (`HadalApp.attach`).
         if (partial) {
             setImmediate(() => {
                 if (this.clients.has(client)) {

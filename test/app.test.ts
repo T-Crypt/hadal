@@ -41,7 +41,7 @@ import type { Attachment } from "../src/server/commands.ts";
 import { HeldDoc, InterruptsDoc, TurnsDoc } from "../src/server/docs.ts";
 import type { Interrupt } from "../src/server/resend.ts";
 import createArtifacts from "../src/server/extensions/artifacts.ts";
-import type { PocketHost } from "../src/server/host.ts";
+import type { HadalHost } from "../src/server/host.ts";
 
 /** The provider session id each request carried, with the message it answered. */
 const requests: { sessionId: string | undefined; text: string }[] = [];
@@ -155,7 +155,7 @@ test("the artifact tool publishes versions, edits the latest, and serves the bod
 /** Real document commits, with a fixed tool-call identity so the test can replay the same call. */
 async function artifactCall() {
     const id = await newSession();
-    const tool = createArtifacts({} as PocketHost).tools![0]!;
+    const tool = createArtifacts({} as HadalHost).tools![0]!;
     const api = {
         conversationId: id,
         taskId: 987_654,
@@ -593,8 +593,11 @@ test("the owner turns extensions off and on, the guard follows its switch, and t
             "loop-guard.ts",
             "pruner.ts",
             "tool-repair.ts",
+            "ledger.ts",
+            "endpoints.ts",
             "bash-timeout.ts",
             "quiet-shell.ts",
+            "anchored-edit.ts",
             "read-first.ts",
             "hosts.ts",
             "todo.ts",
@@ -606,6 +609,10 @@ test("the owner turns extensions off and on, the guard follows its switch, and t
             "updates.ts",
             "design.ts",
             "tool-search.ts",
+            "auto-archive.ts",
+            "mcp.ts",
+            "lsp.ts",
+            "sandbox.ts",
         ],
     );
     assert.equal(module("browser.ts").title, "Browser");
@@ -659,7 +666,7 @@ test("everyone signed in gets the desktop's theme colors; only the owner gets it
     const { tmpdir } = await import("node:os");
     const { join } = await import("node:path");
     const { createHandler } = await import("../src/server/http.ts");
-    const home = mkdtempSync(join(tmpdir(), "pocket-desktop-"));
+    const home = mkdtempSync(join(tmpdir(), "hadal-desktop-"));
     const current = join(home, ".local/state/omarchy/current");
 
     mkdirSync(join(current, "theme"), { recursive: true });
@@ -1374,12 +1381,12 @@ test("hello names the server's build, the same for the same code, and whether br
     assert.equal(hello.server.build, app.build);
     assert.equal(hello.server.deviceCache, true, "on by default");
 
-    process.env.PI_POCKET_SESSION_CACHE = "off";
+    process.env.HADAL_SESSION_CACHE = "off";
 
     try {
         assert.equal((await app.hello(owner())).server.deviceCache, false);
     } finally {
-        delete process.env.PI_POCKET_SESSION_CACHE;
+        delete process.env.HADAL_SESSION_CACHE;
     }
 });
 

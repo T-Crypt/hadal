@@ -6,7 +6,7 @@
 // each person's marks (a per-user document beside `SessionsDoc`), `markSeen` would send them, and the session list
 // would carry them back; `finishedUnseen` would not change.
 import { onPageVisibility, pageVisible } from "./host.js";
-import { serverClockOffset, store } from "./store.js";
+import { serverClockOffset, sessionById, store } from "./store.js";
 
 /** Each session's seen mark is a key of its own, so tabs that mark different sessions at once keep both. */
 const SEEN_PREFIX = "pocket.peekSeen.";
@@ -64,7 +64,7 @@ export function markSeen(...ids) {
 
     for (const id of ids) {
         const key = SEEN_PREFIX + id;
-        const ended = store.state.sessions.find((session) => session.id === id)?.endedAt ?? 0;
+        const ended = sessionById(id)?.endedAt ?? 0;
         // The latest look counts, whichever tab made it; the run's own end counts too, in case the clocks disagree.
         const at = Math.max(Number(localStorage.getItem(key)) || 0, serverNow(), ended);
 
@@ -137,7 +137,7 @@ let lastServer;
 /** A run that ends while its session is open in sight is seen as it ends. */
 function seeOpen(state) {
     const id = state.conversationId;
-    const ended = state.sessions.find((session) => session.id === id)?.endedAt;
+    const ended = sessionById(id)?.endedAt;
 
     if (id !== null && ended !== undefined && ended !== openEnded && !hidden()) {
         openEnded = ended;

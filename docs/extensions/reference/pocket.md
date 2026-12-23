@@ -2,14 +2,14 @@
 
 `pocket` is the app's API for a browser module: the argument of the browser module's default export. With it, a browser module adds rail buttons, menu rows, launcher actions, pages, sheets, panels, and status-line items, and sets how the calls of its tools show. It also calls its module's routes and gets its module's events. [Browser modules](../browser-modules.md) tells you how to write one, and what happens when it fails.
 
-The types are `Pocket` and the types that it uses, in [types/pocket.d.ts](../../../types/pocket.d.ts). A browser module is JavaScript: [Types for your editor](types.md) tells you how to use the types in JSDoc.
+The types are `Hadal` (also exported as the deprecated alias `Pocket`) and the types that it uses, in [types/hadal.d.ts](../../../types/hadal.d.ts). A browser module is JavaScript: [Types for your editor](types.md) tells you how to use the types in JSDoc.
 
 ## The browser module
 
 ### `default`
 
 ```ts
-default(pocket: Pocket): void | (() => void) | Promise<void | (() => void)>;
+default(pocket: Hadal): void | (() => void) | Promise<void | (() => void)>;
 ```
 
 Since 0.14.0 · Stable
@@ -1257,7 +1257,7 @@ An item that has nothing to show now shows nothing, wherever it is: Changes with
 
 ```ts
 interface PageProps {
-    pocket: Pocket;
+    pocket: Hadal;
     close(): void;
 }
 ```

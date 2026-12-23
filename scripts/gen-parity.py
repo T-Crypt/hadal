@@ -50,12 +50,15 @@ rows += [("Phone gesture", "Swipe right: back to the session list, or the sessio
          ("Phone gesture", "Swipe left: the Files tile", "On a conversation, phone width"),
          ("Phone gesture", "Swipe up from the message box: the places", "On a conversation, phone width"),
          ("Phone gesture", "Swipe right on the subagents board or Files tile: back", "Board or Files open, phone width")]
-rd_me = rd("README.md"); fa = rd_me[rd_me.index("### Batteries"): rd_me.index("### Building a router on it")]
-# The first table only: the batteries. The tables after it are measurements, not features.
-fa = fa[fa.index("\n|"):]; fa = fa[: fa.index("\n\n", 1)]
-for name in re.findall(r"^\|\s*([A-Z][^|]{2,40}?)\s*\|", fa, re.M):
-    if name.strip() not in ("Battery", "What", "Feature"):
-        rows.append(("Fork battery (README)", name.strip(), "README → What this fork adds"))
+rd_me = rd("README.md")
+what = rd_me[rd_me.index("## What it does"): rd_me.index("## Extensions")]
+group = "Overview"
+for line in what.splitlines():
+    line = line.strip()
+    if line.startswith("**") and line.endswith("**"):
+        group = line.strip("*").strip()
+    elif line.startswith("- "):
+        rows.append(("README feature · " + group, line[2:].replace("`", "").strip(), "README → What it does"))
 
 seen = set(); uniq = []
 for r in rows:

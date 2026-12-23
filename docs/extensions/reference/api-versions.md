@@ -30,7 +30,7 @@ The browser reads `pocketApi` after it imports the browser module. Thus keep the
 
 ## Since, Stable, Experimental, and Internal
 
-Each member in the reference and in [types/pocket.d.ts](../../../types/pocket.d.ts) has two marks:
+Each member in the reference and in [types/hadal.d.ts](../../../types/hadal.d.ts) has two marks:
 
 - **Since 0.14.0**: the first release of HADAL that has the member. A pre-release counts as its release. In the types file, this is `@since`.
 - **Stable**: the member changes only as the stability policy says.

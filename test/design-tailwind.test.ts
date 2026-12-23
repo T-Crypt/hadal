@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { loadDesignSystem, tailwindNames } from "../src/server/design/tokens.ts";
 
-const FLAGSHIP = join(import.meta.dirname, "..", "docs", "examples", "design-system", "pocket");
+const FLAGSHIP = join(import.meta.dirname, "..", "docs", "examples", "design-system", "hadal");
 const system = loadDesignSystem(FLAGSHIP)!;
 
 const KINDS: [string, string[]][] = [
@@ -180,7 +180,7 @@ function utilities(css: string): string[] {
 
 test("the utilities of the flagship are the ones that a real Tailwind compile made (the fixture)", () => {
     const fixture = readFileSync(
-        join(import.meta.dirname, "fixtures", "design-system", "pocket-tailwind-utilities.txt"),
+        join(import.meta.dirname, "fixtures", "design-system", "hadal-tailwind-utilities.txt"),
         "utf8",
     )
         .split("\n")

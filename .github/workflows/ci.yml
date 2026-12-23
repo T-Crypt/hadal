@@ -17,19 +17,20 @@ jobs:
             matrix:
                 node: ["22.19", "24"]
         env:
-            # A path that is not a file makes findBrowser() return undefined, so the 139 tests that need a browser
-            # skip themselves and say why; the other 501 tests, and the checks above, still fail the job. The
-            # reason is the runner's browser, not the suite: the tests that need one fail there on waits that
-            # never resolve, a different one each run, with the budget expired and most of the suite green (run
-            # 38433132571: 638 of 640 passed, the 22.19 leg; 38429902721 and 38429841208 the same, on the ten
-            # second budget the waits had then). Ticket 7K0XBQD is where the runner's browser gets worked out.
-            PI_POCKET_BROWSER: /nonexistent-browser-on-ci
+            # A path that is not a file makes findBrowser() return undefined, so the tests that need a browser
+            # skip themselves and say why; the browser job below runs them with the Playwright image's Chromium.
+            # The other tests, and the checks above, still fail the job.
+            HADAL_BROWSER: /nonexistent-browser-on-ci
         steps:
-            - uses: actions/checkout@v7
-            - uses: actions/setup-node@v7
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+            - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
               with:
                   node-version: ${{ matrix.node }}
             - run: npm ci
+            - name: Audit production dependencies
+              run: node scripts/audit-prod.mjs
             - run: npm run check
             - run: npm run check:web
             - run: npm run lint
@@ -41,3 +42,58 @@ jobs:
                   node bin/hadal.js cli --help > /dev/null
                   node bin/hadal.js run --help > /dev/null
             - run: npm test
+
+    conformance:
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+            - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+              with:
+                  node-version: "24"
+            - run: npm ci
+            - name: Run the conformance fixture tests on localhost (no model)
+              # The fixtures start localhost mock chat-completions servers; no model is loaded or contacted.
+              run: node --test test/conformance.test.ts
+
+    browser:
+        runs-on: ubuntu-latest
+        container:
+            # Playwright 1.66.1's noble image has Chromium 1260 and its system libraries; the digest pins the image.
+            image: mcr.microsoft.com/playwright:v1.66.1-noble@sha256:6e51ecafc37cbc4a35e851b5610767561f89e7f0de7d2e91032b74a24f854199
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+            - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+              with:
+                  node-version: "24"
+            - name: Find the image's Chromium
+              run: |
+                  chrome=$(find /ms-playwright -maxdepth 4 -type f -path '/ms-playwright/chromium-*/chrome-linux*/chrome' | head -n 1)
+                  if [ -z "$chrome" ] || [ ! -x "$chrome" ]; then
+                      echo "::error::No Chromium executable in the Playwright image."
+                      exit 1
+                  fi
+                  echo "HADAL_BROWSER=$chrome" >> "$GITHUB_ENV"
+                  echo "Chromium: $chrome"
+            - name: Check the browser is found
+              run: |
+                  node -e 'import("./src/server/browser/discovery.ts").then(({ findBrowser }) => { const found = findBrowser(); if (!found) { console.error("No browser found"); process.exit(1); } console.log("Browser:", found); })'
+            - run: npm ci
+            - name: Audit production dependencies
+              run: node scripts/audit-prod.mjs
+            - run: npm run check
+            - run: npm run check:web
+            - run: npm run lint
+            - run: npm run format:check
+            - name: Check the command line
+              # Both programs under one name load, and print help, before the suite starts the server.
+              run: |
+                  node bin/hadal.js --help > /dev/null
+                  node bin/hadal.js cli --help > /dev/null
+                  node bin/hadal.js run --help > /dev/null
+            - name: Run the tests, with Chromium
+              # Two test files at a time so browser waits do not starve each other on the runner.
+              run: node --test --test-concurrency=2 test/*.test.ts

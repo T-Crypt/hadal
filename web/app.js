@@ -1,24 +1,15 @@
 // HADAL web app. No build step: edit a file under web/ and every open browser reloads.
 import { render } from "preact";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
-import { folderColor } from "./avatar.js";
+import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { canGoBack, goBack, replaceAddress, startHistory, useBack } from "./back.js";
-import { BrowserButton, BrowserPanel } from "./browser-panel.js";
+import { BrowserPanel } from "./browser-panel.js";
 import { browserAvailable, setBrowserOpen, toggleBrowser } from "./browser.js";
-import { PeopleButton, PeoplePanel } from "./chat.js";
-import { Composer, openingByAlt, shortModel, StatusLine } from "./composer.js";
-import { useChanges } from "./diff.js";
-import {
-    FilesButton,
-    FilesPanel,
-    filesAvailable,
-    setFilesOpen,
-    toggleFiles,
-} from "./files-panel.js";
+import { PeoplePanel } from "./chat.js";
+import { Composer, openingByAlt, StatusLine } from "./composer.js";
+import { Atlas } from "./atlas.js";
+import { FilesPanel, filesAvailable, setFilesOpen, toggleFiles } from "./files-panel.js";
 import { ExtensionPage, ExtensionPanel, extPanelShown } from "./extension-ui.js";
 import { startEdgeBack, startSwipes, useDragToClose } from "./gestures.js";
-import { hostReadout } from "./host-runs.js";
-import { Splash } from "./home.js";
 import { Launcher } from "./launcher.js";
 import "./embedder.js";
 import "./window-controls.js";
@@ -26,9 +17,9 @@ import { registerWorker, updateBadge } from "./notify.js";
 import {
     PEEK_WIDE,
     PeekHost,
-    PeeksButton,
     PeekStrip,
     peekTiles,
+    peeksOn,
     peeksWanted,
     togglePeeks,
 } from "./peeks.js";
@@ -41,17 +32,7 @@ import {
     pipBoard,
     togglePip,
 } from "./pip.js";
-import { sessionNow } from "./agent-now.js";
-import { showContext } from "./commands.js";
-import {
-    Drawer,
-    envLight,
-    RailNav,
-    ResizeHandle,
-    SessionList,
-    toggleBoard,
-    toSessions,
-} from "./sessions.js";
+import { Drawer, RailNav, SessionList, toSessions } from "./sessions.js";
 import { SessionTabs } from "./session-tabs.js";
 // Loaded for what it does: it gives replies' Markdown the component for pages, images, and diffs in code blocks.
 import "./rich.js";
@@ -59,18 +40,26 @@ import { takeShare } from "./share.js";
 import { startAtmosphere } from "./atmosphere.js";
 import { QuoteReplyButton } from "./quote-reply.js";
 import { Sheets } from "./sheets.js";
-import { defineItem, slotItems } from "./slots.js";
-import { branchAvailable, headLabel } from "./sheets/branch.js";
 import { SignIn } from "./signin.js";
-import { openSubagents } from "./subagents.js";
 import { RouterEditor } from "./routers.js";
 import { RunningBoard } from "./running-board.js";
 import { SubagentsBoard } from "./subagents-board.js";
+import { HubStage } from "./hubs.js";
+import {
+    ContextStrip,
+    Dock,
+    Inspector,
+    Navigator,
+    closeNavigator,
+    inspectorVisible,
+    navigatorState,
+    toggleInspector,
+    toggleNavigator,
+} from "./shell.js";
 import {
     actions,
     attempt,
     canSteer,
-    collab,
     dismiss,
     filesShown,
     holdNotice,
@@ -94,331 +83,11 @@ import {
     html,
     Icon,
     iconPath,
-    modelLabel,
-    shortPath,
-    useEdge,
+    SHELL,
     usePresence,
     WIDE,
 } from "./ui.js";
 import { toggleDictation } from "./voice.js";
-
-/** What changed in the session's folder: lines added and removed, and how many files. It opens Changes. */
-function ChangesButton() {
-    const { changes } = useChanges();
-    // Outside a repository HADAL's edits are all there is to review (in one, they are what was committed since).
-    const files = [...(changes?.files ?? []), ...(changes?.repo ? [] : (changes?.piOnly ?? []))];
-
-    if (files.length === 0) {
-        return null;
-    }
-
-    // Git counts the lines of changed files, not of new or binary ones: each side shows when it has some.
-    const added = files.reduce((sum, file) => sum + (file.added ?? 0), 0);
-    const removed = files.reduce((sum, file) => sum + (file.removed ?? 0), 0);
-    const lines = added > 0 || removed > 0;
-    const count = files.length + (changes.more ?? 0);
-    const counted = `${count} ${count === 1 ? "file" : "files"}`;
-
-    return html`<button
-        class="changes-button"
-        title="Uncommitted changes in this session's folder"
-        aria-label=${`Changes: ${counted}${lines ? `, ${added} lines added and ${removed} removed` : ""}`}
-        onClick=${() => setFilesOpen(true, "changes")}
-    >
-        ${added > 0 && html`<span class="added">+${added}</span>`}
-        ${removed > 0 && html`<span class="removed">−${removed}</span>`}
-        <span class=${lines ? "changes-files" : ""}>${counted}</span>
-    </button>`;
-}
-
-// The top bar's buttons after the title: the app's own items of the `topbar` slot (slots.js), which a person can hide
-// and reorder in Appearance, with extensions' between them. The menu stays last.
-defineItem("topbar", {
-    id: "core:subagents",
-    label: "Subagents working",
-    order: 100,
-    render() {
-        const busy = (store.state.view.subagents ?? []).filter((agent) => agent.busy).length;
-
-        return (
-            busy > 0 &&
-            html`<button
-                class="icon-button"
-                aria-label=${`Subagents: ${busy} working`}
-                title="Subagents working"
-                onClick=${openSubagents}
-            >
-                <span class="pulse"></span>
-                <span class="count">${busy}</span>
-            </button>`
-        );
-    },
-});
-defineItem("topbar", {
-    id: "core:changes",
-    label: "Changes",
-    order: 200,
-    render: () => filesAvailable() && html`<${ChangesButton} key=${store.state.conversationId} />`,
-});
-defineItem("topbar", {
-    id: "core:peeks",
-    label: "Peek tiles",
-    order: 300,
-    render: () => html`<${PeeksButton} />`,
-});
-defineItem("topbar", {
-    id: "core:files",
-    label: "Files",
-    order: 400,
-    render: () => html`<${FilesButton} />`,
-});
-defineItem("topbar", {
-    id: "core:browser",
-    label: "Browser",
-    order: 500,
-    render: () => html`<${BrowserButton} />`,
-});
-defineItem("topbar", {
-    id: "core:artifacts",
-    label: "Artifacts",
-    order: 600,
-    render() {
-        const artifacts = store.state.view.artifacts?.length ?? 0;
-
-        return html`<button
-            class=${`icon-button badge-host ${artifacts > 0 ? "quiet-phone" : "quiet"}`}
-            aria-label="Artifacts"
-            title="Artifacts"
-            onClick=${() => openSheet({ type: "artifacts" })}
-        >
-            <${Icon} name="artifact" />
-            ${artifacts > 0 && html`<span class="badge">${artifacts}</span>`}
-        </button>`;
-    },
-});
-defineItem("topbar", {
-    id: "core:people",
-    label: "People",
-    order: 700,
-    render: () => html`<${PeopleButton} />`,
-});
-defineItem("topbar", {
-    id: "core:menu",
-    label: "Menu",
-    order: 1000,
-    fixed: true,
-    render: () =>
-        html`<button
-            class="icon-button"
-            aria-label="Menu"
-            title="Menu"
-            aria-haspopup="dialog"
-            aria-expanded=${store.state.sheet?.type === "menu"}
-            onClick=${() => openSheet({ type: "menu" })}
-        >
-            <${Icon} name="more" />
-        </button>`,
-});
-
-// Lantern opened as a board (Appearance → Lantern → Board): its × closes it, back to what was in the session's place.
-defineItem("topbar", {
-    id: "core:pip-close",
-    label: "Close Lantern",
-    order: 1100,
-    fixed: true,
-    render: () =>
-        pipBoard() &&
-        html`<button
-            class="icon-button"
-            aria-label="Close Lantern"
-            title="Close Lantern"
-            onClick=${closePip}
-        >
-            <${Icon} name="close" />
-        </button>`,
-});
-
-function Topbar() {
-    const { view, server } = store.state;
-    const conversation = view.conversation;
-    const cwd = view.agent?.cwd ?? conversation?.cwd;
-    const folder = String(cwd ?? "")
-        .replace(/\/+$/, "")
-        .split("/")
-        .pop();
-    const branch = headLabel(view.branch) || conversation?.worktree?.branch;
-    const { sessions, conversationId } = store.state;
-    // The top bar draws with each update of the conversation, as an answer streams: the session list is looked
-    // through again only when it changes.
-    const { listed, waiting } = useMemo(
-        () => ({
-            listed: sessions.find((session) => session.id === conversationId)?.title,
-            // Other sessions waiting for an approval, counted on the way back to them.
-            waiting: sessions.filter(
-                (session) => session.waiting && !session.archived && session.id !== conversationId,
-            ).length,
-        }),
-        [sessions, conversationId],
-    );
-    const title = conversation?.title ?? listed ?? (store.state.missing ? "Not found" : "Loading…");
-    // The hosts this session reached, read once per change of its entries.
-    const hostInfo = useMemo(() => hostReadout(view, { cwd }), [view.entries, view.order, cwd]);
-    const hostLatest = hostInfo.latest;
-    const hostNames = hostInfo.summary.hosts.map((host) => host.name);
-    const hostFailed = hostInfo.summary.hosts.some((host) => host.failed > 0);
-    const hostRunning =
-        view.live?.busy === true &&
-        hostInfo.runs.at(-1)?.status === "running" &&
-        hostInfo.runs.at(-1)?.host.local === false;
-
-    // The readout rail: the same figures the status line under the message box shows, read across the top like a
-    // control room. Desk only; on a phone the status line is the readout. Every value is the store's own, so the rail
-    // is always what the session is.
-    const agent = view.agent;
-    const ctxWindow = agent?.contextWindow;
-    const ctxUsed = view.stats?.contextTokens ?? 0;
-    const ctxPercent = ctxWindow ? Math.min(100, Math.round((ctxUsed / ctxWindow) * 100)) : null;
-    const ctxSteps = ctxPercent === null ? 0 : Math.round(ctxPercent / 10);
-    const railModel = agent ? modelLabel(agent) : null;
-    const railThink =
-        agent?.thinkingLevel && agent.thinkingLevel !== "off" ? agent.thinkingLevel : null;
-    const railSpend = conversation?.spend?.spent ?? view.stats?.cost ?? 0;
-    const here = store.state.presence.length || view.viewers?.length || 1;
-    const railCache =
-        view.stats?.cacheRate === undefined ? undefined : Math.round(view.stats.cacheRate * 100);
-    const railNow = sessionNow(view);
-    const railSchedules = view.schedules?.length ?? 0;
-    const current = sessions.find((session) => session.id === conversationId);
-    const railAgents = (current?.subagents?.working ?? 0) + (current?.subagents?.waiting ?? 0);
-    // The same light the navigator's environment row shows: every live session in this folder, not this one alone.
-    const envState = current
-        ? envLight(sessions.filter((session) => session.cwd === current.cwd && !session.archived))
-        : "idle";
-    const envTitle =
-        envState === "warn"
-            ? "A session in this environment is waiting for you"
-            : envState === "busy"
-              ? "HADAL is working in this environment"
-              : "Nothing here needs you";
-
-    // How far down it reaches: Lantern's window on a short wide screen stops below its buttons.
-    const edge = useEdge("--topbar-h", (rect) => rect.bottom);
-
-    return html`<header class="topbar" data-part="topbar" ref=${edge}>
-        <button
-            class="icon-button badge-host topbar-back"
-            aria-label=${waiting > 0 ? `Back to sessions, ${waiting} waiting for you` : "Back to sessions"}
-            title="Sessions"
-            onClick=${toSessions}
-        >
-            <${Icon} name="back" size=${22} />
-            ${waiting > 0 && html`<span class="badge warn">${waiting}</span>`}
-        </button>
-        <div class="title">
-            <button
-                class="title-open"
-                aria-label=${`${title}${folder ? `, in ${folder}` : ""}: session menu`}
-                title=${cwd ? `${shortPath(cwd, server?.home)}\nSession menu` : "Session menu"}
-                disabled=${!conversation}
-                onClick=${() => openSheet({ type: "menu" })}
-            ></button>
-            <span class="title-main" data-part="topbar-title" aria-hidden="true">${title}</span>
-            <span class="title-sub" data-part="topbar-sub">
-                ${
-                    folder &&
-                    html`<span
-                        class="folder-mark"
-                        style=${`--folder:${folderColor(cwd)}`}
-                        aria-hidden="true"
-                    ></span>`
-                }
-                ${
-                    conversation?.kind === "subagent"
-                        ? html`<span class="title-folder title-parent">
-                              subagent of ${conversation.parent?.title ?? "?"}
-                          </span>
-                          <button
-                              class="title-model"
-                              aria-label=${`Model: ${modelLabel(view.agent)}: change it`}
-                              title=${`Model: ${modelLabel(view.agent)}`}
-                              onClick=${() => openSheet({ type: "model" })}
-                          >
-                              <span class="title-model-name">${shortModel(view.agent)}</span>
-                          </button>`
-                        : html`${
-                              folder &&
-                              html`<span class="title-folder" aria-hidden="true">${folder}</span>`
-                          }
-                          ${
-                              branch &&
-                              (branchAvailable()
-                                  ? html`<button
-                                        class="title-branch"
-                                        aria-label=${view.branch?.detached ? `No branch, at ${branch}: switch to one` : `Branch ${branch}: switch or make a branch`}
-                                        title=${view.branch?.detached ? "No branch: switch to one" : "Switch or make a branch"}
-                                        onClick=${() => openSheet({ type: "branch" })}
-                                    >
-                                        <${Icon} name="fork" size=${10} /><span class="title-branch-name">${branch}</span>
-                                    </button>`
-                                  : html`<span class="title-branch" title="The git branch">
-                                        <${Icon} name="fork" size=${10} /><span class="title-branch-name">${branch}</span>
-                                    </span>`)
-                          }
-                          ${
-                              conversation?.worktree &&
-                              html`<span class="title-worktree" aria-hidden="true">worktree</span>`
-                          }`
-                }
-            </span>
-        </div>
-        <div class="rail-readout" data-part="rail-readout">
-            <span class=${`rail-env rail-env--${envState}`} title=${envTitle} aria-hidden="true"></span>
-            ${
-                hostLatest &&
-                html`<button
-                    type="button"
-                    class=${`rail-seg rail-seg--host rail-seg--extra ${hostFailed ? "warn" : ""} ${hostRunning ? "on" : ""}`}
-                    title=${`Where commands ran: ${hostInfo.summary.local.count} here, ${hostInfo.summary.hosts.map((host) => `${host.count} on ${host.name}`).join(", ")}`}
-                    onClick=${() => openSheet({ type: "hostRuns" })}
-                >
-                    <span class="lab">host</span>
-                    <b>@${hostLatest.name}</b>
-                    ${hostNames.length > 1 && html`<span class="num">+${hostNames.length - 1}</span>`}
-                    ${hostFailed && html`<span class="failed" title="A call there failed">!</span>`}
-                </button>`
-            }
-            ${railModel && html`<button type="button" class="rail-seg" title="Model and thinking" onClick=${() => openSheet({ type: "model" })}><span class="lab">model</span><b>${railModel}</b></button>`}
-            ${current?.sealed && html`<span class="rail-seg rail-seg--seal" title="This session is locked to local models: its folder is locked"><span class="lab">seal</span><b>local</b></span>`}
-            ${railThink && html`<button type="button" class="rail-seg rail-seg--think" title="Model and thinking" onClick=${() => openSheet({ type: "model" })}><span class="lab">think</span><b>${railThink}</b></button>`}
-            ${
-                ctxPercent !== null &&
-                html`<button
-                    type="button"
-                    class="rail-seg"
-                    title=${`${ctxUsed} of ${ctxWindow} tokens in context: where they go`}
-                    onClick=${() => showContext()}
-                >
-                    <span class="lab">ctx</span>
-                    <span class="meter" aria-hidden="true"
-                        >${Array.from(
-                            { length: 10 },
-                            (_, i) => html`<i class=${i < ctxSteps ? "on" : ""}></i>`,
-                        )}</span
-                    ><b>${ctxPercent}%</b>
-                </button>`
-            }
-            ${railCache !== undefined && html`<span class="rail-seg rail-seg--extra" title=${`${railCache}% of the input came from the cache`}><span class="lab">cache</span><b>${railCache}%</b></span>`}
-            ${railSpend > 0 && html`<button type="button" class="rail-seg" title="Spend" onClick=${() => openSheet({ type: "spend" })}><span class="lab">spend</span><b>$${railSpend.toFixed(2)}</b></button>`}
-            ${railNow && html`<span class="rail-seg rail-seg--now" title=${railNow}><span class="lab">now</span><b class="signal">${railNow}</b></span>`}
-            <span class="rail-right">
-                ${railAgents > 0 && html`<button type="button" class="rail-seg rail-seg--extra" title="Subagents at work" onClick=${() => toggleBoard("subagents")}><span class="lab">agents</span><b>${railAgents}</b></button>`}
-                ${railSchedules > 0 && html`<button type="button" class="rail-seg rail-seg--extra" title="Scheduled messages" onClick=${() => openSheet({ type: "schedules" })}><span class="lab">sched</span><b>${railSchedules}</b></button>`}
-                <button type="button" class="rail-seg" title=${`${here} here: people and invites`} onClick=${() => openSheet({ type: collab() ? "people" : "invite" })}><span class="lab">who</span><b>${here}</b></button>
-            </span>
-        </div>
-        ${slotItems("topbar").map(({ node }) => node)}
-    </header>`;
-}
 
 /**
  * A notice, as a small tile: a state square in its level's color, the message, and a countdown line until it goes. A
@@ -574,7 +243,7 @@ function PanelHost({ shown, panel }) {
 
         const opener = document.activeElement;
         const box = document.querySelector(
-            ".layout > :is(.files-tile, .browser, .ext-panel):not(.leaving)",
+            ".layout > :is(.files-tile, .browser, .ext-panel):not(.leaving), .inspector :is(.files-tile, .browser, .ext-panel):not(.leaving)",
         );
 
         if (box && !box.contains(opener)) {
@@ -627,15 +296,18 @@ function App() {
     }
 
     const inConversation = state.conversationId !== null;
-    const rail = prefs().sidebar === "rail";
-    // The sidebar and the splash show only on wide screens (style.css): narrower, they are not drawn at all. A phone
-    // drew the sidebar's session list beside its own, hidden, on each change and each Back.
-    const sidebar = WIDE.matches;
-    // The subagents board, the router editor, or an extension's page takes the conversation's place, and the panels
-    // beside it give it their room.
+    const shell = SHELL.matches;
+    const wide = WIDE.matches;
+    const nav = navigatorState(state);
+    const navFloating = !nav.pinned || !wide;
+    const navShown = shell && nav.open;
+    // The subagents board, the router editor, a hub, or an extension's page takes the conversation's place, and the
+    // panels beside it give it their room.
+    const hub = state.hub;
     const board = state.board || state.routersOpen;
     const page = !board && state.page !== null;
-    const placed = board || page;
+    const hubOpen = hub !== null;
+    const placed = board || page || hubOpen;
     const browsing =
         inConversation && !placed && state.browserOpen && browserAvailable() && !state.missing;
     const filing = !placed && filesShown(state);
@@ -644,40 +316,113 @@ function App() {
     const people = !placed && !browsing && !filing && !paneling && peopleDocked(state);
     const peeking = !placed && peeksWanted(state);
     const tiles = peeking ? peekTiles(state) : [];
+    const beside = panelsBeside();
+    const inspectorOpen =
+        shell && inConversation && !state.missing && !placed && inspectorVisible(state);
+    const inspectorHosts = beside && inspectorOpen;
+    const inspectorOverlay =
+        !beside &&
+        inspectorOpen &&
+        prefs().inspector.open &&
+        !browsing &&
+        !filing &&
+        !paneling &&
+        !people;
+    const showInspector = inspectorHosts || inspectorOverlay;
+    const inspectorActivity =
+        inspectorHosts &&
+        prefs().inspector.tab === "activity" &&
+        peeksOn() &&
+        !browsing &&
+        !filing &&
+        !paneling &&
+        !people;
     // The column takes the place beside the conversation when Browser and People leave it free; otherwise a strip,
     // which only shows when there are tiles.
-    const peekColumn = peeking && PEEK_WIDE.matches && !browsing && !filing && !paneling && !people;
+    const peekColumn =
+        peeking &&
+        PEEK_WIDE.matches &&
+        !browsing &&
+        !filing &&
+        !paneling &&
+        !people &&
+        !inspectorActivity;
+    const panelTab = browsing
+        ? "browser"
+        : filing
+          ? "files"
+          : paneling
+            ? "ext"
+            : people
+              ? "people"
+              : null;
+    const panelNode =
+        !inspectorHosts || panelTab === null
+            ? null
+            : panelTab === "browser"
+              ? html`<${BrowserPanel} />`
+              : panelTab === "files"
+                ? html`<${FilesPanel} />`
+                : panelTab === "ext"
+                  ? html`<${ExtensionPanel} />`
+                  : html`<${PeoplePanel} />`;
+    const stageKey = state.hub
+        ? `hub:${state.hub}`
+        : state.routersOpen
+          ? "routers"
+          : board === "running"
+            ? "running"
+            : board
+              ? "subagents"
+              : page
+                ? `page:${state.page.module}:${state.page.id}`
+                : inConversation
+                  ? `session:${state.conversationId}`
+                  : "atlas";
 
     return html`<div
-        class=${`layout ${inConversation || placed ? "" : "home"} ${browsing ? "browsing" : ""} ${filing ? "filing" : ""} ${paneling ? "paneling" : ""}`}
+        class=${`layout ${inConversation || placed ? "" : "home"} ${browsing ? "browsing" : ""} ${filing ? "filing" : ""} ${paneling ? "paneling" : ""} ${navFloating ? "nav-floating" : "nav-pinned"} ${showInspector ? "inspecting" : ""}`}
         data-part="app"
+        data-stage=${stageKey}
     >
-        <aside class="sidebar window" data-part="sidebar">
-            ${
-                sidebar &&
-                html`<div class="sidebar-clip">
-                        <${RailNav} foldable=${true} folded=${rail} />
-                        ${!rail && html`<${SessionList} />`}
-                    </div>
-                    ${!rail && html`<${ResizeHandle} />`}`
-            }
-        </aside>
-        <div class=${`pane window ${placed ? "boarded" : ""}`} data-part="pane">
+        ${
+            shell &&
+            html`<aside
+                class=${`sidebar window ${navFloating ? "floating" : "pinned"} ${navShown ? "open" : ""}`}
+                data-part="sidebar"
+            >
+                <${Dock} />
+                ${
+                    navShown &&
+                    html`<${Navigator} floating=${navFloating} onClose=${closeNavigator} />`
+                }
+            </aside>`
+        }
+        <div
+            class=${`pane window stage ${placed ? "boarded" : ""}`}
+            data-part="pane"
+            data-stage=${stageKey}
+        >
             ${
                 state.routersOpen
                     ? html`<${RouterEditor} />`
-                    : board === "running"
-                      ? html`<${RunningBoard} />`
-                      : board
-                        ? html`<${SubagentsBoard} />`
-                        : page
-                          ? html`<${ExtensionPage} key=${`${state.page.module}:${state.page.id}`} />`
-                          : inConversation
-                            ? html`${prefs().sessionTabs && html`<${SessionTabs} />`}<${Topbar} />
+                    : hub === "activity"
+                      ? html`<${HubStage} />`
+                      : hub === "capabilities"
+                        ? html`<${HubStage} />`
+                        : board === "running"
+                          ? html`<${RunningBoard} />`
+                          : board
+                            ? html`<${SubagentsBoard} />`
+                            : page
+                              ? html`<${ExtensionPage} key=${`${state.page.module}:${state.page.id}`} />`
+                              : inConversation
+                                ? html`${prefs().sessionTabs && html`<${SessionTabs} />`}<${ContextStrip} />
                     ${
                         peeking &&
                         tiles.length > 0 &&
                         !peekColumn &&
+                        !inspectorActivity &&
                         html`<${PeekStrip} tiles=${tiles} />`
                     }
                     <${Transcript} key=${state.conversationId} />
@@ -689,13 +434,21 @@ function App() {
                             ? html`<${PipBoardBox}><${StatusLine} /><//>`
                             : html`<${Composer} key=${state.conversationId} />`)
                     }`
-                            : html`<div class="home-list" data-part="home-list">
+                                : html`<div class="home-list" data-part="home-list">
                           <${RailNav} />
                           <${SessionList} />
                       </div>
-                      ${sidebar && html`<${Splash} />`}`
+                      ${shell && html`<${Atlas} />`}`
             }
         </div>
+        ${
+            showInspector &&
+            html`<${Inspector}
+                panelTab=${inspectorHosts ? panelTab : null}
+                panelNode=${panelNode}
+                overlay=${inspectorOverlay}
+            />`
+        }
         ${
             inConversation &&
             html`<${PeekHost}
@@ -704,18 +457,32 @@ function App() {
                 replaced=${browsing || filing || paneling || people}
             />`
         }
-        <${PanelHost}
-            key=${`browser:${state.conversationId}`}
-            shown=${browsing}
-            panel=${BrowserPanel}
-        />
-        <${PanelHost} key=${`files:${state.conversationId}`} shown=${filing} panel=${FilesPanel} />
-        <${PanelHost}
-            key=${`ext:${state.conversationId}`}
-            shown=${paneling}
-            panel=${ExtensionPanel}
-        />
         ${
+            !beside &&
+            html`<${PanelHost}
+                key=${`browser:${state.conversationId}`}
+                shown=${browsing}
+                panel=${BrowserPanel}
+            />`
+        }
+        ${
+            !beside &&
+            html`<${PanelHost}
+                key=${`files:${state.conversationId}`}
+                shown=${filing}
+                panel=${FilesPanel}
+            />`
+        }
+        ${
+            !beside &&
+            html`<${PanelHost}
+                key=${`ext:${state.conversationId}`}
+                shown=${paneling}
+                panel=${ExtensionPanel}
+            />`
+        }
+        ${
+            !beside &&
             inConversation &&
             html`<${PeopleHost} shown=${people} replaced=${browsing || filing || paneling} />`
         }
@@ -768,7 +535,6 @@ document.addEventListener("focusin", focusWindow, true);
 const typingIn = (target) =>
     target instanceof HTMLElement &&
     (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
-const wide = () => WIDE.matches;
 
 /** Go to the session `by` places away in workspace order, wrapping around. */
 function step(by) {
@@ -830,8 +596,8 @@ addEventListener("keydown", (event) => {
     if (mod && !event.altKey && !event.shiftKey && key === "b") {
         event.preventDefault();
 
-        if (wide()) {
-            setPrefs({ sidebar: prefs().sidebar === "rail" ? "open" : "rail" });
+        if (SHELL.matches) {
+            toggleNavigator();
         } else {
             store.set({ drawer: !store.state.drawer });
         }
@@ -908,6 +674,14 @@ addEventListener("keydown", (event) => {
             return;
         }
 
+        // The inspector, on wide screens (it overlays the stage from 700px up).
+        if (event.code === "KeyI" && SHELL.matches) {
+            event.preventDefault();
+            toggleInspector();
+
+            return;
+        }
+
         // Lantern, the assistant over every screen; not under a sheet, where it would open unseen.
         if (event.code === "KeyA" && pipAvailable() && !store.state.sheet) {
             event.preventDefault();
@@ -927,6 +701,22 @@ addEventListener("keydown", (event) => {
 
             return;
         }
+    }
+
+    // Esc closes the floating navigator before anything under it.
+    if (
+        event.key === "Escape" &&
+        !event.defaultPrevented &&
+        !store.state.sheet &&
+        !store.state.launcher &&
+        !store.state.drawer &&
+        navigatorState().open &&
+        (prefs().sidebar === "rail" || !WIDE.matches)
+    ) {
+        event.preventDefault();
+        closeNavigator();
+
+        return;
     }
 
     // Esc closes Lantern first, unless a sheet or the launcher is over it: those close first.
@@ -952,7 +742,7 @@ addEventListener("keydown", (event) => {
         !store.state.launcher &&
         !store.state.drawer &&
         document.querySelector(
-            '.layout > [aria-modal="true"]:is(.files-tile, .browser):not(.leaving)',
+            '.layout > [aria-modal="true"]:is(.files-tile, .browser):not(.leaving), .inspector [aria-modal="true"]:is(.files-tile, .browser):not(.leaving)',
         );
 
     if (cover) {
@@ -1024,7 +814,7 @@ addEventListener("blur", altUp);
 startTheme();
 // Where the session list is not beside the conversation, a conversation opened straight away gets it under it, so back
 // goes to the list rather than out of the app.
-startHistory({ home: !wide() });
+startHistory({ home: !WIDE.matches });
 startEdgeBack();
 // One hand on a phone: on the conversation, swipe right to go back and left for the Files tile; swipe up from the
 // message box for the places.

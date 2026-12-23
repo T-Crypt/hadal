@@ -13,7 +13,7 @@ import type {
     SubmissionId,
     SubmissionRecord,
 } from "@earendil-works/pi-durable";
-import type { PocketApp } from "./app.ts";
+import type { HadalApp } from "./app.ts";
 import { AuthorsDoc } from "./docs.ts";
 import { describe } from "./errors.ts";
 import { requestPerson } from "./requests.ts";
@@ -40,7 +40,7 @@ function noteAuthor(
 }
 
 export class Attribution {
-    readonly #app: PocketApp;
+    readonly #app: HadalApp;
     /** The messages (`conversation:entry`) whose person is noted already: each is noted once. */
     readonly #authored = new Set<string>();
     /** Who wrote to HADAL last in each conversation: whoever asked for what HADAL is doing there now. */
@@ -55,7 +55,7 @@ export class Attribution {
     /** The submissions whose sender was looked up already, found or not. */
     readonly #lookups = new Set<number>();
 
-    constructor(app: PocketApp) {
+    constructor(app: HadalApp) {
         this.#app = app;
     }
 

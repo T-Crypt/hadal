@@ -8,7 +8,7 @@
 import type { ConversationId, ToolRegistration } from "@earendil-works/pi-durable";
 import { CodingTools } from "@earendil-works/pi-durable/tools";
 import { defineExtension, wrapTool } from "@earendil-works/pi-durable";
-import type { PocketHost } from "../host.ts";
+import type { HadalHost } from "../host.ts";
 
 /** Conversations whose reads are kept: the oldest is forgotten past this many. */
 const MAX_CONVERSATIONS = 200;
@@ -33,7 +33,7 @@ function keyOf(api: Api, path: string): string {
     return `${api.env?.id ?? ""}\u0000${path}`;
 }
 
-export default function createReadFirst(_host: PocketHost) {
+export default function createReadFirst(_host: HadalHost) {
     const seen = new Map<ConversationId, Map<string, string>>();
 
     const remember = async (api: Api, path: string, context: Ctx) => {

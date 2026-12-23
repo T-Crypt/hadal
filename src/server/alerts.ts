@@ -6,7 +6,7 @@
  */
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import type { ConversationId } from "@earendil-works/pi-durable";
-import type { PocketApp } from "./app.ts";
+import type { HadalApp } from "./app.ts";
 import { AuthorsDoc, ChatDoc } from "./docs.ts";
 import { describe } from "./errors.ts";
 import { entryText, projectEntry, snippet } from "./projection.ts";
@@ -26,12 +26,12 @@ const MAX_NOTIFIED_CALL = 120;
 const DISGUISING = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u;
 
 export class Alerts {
-    readonly #app: PocketApp;
+    readonly #app: HadalApp;
     readonly #doneTimers = new Map<ConversationId, NodeJS.Timeout>();
     /** Approvals already announced, so each one is pushed once. */
     #approvalIds = new Set<string>();
 
-    constructor(app: PocketApp) {
+    constructor(app: HadalApp) {
         this.#app = app;
     }
 

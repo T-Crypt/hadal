@@ -22,6 +22,28 @@ Commands, background work, remote hosts, watches, and spend.
 - These are a person's own commands, not HADAL's: plan mode does not hold them back.
 - Stop one from its row, or from Running now on any device.
 
+## Anchored edits
+
+- The built-in **Anchored edits** module (`anchored-edit`) selects the edit style with its **Edit style** setting.
+  `exact` is the default: `edit` keeps its exact `oldText` or `newText` replacements and `read` stays plain text.
+- `anchored` makes `read` show each line as `LINE#HASH|TEXT`: `LINE` is its 1-based line number, `HASH` is the
+  12-character SHA-256 prefix of the trimmed line, and `TEXT` is the line. Truncation and the unread-line map stay
+  as they were.
+- `edit` then takes `edits: [{ line, hash, replacement }]`: `line` is the source line text to find, compared
+  trimmed; `hash` is its 12-character hash from `read`; and `replacement` is the full new text for that line, which
+  may span lines with `\n`.
+- Every edit resolves against the original file before anything is written: missing lines, duplicate lines, wrong or
+  malformed hashes, overlapping edits, and identical replacements are refused with guidance to read the file again.
+  Multiple edits are one atomic write; a refusal writes nothing.
+- A JS/TS result must pass a syntax check (brackets, strings, template literals, comments, and regular expressions)
+  before the write. Other file types skip that check. BOM and LF or CRLF endings are preserved and hashes match the
+  same normalization as exact edit. Diff details and the `edit` card stay as they are.
+- Anchored edits work on SSH hosts too, through the call's environment; read-first, Lancet Guard, host approvals,
+  folder locks, loop guard, and tool repair keep working.
+- The setting is the profile flag: a later profile can set `extensionSettings["anchored-edit"].style` to `anchored`
+  or `exact`, and modules can read the current style from the `anchored-edit` service (`web.use("anchored-edit")`).
+  A change applies to the next read or edit call without a restart. Turning the module off restores exact edits.
+
 ## Sandbox mode
 
 - The built-in **Sandbox** module (`sandbox`) runs local shell and codemode commands under bubblewrap on Linux: the

@@ -65,6 +65,7 @@ endpoint works, local or cloud.
 **Tools**
 
 - `bash`, `read`, `write`, `edit`, and `!` shell commands in the session's folder.
+- Exact edits by default, with an anchored edit style that replaces a line by its text, 12-character hash, and replacement.
 - SSH hosts with one kept connection; background tasks with live logs and stop.
 - Files, changes, git branch, and git worktrees.
 - A built-in browser and versioned HTML, Markdown, and SVG artifacts.

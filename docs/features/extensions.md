@@ -10,7 +10,7 @@ HADAL's own features are extensions on Pi Durable. The owner turns them on in **
 | -------- | --------------------------------------------------------------------------------------------------------- |
 | Sessions | `subagents`, `agent-teams`, `routers`, `schedules`, `goals`, `triggers`, `memory`, `session-tags`, `todo` |
 | Context  | `prompt`, `pruner`, `read-economy`, `read-first`, `tool-search`, `today`                                  |
-| Calls    | `loop-guard`, `tool-repair`, `bash-timeout`, `quiet-shell`, `sandbox`                                     |
+| Calls    | `loop-guard`, `tool-repair`, `bash-timeout`, `quiet-shell`, `anchored-edit`, `sandbox`                    |
 | Work     | `artifacts`, `design`, `diagrams`, `codemode`, `browser`, `hosts`, `background`, `ask`, `ask-someone`     |
 | App      | `gallery`, `updates`, `guard`, `plan`, `pip`, `anthropic-subscription`                                    |
 | Tools    | `mcp`, `lsp`                                                                                              |
@@ -81,6 +81,17 @@ HADAL's own features are extensions on Pi Durable. The owner turns them on in **
 - An owner turns it off and on in Menu → Extensions, and changes apply to the next command.
 - Since 0.30.0.
 
+## Anchored edits
+
+- The built-in **Anchored edits** module is on by default. Its **Edit style** setting is `exact` by default, which
+  leaves `read` and `edit` unchanged.
+- With `anchored`, `read` shows `LINE#HASH|TEXT` and `edit` takes `{ line, hash, replacement }` entries. See
+  [Tools](tools.md#anchored-edits) for the format, checks, and failure messages.
+- A later profile can set `extensionSettings["anchored-edit"].style` to `anchored` or `exact`, and other modules can
+  read the current style through the module's service (`web.use("anchored-edit")`, `{ style() }`). Changes apply to
+  the next call without a restart.
+- Turning the module off removes its read and edit wraps and restores exact text editing.
+
 ## Questions from extensions
 
 - An extension can ask the person HADAL works for on a card, as an approval asks: a sign-in, a one-time code, a key, or "solve the CAPTCHA, then tap Done".
@@ -134,7 +145,7 @@ HADAL's own features are extensions on Pi Durable. The owner turns them on in **
 - Your **Extensions** (from the gallery and your own drop-ins), each with how it stands now: **On**, **Off**, **Did not load** (with the error under it), **Off in this tab** (its browser part failed here), **Edited since install**, or **Revoked**.
 - Your **Themes** (from the gallery, and your own, marked **Yours**, which open Appearance).
 - A module's row shows its tools, the routes, commands, and browser module it adds to the app, and any load error, in this browser too.
-- The owner can turn Artifacts, Design, Browser, Subagents, Scheduled messages, Auto-archive, MCP, LSP diagnostics, Sandbox, Done when, Plan mode, Codemode, Memory, Lantern, Triggers, Extension gallery, HADAL updates, Agent Teams, Session tags, Lancet Guard, or a drop-in off and on, or reload one.
+- The owner can turn Artifacts, Design, Browser, Subagents, Scheduled messages, Auto-archive, MCP, LSP diagnostics, Anchored edits, Sandbox, Done when, Plan mode, Codemode, Memory, Lantern, Triggers, Extension gallery, HADAL updates, Agent Teams, Session tags, Lancet Guard, or a drop-in off and on, or reload one.
 - The change applies to every session at once, stays after restarts (`disabledExtensions` and `enabledExtensions` in `~/.hadal/config.json`), and everyone in a session sees who changed what.
 - Turning Lancet Guard off first shows a warning card with **Keep it on** and **Turn off**.
 - Only **Turn off** applies the change.

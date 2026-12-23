@@ -169,6 +169,7 @@ Goal: local models spend tokens on the work, not on the harness.
 
 - **Prefix discipline.** The system prompt stays byte-stable for a session. The date, the objective, and the budget
   go last. A test asserts every request starts with the one before it.
+- **Anchored edits (built: `anchored-edit` module).** An optional edit style replaces one line by its text, 12-character trimmed-line hash, and replacement, with `read` showing `LINE#HASH|TEXT`; unique anchors, overlap refusal, one atomic write, and a JS/TS syntax gate before writing. Exact text stays the default and a profile can set `anchored-edit.style`. Metric: edit success rate and tokens per edit on the 12-task set, exact against anchored on the same model.
 - **Prune, then summarise.** Extend live pruning: a read of a file since edited, a repeated call's earlier output,
   an error whose fix is known, and old soundings each become a stub with a recall handle. Regret is measured:
   recalls per hundred prunes.

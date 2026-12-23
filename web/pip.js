@@ -20,6 +20,7 @@ import {
     navigate,
     notify,
     openSheet,
+    sessionById,
     dropQuote,
     onItsWay,
     showsPip,
@@ -604,7 +605,7 @@ function linkSessions(text) {
     const named = text.replace(/“([^”\n[\]]{1,120})” \(\/s\/(\d+)\)/g, "[$1](/s/$2)");
 
     return named.replace(/(?<!\]\()(?<![\w/.])\/s\/(\d+)\b(?![\w/])/g, (_, id) => {
-        const title = store.state.sessions.find((session) => session.id === Number(id))?.title;
+        const title = sessionById(Number(id))?.title;
         const label = (title ?? `/s/${id}`).replace(/[[\]]/g, "");
 
         return `[${label}](/s/${id})`;

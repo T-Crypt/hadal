@@ -271,6 +271,101 @@ const ASK_SUBJECT = 200;
 const ASK_REASON = 200;
 const FAILED_AGENTS = 5;
 
+/** How many archived sessions one page of `GET /api/sessions?archived=1` carries by default and at most. */
+export const ARCHIVE_PAGE_DEFAULT = 50;
+export const ARCHIVE_PAGE_MAX = 100;
+
+export type SessionRow = Omit<SessionMeta, "fromPi" | "linkedFrom"> & {
+    id: number;
+    linkedFrom?: SessionMeta["linkedFrom"];
+    linkedOrigin?: true;
+    busy: boolean;
+    waiting: boolean;
+    limited?: number;
+    sealed?: true;
+    sealedPolicy?: SealedPolicy["policy"];
+    sealedPath?: string;
+    endedAt?: number;
+    failed?: true;
+    failure?: string;
+    failedAgents?: { name: string; conversationId: number; at: number }[];
+    approval?: SessionAsk;
+    model?: string;
+    people?: { id: string; name: string }[];
+    chatAt?: number;
+    chatBy?: string;
+    subagents?: Partial<Record<SubagentState, number>> & { dealt?: number };
+    background?: number;
+};
+
+/** The session list a browser gets: active rows only, and how much archive there is for this person. */
+export interface SessionListProjection {
+    sessions: SessionRow[];
+    archived: { count: number; newestAt: number | null };
+}
+
+/** One page of `GET /api/sessions?archived=1`: rows, the cursor after them, and the matched archive totals. */
+export interface SessionArchivePage {
+    sessions: SessionRow[];
+    next: string | null;
+    total: number;
+    newestAt: number | null;
+}
+
+/** Where an archive page ended: the last row's effective `updatedAt` and its id. */
+export interface SessionCursor {
+    updatedAt: number;
+    id: number;
+}
+
+/** An opaque archive cursor: base64url of `[updatedAt, id]`. */
+export function encodeArchiveCursor(cursor: SessionCursor): string {
+    return Buffer.from(JSON.stringify([cursor.updatedAt, cursor.id])).toString("base64url");
+}
+
+/** An archive cursor this server made, or undefined for a malformed one. */
+export function decodeArchiveCursor(text: string): SessionCursor | undefined {
+    if (!/^[A-Za-z0-9_-]{1,200}$/.test(text)) {
+        return undefined;
+    }
+
+    let value: unknown;
+
+    try {
+        value = JSON.parse(Buffer.from(text, "base64url").toString("utf8"));
+    } catch {
+        return undefined;
+    }
+
+    if (!Array.isArray(value) || value.length !== 2) {
+        return undefined;
+    }
+
+    const [updatedAt, id] = value as [unknown, unknown];
+
+    if (
+        typeof updatedAt !== "number" ||
+        !Number.isFinite(updatedAt) ||
+        typeof id !== "number" ||
+        !Number.isSafeInteger(id) ||
+        id < 0
+    ) {
+        return undefined;
+    }
+
+    return { updatedAt, id };
+}
+
+type SessionEntry = { key: string; id: number; meta: SessionMeta; updatedAt: number };
+
+type SessionContext = {
+    waiting: Set<string>;
+    people: Map<string, Map<string, string>>;
+    subagents: Map<string, SubagentEntry[]>;
+    asks: Map<string, SessionAsk>;
+    limited: Map<string, number>;
+};
+
 type SessionAsk = {
     id: string;
     conversationId: number;
@@ -2293,8 +2388,10 @@ export class PocketApp {
             return;
         }
 
-        client.send("hello", this.#helloFor(client, hello));
-        this.#sendSessions(client, this.sessions(client.user));
+        const list = this.sessionList(client.user);
+
+        client.send("hello", this.#helloFor(client, hello, list));
+        this.#sendSessions(client, list);
         this.#sendPip(client);
 
         if (client.user.role === "owner" && this.themes.failure !== undefined) {
@@ -2353,6 +2450,7 @@ export class PocketApp {
 
             client.send("switched", { seq, conversationId: id ?? null });
             void this.#enter(client);
+            this.#sendSessions(client, this.sessionList(client.user));
 
             if (id === undefined) {
                 this.#scheduleSessions();
@@ -3309,9 +3407,16 @@ export class PocketApp {
             .map((each) => ({ ...each, tools: tools.get(each.module) ?? [] }));
     }
 
-    /** A tab's hello: what everyone gets, and the id of its own connection, which its peek lists name. */
-    #helloFor(client: Client, hello: Awaited<ReturnType<PocketApp["hello"]>>) {
-        return { ...hello, connection: client.connection };
+    /**
+     * A tab's hello: what everyone gets, the projection of its active sessions and archive metadata, and the id of its
+     * own connection, which its peek lists name.
+     */
+    #helloFor(
+        client: Client,
+        hello: Awaited<ReturnType<PocketApp["hello"]>>,
+        list = this.sessionList(client.user),
+    ) {
+        return { ...hello, connection: client.connection, ...list };
     }
 
     #scheduleSessions(): void {
@@ -3321,7 +3426,7 @@ export class PocketApp {
 
         this.#sessionsTimer = setTimeout(() => {
             this.#sessionsTimer = undefined;
-            const all = this.sessions();
+            const all = this.sessionList();
             const allJson = JSON.stringify(all);
             let board: SubagentEntry[] | undefined;
 
@@ -3332,7 +3437,7 @@ export class PocketApp {
                     this.#sendSessions(client, all, allJson);
                 } else {
                     // Scoped lists need their own metadata projection, not just a filter over the global list.
-                    this.#sendSessions(client, this.sessions(client.user));
+                    this.#sendSessions(client, this.sessionList(client.user));
                 }
 
                 this.#sendPip(client);
@@ -3350,15 +3455,14 @@ export class PocketApp {
         }, 400);
     }
 
-    /** Send a tab its session list, unless it is what the tab last got: the list is large, and changes come often. */
-    #sendSessions(
-        client: Client,
-        sessions: ReturnType<PocketApp["sessions"]>,
-        json = JSON.stringify(sessions),
-    ): void {
+    /**
+     * Send a tab its session list projection, unless it is what the tab last got: active rows and archive metadata are
+     * small, and changes come often.
+     */
+    #sendSessions(client: Client, list: SessionListProjection, json = JSON.stringify(list)): void {
         if (json !== client.sessionsSent) {
             client.sessionsSent = json;
-            client.send("sessions", sessions);
+            client.send("sessions", list);
         }
     }
 
@@ -3391,8 +3495,26 @@ export class PocketApp {
         return asks;
     }
 
-    /** The session list, with who is in each session and its newest chat message. Scoped people see only theirs. */
-    sessions(user?: User) {
+    /** One catalogue entry with its effective sort time (the newer of its catalogue time and activity). */
+    #sessionEntries(user?: User): SessionEntry[] {
+        return Object.entries(this.#sessions)
+            .filter(
+                ([id, meta]) =>
+                    // Lantern is not a session people pick: it shows in its own panel (`pip.ts`).
+                    meta.pip === undefined &&
+                    (user?.sessions === undefined || user.sessions.includes(id)),
+            )
+            .map(([key, meta]) => ({
+                key,
+                id: Number(key),
+                meta,
+                updatedAt: Math.max(meta.updatedAt, this.#activity.get(key) ?? 0),
+            }))
+            .sort((a, b) => b.updatedAt - a.updatedAt || a.id - b.id);
+    }
+
+    /** What the session rows share: live presence, subagents, asks, and provider-limit waits. */
+    #sessionContext(): SessionContext {
         const waiting = new Set(
             this.approvals.all().map((approval) => String(this.rootOf(approval.conversationId))),
         );
@@ -3420,74 +3542,166 @@ export class PocketApp {
             people.set(key, here);
         }
 
-        return Object.entries(this.#sessions)
-            .filter(
-                ([id, meta]) =>
-                    // Lantern is not a session people pick: it shows in its own panel (`pip.ts`).
-                    meta.pip === undefined &&
-                    (user?.sessions === undefined || user.sessions.includes(id)),
-            )
-            .map(([id, meta]) => {
-                const model = this.#agents.get(Number(id) as unknown as ConversationId)?.model;
-                const busy = this.#busy.has(Number(id) as unknown as ConversationId);
-                const here = [...(people.get(id) ?? new Map<string, string>())].map(
-                    ([userId, name]) => ({ id: userId, name }),
-                );
-                const chat = this.#lastChat.get(id);
-                const endedAt = this.#endedAt.get(Number(id) as unknown as ConversationId);
-                const counts = countSubagents(subagents.get(id) ?? []);
-                const background = this.#background.get(Number(id) as unknown as ConversationId);
-                const failure = this.#failed.get(Number(id) as unknown as ConversationId);
-                const failedAgents = failedSubagents(subagents.get(id) ?? []);
-                const ask = asks.get(id);
-                const sealed = this.folderLocks.guarding
-                    ? this.sealedPolicy(Number(id) as unknown as ConversationId)
-                    : undefined;
-                // Which of HADAL's sessions it continues is the owner's to know (the HADAL sessions sheet), not the list's.
-                const { fromPi: _fromPi, linkedFrom, ...shown } = meta;
-                // Linking does not share the origin: do not leak its id to someone who only sees the new chat.
-                const origin =
-                    linkedFrom === undefined ? undefined : this.#sessions[String(linkedFrom.id)];
-                const visibleOrigin =
-                    origin !== undefined &&
-                    origin.pip === undefined &&
-                    (user === undefined ||
-                        this.canSee(user, linkedFrom!.id as unknown as ConversationId));
+        return { waiting, people, subagents, asks, limited };
+    }
 
-                const linkage: { linkedFrom?: SessionMeta["linkedFrom"]; linkedOrigin?: true } =
-                    linkedFrom === undefined
-                        ? {}
-                        : visibleOrigin
-                          ? { linkedFrom }
-                          : { linkedOrigin: true };
+    /** One session list row, with who is in it and its newest chat message. */
+    #sessionRow(entry: SessionEntry, user: User | undefined, shared: SessionContext): SessionRow {
+        const { key: id, meta, updatedAt } = entry;
+        const number = entry.id as unknown as ConversationId;
+        const model = this.#agents.get(number)?.model;
+        const busy = this.#busy.has(number);
+        const here = [...(shared.people.get(id) ?? new Map<string, string>())].map(
+            ([userId, name]) => ({ id: userId, name }),
+        );
+        const chat = this.#lastChat.get(id);
+        const endedAt = this.#endedAt.get(number);
+        const counts = countSubagents(shared.subagents.get(id) ?? []);
+        const background = this.#background.get(number);
+        const failure = this.#failed.get(number);
+        const failedAgents = failedSubagents(shared.subagents.get(id) ?? []);
+        const ask = shared.asks.get(id);
+        const sealed = this.folderLocks.guarding ? this.sealedPolicy(number) : undefined;
+        // Which of HADAL's sessions it continues is the owner's to know (the HADAL sessions sheet), not the list's.
+        const { fromPi: _fromPi, linkedFrom, ...shown } = meta;
+        // Linking does not share the origin: do not leak its id to someone who only sees the new chat.
+        const origin = linkedFrom === undefined ? undefined : this.#sessions[String(linkedFrom.id)];
+        const visibleOrigin =
+            origin !== undefined &&
+            origin.pip === undefined &&
+            (user === undefined || this.canSee(user, linkedFrom!.id as unknown as ConversationId));
 
-                return {
-                    id: Number(id),
-                    ...shown,
-                    updatedAt: Math.max(meta.updatedAt, this.#activity.get(id) ?? 0),
-                    ...linkage,
-                    busy,
-                    waiting: waiting.has(id),
-                    ...(limited.has(id) ? { limited: limited.get(id)! } : {}),
-                    ...(sealed === undefined
-                        ? {}
-                        : {
-                              sealed: true as const,
-                              sealedPolicy: sealed.policy,
-                              ...(sealed.path === undefined ? {} : { sealedPath: sealed.path }),
-                          }),
-                    ...(endedAt === undefined ? {} : { endedAt }),
-                    ...(failure === undefined ? {} : { failed: true, failure }),
-                    ...(failedAgents.length === 0 ? {} : { failedAgents }),
-                    ...(ask === undefined ? {} : { approval: ask }),
-                    ...(model === undefined ? {} : { model: model.modelId }),
-                    ...(here.length === 0 ? {} : { people: here }),
-                    ...(chat === undefined ? {} : { chatAt: chat.at, chatBy: chat.userId }),
-                    ...(counts === undefined ? {} : { subagents: counts }),
-                    ...(background === undefined ? {} : { background }),
-                };
-            })
-            .sort((a, b) => b.updatedAt - a.updatedAt);
+        const linkage: { linkedFrom?: SessionMeta["linkedFrom"]; linkedOrigin?: true } =
+            linkedFrom === undefined ? {} : visibleOrigin ? { linkedFrom } : { linkedOrigin: true };
+
+        return {
+            id: entry.id,
+            ...shown,
+            updatedAt,
+            ...linkage,
+            busy,
+            waiting: shared.waiting.has(id),
+            ...(shared.limited.has(id) ? { limited: shared.limited.get(id)! } : {}),
+            ...(sealed === undefined
+                ? {}
+                : {
+                      sealed: true as const,
+                      sealedPolicy: sealed.policy,
+                      ...(sealed.path === undefined ? {} : { sealedPath: sealed.path }),
+                  }),
+            ...(endedAt === undefined ? {} : { endedAt }),
+            ...(failure === undefined ? {} : { failed: true, failure }),
+            ...(failedAgents.length === 0 ? {} : { failedAgents }),
+            ...(ask === undefined ? {} : { approval: ask }),
+            ...(model === undefined ? {} : { model: model.modelId }),
+            ...(here.length === 0 ? {} : { people: here }),
+            ...(chat === undefined ? {} : { chatAt: chat.at, chatBy: chat.userId }),
+            ...(counts === undefined ? {} : { subagents: counts }),
+            ...(background === undefined ? {} : { background }),
+        };
+    }
+
+    /** The session list, with who is in each session and its newest chat message. Scoped people see only theirs. */
+    sessions(user?: User) {
+        const shared = this.#sessionContext();
+
+        return this.#sessionEntries(user).map((entry) => this.#sessionRow(entry, user, shared));
+    }
+
+    /**
+     * The session list for a browser: active rows only, with the archive count and its newest effective `updatedAt`.
+     * Archived rows are not built here; `archivedPage` builds one page of them on request.
+     */
+    sessionList(user?: User): SessionListProjection {
+        const shared = this.#sessionContext();
+        const entries = this.#sessionEntries(user);
+        const active = entries.filter((entry) => entry.meta.archived !== true);
+        const archived = entries.filter((entry) => entry.meta.archived === true);
+
+        return {
+            sessions: active.map((entry) => this.#sessionRow(entry, user, shared)),
+            archived: {
+                count: archived.length,
+                newestAt: archived[0]?.updatedAt ?? null,
+            },
+        };
+    }
+
+    /** One session's row for a browser opening it by address, when the list does not carry it. */
+    sessionSummary(user: User, id: ConversationId): SessionRow | undefined {
+        const key = String(id);
+        const meta = this.#sessions[key];
+
+        if (
+            meta === undefined ||
+            meta.pip !== undefined ||
+            (user.sessions !== undefined && !user.sessions.includes(key))
+        ) {
+            return undefined;
+        }
+
+        const entry: SessionEntry = {
+            key,
+            id: Number(key),
+            meta,
+            updatedAt: Math.max(meta.updatedAt, this.#activity.get(key) ?? 0),
+        };
+
+        return this.#sessionRow(entry, user, this.#sessionContext());
+    }
+
+    /** Whether an archived session matches `q` on the server: title, folder, or model. */
+    #sessionMatchesQuery(entry: SessionEntry, needle: string): boolean {
+        const meta = entry.meta;
+        const cwd = meta.cwd ?? "";
+        const home = this.#home;
+        const short =
+            cwd === home || cwd.startsWith(`${home}/`) ? `~${cwd.slice(home.length)}` : cwd;
+        const model = this.#agents.get(entry.id as unknown as ConversationId)?.model?.modelId ?? "";
+        const text = `${meta.title ?? ""} ${cwd} ${short} ${model}`.toLowerCase();
+
+        return text.includes(needle);
+    }
+
+    /**
+     * One page of archived sessions the person can see, newest first by effective `updatedAt` then id. `before` is the
+     * cursor after which the page continues; `q` filters title, folder, and model. Rows are built only for the slice.
+     */
+    archivedPage(
+        user: User | undefined,
+        options: { before?: SessionCursor; limit?: number; q?: string } = {},
+    ): SessionArchivePage {
+        const q = (options.q ?? "").trim().toLowerCase();
+        const matched = this.#sessionEntries(user).filter(
+            (entry) =>
+                entry.meta.archived === true && (q === "" || this.#sessionMatchesQuery(entry, q)),
+        );
+        const before = options.before;
+        const after =
+            before === undefined
+                ? matched
+                : matched.filter(
+                      (entry) =>
+                          entry.updatedAt < before.updatedAt ||
+                          (entry.updatedAt === before.updatedAt && entry.id > before.id),
+                  );
+        const limit = Math.min(
+            Math.max(Math.trunc(options.limit ?? ARCHIVE_PAGE_DEFAULT), 1),
+            ARCHIVE_PAGE_MAX,
+        );
+        const page = after.slice(0, limit);
+        const last = page.at(-1);
+        const shared = page.length === 0 ? undefined : this.#sessionContext();
+
+        return {
+            sessions: page.map((entry) => this.#sessionRow(entry, user, shared!)),
+            next:
+                after.length > page.length && last !== undefined
+                    ? encodeArchiveCursor({ updatedAt: last.updatedAt, id: last.id })
+                    : null,
+            total: matched.length,
+            newestAt: matched[0]?.updatedAt ?? null,
+        };
     }
 
     /**
@@ -4013,8 +4227,10 @@ export class PocketApp {
                 continue;
             }
 
-            client.send("hello", this.#helloFor(client, await this.hello(user)));
-            this.#sendSessions(client, this.sessions(user));
+            const list = this.sessionList(user);
+
+            client.send("hello", this.#helloFor(client, await this.hello(user), list));
+            this.#sendSessions(client, list);
 
             // An open board too: it must not keep subagents of sessions no longer shared.
             if (client.board === true) {
@@ -5028,7 +5244,9 @@ export class PocketApp {
     async #refreshClients(to: (user: User) => boolean = () => true): Promise<void> {
         for (const client of this.#clients) {
             if (to(client.user)) {
-                client.send("hello", this.#helloFor(client, await this.hello(client.user)));
+                const list = this.sessionList(client.user);
+
+                client.send("hello", this.#helloFor(client, await this.hello(client.user), list));
             }
         }
     }

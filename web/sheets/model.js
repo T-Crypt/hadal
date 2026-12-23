@@ -2,7 +2,7 @@
 // and thinking level new sessions start with.
 import { useEffect, useRef, useState } from "preact/hooks";
 import { toggleRouters } from "../routers.js";
-import { actions, api, attempt, closeSheet, openSheet, store } from "../store.js";
+import { actions, api, attempt, closeSheet, openSheet, sessionById, store } from "../store.js";
 import { useDragToClose } from "../gestures.js";
 import { favoriteModels } from "../model-favorites.js";
 import {
@@ -149,14 +149,13 @@ export function ModelPicker() {
     const [routers, setRouters] = useState([]);
     const agent = view.agent;
     // A session in a locked folder keeps to local models (`folder-lock.ts`): the others show, but cannot be picked.
+    const currentSession = sessionById(view.conversation?.id);
     const sealedHere =
         !forDefault &&
         pipId === undefined &&
-        store.state.sessions.some(
-            (session) => session.id === view.conversation?.id && session.sealed === true,
-        );
+        (currentSession?.sealed === true || view.conversation?.sealed === true);
     const sealedPolicy = sealedHere
-        ? store.state.sessions.find((session) => session.id === view.conversation?.id)?.sealedPolicy
+        ? (currentSession?.sealedPolicy ?? view.conversation?.sealedPolicy)
         : undefined;
 
     // On a phone, a swipe away from where it opens closes it, as a sheet's does.

@@ -281,11 +281,17 @@ export const store = {
         modelRefresh: { loading: false, result: null, error: null },
         guard: null,
         server: null,
+        /** Active sessions only (`active` in the wire list): archived rows load a page at a time into `archive`. */
         sessions: [],
         /** This person's favorite folders, in shortcut order, sent by the server to every signed-in device. */
         folderFavorites: [],
         /** False until the server's first session list arrives: an empty list until then means "not here yet". */
         sessionsLoaded: false,
+        /**
+         * The Archived tab's loaded pages: `{ rows, cursor, loading, total, query }`. It holds only archive rows and is
+         * not saved to IndexedDB unless one of those sessions is opened (as any session's view is).
+         */
+        archive: { rows: [], cursor: null, loading: false, total: 0, query: "" },
         /** Sessions on their way into the archive (true) or out of it (false), by id, until the list catches up (`sessions.js`). */
         moving: {},
         /** Sessions marked unread in this browser: an id each, until opened again. */
@@ -1208,9 +1214,13 @@ function newestOf(view) {
  * another person signed in, the server runs other code, or a session left the list. Until the server answers again, a
  * kept view could show what they may no longer see.
  */
+const fetchedSessions = new Map();
+const fetchingSessions = new Map();
+
 function forgetKept() {
     keptViews.clear();
     unsaved.clear();
+    fetchedSessions.clear();
     lastSaved = null;
     // A read ahead from the device that is under way keeps nothing it read before this.
     warmedFor = null;
@@ -1495,7 +1505,7 @@ function tidyDevice(me, server) {
  * starting work), when its last run ended, and whether HADAL works there now. Null when it is not in the list.
  */
 function seenOf(id) {
-    const session = store.state.sessions.find((each) => each.id === id);
+    const session = sessionById(id);
 
     return session === undefined
         ? null
@@ -1882,6 +1892,271 @@ export function onExtensionEvent(listener) {
     return () => extensionListeners.delete(listener);
 }
 
+/** The active list and archive metadata from a `sessions` event or a `hello` that carries them. */
+function sessionProjection(data) {
+    if (Array.isArray(data)) {
+        // An older server's list: active and archived rows together. Keep archived rows out of the live list.
+        const active = data.filter((session) => session.archived !== true);
+        const archived = data.filter((session) => session.archived === true);
+
+        return {
+            sessions: active,
+            archived: {
+                count: archived.length,
+                newestAt: archived.reduce(
+                    (newest, session) =>
+                        newest === null || session.updatedAt > newest ? session.updatedAt : null,
+                    null,
+                ),
+            },
+        };
+    }
+
+    return {
+        sessions: Array.isArray(data?.sessions) ? data.sessions : [],
+        archived: {
+            count: typeof data?.archived?.count === "number" ? data.archived.count : 0,
+            newestAt: typeof data?.archived?.newestAt === "number" ? data.archived.newestAt : null,
+        },
+    };
+}
+
+const emptyArchive = () => ({ rows: [], cursor: null, loading: false, total: 0, query: "" });
+
+/** Apply a session projection to the active list and archive metadata, keeping identities where unchanged. */
+function applySessionProjection(state, data) {
+    const list = sessionProjection(data);
+    const sessions = keptEach(state.sessions, list.sessions);
+    const active = new Set(sessions.map((session) => session.id));
+    let archive = state.archive;
+    const rows = archive.rows.filter((row) => !active.has(row.id));
+
+    if (rows.length !== archive.rows.length) {
+        const removed = archive.rows.length - rows.length;
+
+        archive = {
+            ...archive,
+            rows,
+            total:
+                archive.query === "" ? list.archived.count : Math.max(0, archive.total - removed),
+        };
+    }
+
+    if (archive.query === "" && archive.total !== list.archived.count) {
+        archive = { ...archive, total: list.archived.count };
+    }
+
+    const moving = stillMoving(state.moving, sessions);
+
+    // A row that left the active list on its way into the archive arrived there: drop its mark.
+    for (const [id, archived] of Object.entries(moving)) {
+        if (
+            archived === true &&
+            !active.has(Number(id)) &&
+            state.sessions.some((session) => String(session.id) === id)
+        ) {
+            delete moving[id];
+        }
+    }
+
+    return {
+        sessions,
+        sessionsLoaded: true,
+        moving: kept(state.moving, moving),
+        archive: kept(state.archive, archive),
+    };
+}
+
+/** The sessions whose archive page is in flight and the number of the latest request. */
+let archiveSeq = 0;
+let archiveRequest = null;
+
+/**
+ * Load the next archive page for `query`, or reset to page 1 with `reset`. The server filters archived sessions by
+ * title, folder, and model; extension words filter the loaded rows in the list. Duplicate requests are shared or
+ * ignored, and a response that arrives after a newer query is dropped.
+ */
+export function loadArchivePage({ query = store.state.archive.query, reset = false } = {}) {
+    const normalized = query.trim();
+
+    if (reset) {
+        if (
+            archiveRequest !== null &&
+            archiveRequest.reset &&
+            archiveRequest.query === normalized
+        ) {
+            return archiveRequest.promise;
+        }
+    } else {
+        const current = store.state.archive;
+
+        if (
+            archiveRequest !== null ||
+            current.loading ||
+            current.cursor === null ||
+            current.query !== normalized
+        ) {
+            return Promise.resolve(undefined);
+        }
+    }
+
+    const seq = ++archiveSeq;
+    const before = reset ? null : store.state.archive.cursor;
+    const generation = accountGeneration;
+    const state = store.state;
+    const params = new URLSearchParams({ archived: "1", limit: "50" });
+
+    if (normalized !== "") {
+        params.set("q", normalized);
+    }
+
+    if (before !== null) {
+        params.set("before", before);
+    }
+
+    store.set({
+        archive: reset
+            ? {
+                  rows: [],
+                  cursor: null,
+                  loading: true,
+                  total: state.archive.query === normalized ? state.archive.total : 0,
+                  query: normalized,
+              }
+            : { ...state.archive, loading: true, query: normalized },
+    });
+
+    const request = { seq, query: normalized, reset, promise: null };
+    let promise;
+
+    promise = api(`sessions?${params}`).then(
+        (page) => {
+            if (seq !== archiveSeq || generation !== accountGeneration || changingAccount) {
+                return undefined;
+            }
+
+            const current = store.state.archive;
+            const incoming = Array.isArray(page?.sessions) ? page.sessions : [];
+            const rows = reset
+                ? incoming
+                : [
+                      ...current.rows,
+                      ...incoming.filter((row) => !current.rows.some((each) => each.id === row.id)),
+                  ];
+
+            if (archiveRequest === request) {
+                archiveRequest = null;
+            }
+
+            store.set({
+                archive: {
+                    rows,
+                    cursor: typeof page?.next === "string" ? page.next : null,
+                    loading: false,
+                    total: typeof page?.total === "number" ? page.total : rows.length,
+                    query: normalized,
+                },
+            });
+
+            return page;
+        },
+        (error) => {
+            if (archiveRequest === request) {
+                archiveRequest = null;
+            }
+
+            if (seq === archiveSeq && generation === accountGeneration && !changingAccount) {
+                store.set({ archive: { ...store.state.archive, loading: false } });
+                notify("error", error?.message ?? String(error));
+            }
+
+            return undefined;
+        },
+    );
+
+    request.promise = promise;
+    archiveRequest = request;
+
+    return promise;
+}
+
+/** One loaded session row: active first, then a loaded archive page or a one-session fetch. */
+export function sessionById(id) {
+    if (id === null || id === undefined) {
+        return undefined;
+    }
+
+    return (
+        store.state.sessions.find((session) => session.id === id) ??
+        store.state.archive.rows.find((session) => session.id === id) ??
+        fetchedSessions.get(id)
+    );
+}
+
+/**
+ * Fill the row of a session the lists do not carry (an archived session opened by URL, say) from `/api/sessions/:id`.
+ * A fetched archived row also joins the loaded archive rows, so the list and sessionById resolve it.
+ */
+export function ensureSessionRow(id = store.state.conversationId) {
+    if (id === null || id === undefined) {
+        return Promise.resolve(undefined);
+    }
+
+    const known = sessionById(id);
+
+    if (known !== undefined) {
+        return Promise.resolve(known);
+    }
+
+    if (!store.state.sessionsLoaded) {
+        return Promise.resolve(undefined);
+    }
+
+    const pending = fetchingSessions.get(id);
+
+    if (pending !== undefined) {
+        return pending;
+    }
+
+    const generation = accountGeneration;
+    let promise;
+
+    promise = api(`sessions/${id}`)
+        .then(
+            (row) => {
+                if (generation !== accountGeneration || changingAccount || row?.id !== id) {
+                    return undefined;
+                }
+
+                fetchedSessions.set(id, row);
+
+                if (row.archived === true) {
+                    const state = store.state;
+
+                    if (!state.archive.rows.some((each) => each.id === id)) {
+                        const rows = [...state.archive.rows, row].sort(
+                            (a, b) => b.updatedAt - a.updatedAt || a.id - b.id,
+                        );
+
+                        store.set({ archive: { ...state.archive, rows } });
+                    }
+                }
+
+                return row;
+            },
+            () => undefined,
+        )
+        .finally(() => {
+            if (fetchingSessions.get(id) === promise) {
+                fetchingSessions.delete(id);
+            }
+        });
+
+    fetchingSessions.set(id, promise);
+
+    return promise;
+}
+
 /** What the server sends, by event name. Both transports deliver the same events. */
 const handlers = {
     // Sent again on each connect, mostly as it was: what is the same keeps its identity (`kept`).
@@ -1908,6 +2183,11 @@ const handlers = {
 
         tidyDevice(data.user, data.server);
 
+        const forgot =
+            (state.server != null && data.server?.build !== state.server.build) ||
+            (state.me && !sameJson(state.me, data.user));
+        const projected = Array.isArray(data.sessions) ? applySessionProjection(state, data) : {};
+
         setChanged({
             me: kept(state.me, data.user),
             users: keptEach(state.users, data.users),
@@ -1919,44 +2199,51 @@ const handlers = {
             themeList: kept(state.themeList, Array.isArray(data.themes) ? data.themes : []),
             // This connection's id, which peek lists name (`peeks.js`). `GET /api/me` answers without one.
             ...(data.connection === undefined ? {} : { streamId: data.connection }),
+            ...projected,
+            ...(forgot ? { archive: emptyArchive() } : {}),
         });
+
+        if (projected.sessions !== undefined) {
+            void ensureSessionRow();
+        }
+
         // The sessions used last, from the device into memory, once the page settles: after a reload they open at once.
         setTimeout(() => void warmFromDevice(), 1500);
     },
-    sessions: (list) => {
-        const state = store.state;
-        const sessions = keptEach(state.sessions, list);
-
-        // A session gone from the list (no longer shared with this person): nothing kept stays, its subagents' views
-        // included, and the view shown is not kept when the tab leaves it, though the list may come before the server
-        // says it is missing (a reconnect). Rare: only a person's access takes a session out of their list.
-        if (sessions !== state.sessions) {
-            const listed = new Set(sessions.map((session) => session.id));
-
-            if (state.sessions.some((each) => !listed.has(each.id))) {
-                forgetKept();
-            }
-        }
-
-        setChanged({
-            sessions,
-            sessionsLoaded: true,
-            moving: kept(state.moving, stillMoving(state.moving, sessions)),
-        });
+    sessions: (data) => {
+        setChanged(applySessionProjection(store.state, data));
+        void ensureSessionRow();
     },
     // A session got activity: move that row up without sending the whole list. Other rows keep their identity.
     "session-touched": ({ id, at }) => {
         const state = store.state;
         const index = state.sessions.findIndex((session) => session.id === id);
 
-        if (index < 0 || !(at > state.sessions[index].updatedAt)) {
+        if (index >= 0) {
+            if (!(at > state.sessions[index].updatedAt)) {
+                return;
+            }
+
+            const sessions = state.sessions.slice();
+
+            sessions[index] = { ...sessions[index], updatedAt: at };
+            setChanged({ sessions });
+
             return;
         }
 
-        const sessions = state.sessions.slice();
+        // An archived row on a loaded archive page keeps its time too, and stays in the archive's order.
+        const archived = state.archive.rows.findIndex((session) => session.id === id);
 
-        sessions[index] = { ...sessions[index], updatedAt: at };
-        setChanged({ sessions });
+        if (archived < 0 || !(at > state.archive.rows[archived].updatedAt)) {
+            return;
+        }
+
+        const rows = state.archive.rows.slice();
+
+        rows[archived] = { ...rows[archived], updatedAt: at };
+        rows.sort((a, b) => b.updatedAt - a.updatedAt || a.id - b.id);
+        setChanged({ archive: { ...state.archive, rows } });
     },
     "folder-favorites": (folderFavorites) =>
         setChanged({ folderFavorites: kept(store.state.folderFavorites, folderFavorites) }),
@@ -2601,6 +2888,10 @@ let going = 0;
  */
 function showKept(id) {
     const turn = ++going;
+
+    if (id !== null) {
+        void ensureSessionRow(id);
+    }
 
     if (id === null || store.state.view.conversation != null || !onDevice()) {
         show();

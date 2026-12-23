@@ -16,6 +16,18 @@ Where things are in HADAL, for agents working on it. [index.md](index.md) lists 
 - `uploads/<conversation>/`, `worktrees/` (sessions' git worktrees), `extensions/` (the owner's drop-ins), `themes/` (the owner's theme folders, and `.removed/` for removed ones), `browser/profile/` (the built-in browser's profile; each session's cookies live in memory only).
 - `mcp-servers.json` and `lsp-servers.json` (optional): owner configuration for the built-in MCP and LSP modules; extension settings hold the same JSON in `config.json` when a file is absent.
 
+## Conformance: `src/conformance/`
+
+The tool-call conformance suite is a standalone runner and CLI, not a server part. `types.ts` defines the scenarios,
+OpenAI messages, argument matchers and stable report shape; `schema.ts` validates the JSON Schema subset and matchers;
+`tools.ts` holds the 15 function schemas; `scenarios.ts` defines the 40 scenarios across `single`, `parallel`,
+`nested`, `strings`, `unicode`, `thinking` and `recovery`; `protocol.ts` builds chat-completions requests, parses JSON
+and SSE replies, decodes arguments and performs bounded HTTP retries with a per-request timeout; `runner.ts` scores
+each scenario, aggregates categories/counts and formats the human report; `cli.ts` parses flags, reads the API key from
+the named environment variable and chooses exit codes; `main.ts` is the entry point used by `hadal conformance`
+([conformance.md](conformance.md)). Tests are `test/conformance.test.ts` with localhost fixtures in
+`test/conformance/fixtures.ts`.
+
 ## Server: `src/server/`
 
 A module split into parts keeps its name for the part others import, with the rest in a folder of the same name beside it (`http.ts` and `http/`, `browser.ts` and `browser/`). Modules import what they use from the module that owns it; there are no barrels. `PocketApp` creates the app's parts and hands each one the app; callers use them as fields (`app.workspace.viewFile(…)`, `app.attribution.requesterOf(…)`).

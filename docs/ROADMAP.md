@@ -177,9 +177,11 @@ Goal: local models spend tokens on the work, not on the harness.
 - **Profiles per architecture.** A table maps the served model's architecture (`general.architecture`, expert count,
   context) to a profile: thinking budget per role, tool-repair strictness, loop-guard repeats, read chunk size,
   compaction thresholds, fork policy. A new architecture is one row.
-- **Tool-call conformance.** About 40 scripted calls through the engine's own template: single, parallel, nested
-  arguments, long strings, unicode, a call after thinking, and a call after an error. A model gets a role above a
-  threshold. Runs in `model-smoke` before an alias is published.
+- **Tool-call conformance (built: `src/conformance/`).** 40 scripted calls through the endpoint's normal
+  OpenAI-compatible chat-completions tool protocol: single, parallel, nested arguments, long strings, unicode, a call
+  after thinking, and a call after a tool error. Scores the pass percentage with valid and malformed call counts,
+  per-category results and a stable JSON report; a model gets a role only above the threshold the operator sets with
+  `--min-score`. Never loads a model. Runs in `model-smoke` before an alias is published ([docs/conformance.md](conformance.md)).
 - **Constrained tool calls (experimental).** Constrain decoding of the call to the tool's JSON schema where the
   engine supports grammars. Metric: malformed calls and repairs per 100 calls. Stop if decode slows by more than the
   repairs save.

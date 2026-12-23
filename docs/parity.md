@@ -6,7 +6,7 @@ Generated from the code by `scripts/gen-parity.py` for the HADAL interface rebui
 the PR. Regenerate after a change that adds or removes a feature (`python3 scripts/gen-parity.py .`, then
 `npx prettier --write docs/parity.md`); do not edit the rows by hand.
 
-251 rows.
+250 rows.
 
 | Area                   | Feature                                                                                                                          | How to reach it                                                                          | Checked |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | ------- |
@@ -260,4 +260,3 @@ the PR. Regenerate after a change that adds or removes a feature (`python3 scrip
 | Fork battery (README)  | One GPU, many sessions                                                                                                           | README → What this fork adds                                                             |         |
 | Fork battery (README)  | Browser use per session                                                                                                          | README → What this fork adds                                                             |         |
 | Fork battery (README)  | Lighter server                                                                                                                   | README → What this fork adds                                                             |         |
-| Gap                    | ACP endpoint: no editor sessions over ACP                                                                                        | Not built (plan: Track 1, ACP endpoint)                                                  |         |

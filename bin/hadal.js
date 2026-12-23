@@ -26,12 +26,14 @@ if (fixed && (minor < fixed[0] || (minor === fixed[0] && patch < fixed[1]))) {
 await import("./strip-types.js");
 
 // Several programs under one name: `serve` runs the launcher as it always has, `cli`/`run` are a terminal tab in a
-// session, and `conformance` scores a served model's tool calls. A bare `hadal` stays the launcher, so every existing
-// command line works unchanged.
+// session, `acp` serves the Agent Client Protocol for editors, and `conformance` scores a served model's tool calls. A
+// bare `hadal` stays the launcher, so every existing command line works unchanged.
 const sub = process.argv[2];
 
 if (sub === "cli" || sub === "run") {
     await import("../src/cli/main.ts");
+} else if (sub === "acp") {
+    await import("../src/acp/main.ts");
 } else if (sub === "conformance") {
     process.argv.splice(2, 1);
     await import("../src/conformance/main.ts");

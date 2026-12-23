@@ -29,6 +29,19 @@ the named environment variable and chooses exit codes; `main.ts` is the entry po
 ([conformance.md](conformance.md)). Tests are `test/conformance.test.ts` with localhost fixtures in
 `test/conformance/fixtures.ts`.
 
+## ACP: `src/acp/`
+
+`hadal acp` (`bin/hadal.js`, `src/acp/main.ts`) is a local stdio adapter for editors that speak the Agent Client
+Protocol. `jsonrpc.ts` frames newline-delimited JSON-RPC 2.0 and maps parse/invalid/method/params errors; `protocol.ts`
+holds the stable ACP v1 method names, capabilities, prompt-block conversion, and tool kind/title/location mapping;
+`hadal.ts` calls the server's existing HTTP API (`/api/me`, sessions, submit, abort, approvals) and follows one
+session's `/api/events` stream at protocol 2; `agent.ts` maps ACP sessions (`hadal-<conversation id>`) onto durable
+HADAL sessions, streams text/thinking chunks and tool call updates, turns HADAL approvals into
+`session/request_permission` requests, cancels runs, and implements `session/list`, `session/load`, `session/resume`,
+and `session/close`. `main.ts` parses flags without writing to stdout, reuses `reachServer`/`stopServer` and the owner
+token lookup from `src/cli/`, verifies `/api/me`, and cleans up active turns and streams when stdin closes. No server
+part is added. Details and editor setup: [acp.md](acp.md). Tests: `test/acp.test.ts`.
+
 ## Profiles: `src/server/profiles/`
 
 `table.json` holds the built-in architecture profiles (`default`, `qwen35-dense`, `qwen35-moe`, `qwen4exp`,

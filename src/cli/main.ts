@@ -179,7 +179,14 @@ const open = await chooseSession(sessions, options, config.lastSession).catch(
 );
 
 sessionId = open;
-const chosen = sessions.find((session) => session.id === open);
+const listed = sessions.find((session) => session.id === open);
+// A cold archived session's model is read when that session is fetched for opening; the list does not load its room.
+const chosen =
+    listed?.model === undefined
+        ? ((await apiJson<SessionSummary>(serverUrl, token!, `/api/sessions/${open}`).catch(
+              () => undefined,
+          )) ?? listed)
+        : listed;
 
 if (chosen?.model === undefined) {
     await ensureModel(open, person);

@@ -19,6 +19,17 @@ const context = BACKGROUND_CONTEXT;
 /** Spend stored for people a little after it happens: a run commits its usage with every response. */
 const COUNT_AFTER_MS = 250;
 
+/** How many cold conversations startup checks for usage the stored spend has not counted. */
+export const RECONCILE_LIMIT = 32;
+
+/** What a startup load needs to know about cold (idle archived) conversations. */
+export type SpendLoadOptions = {
+    /** Conversations whose spend comes from `SpendDoc.counted`, without reading `UsageDoc` now. */
+    cold?: ReadonlySet<ConversationId>;
+    /** Cold conversations to check for uncounted usage, most recently active first. */
+    reconcile?: readonly ConversationId[];
+};
+
 export const dollars = (amount: number) => `$${amount.toFixed(2)}`;
 
 export type SpendSummary = {
@@ -48,19 +59,24 @@ export class Spend {
     }
 
     /**
-     * Start from what is stored: every conversation's spend, then count what a crash left uncounted. That goes to whoever
+     * Start from what is stored: every active or busy conversation's spend from its usage document, and a cold (idle
+     * archived) conversation's from `SpendDoc.counted`. Then count what a crash left uncounted, and check a bounded
+     * list of cold conversations for usage the stored spend missed, logging what that found. That goes to whoever
      * HADAL works for there now, as whom it was for is not stored.
      */
-    async load(ids: readonly ConversationId[]): Promise<void> {
+    async load(ids: readonly ConversationId[], options: SpendLoadOptions = {}): Promise<void> {
         const harness = this.#app.harness;
+        const cold = options.cold ?? new Set<ConversationId>();
+        let stored = await harness.snapshot(SpendDoc, context);
+        // The first start that counts spend per person reads every conversation to seed `counted`. What was spent
+        // before is nobody's, rather than all of it going to whoever wrote last in each conversation.
+        const firstCount = stored === undefined;
 
-        for (const id of ids) {
-            this.#costs.set(id, usageCost(await harness.snapshot(UsageDoc, id, context)));
-        }
+        if (stored === undefined) {
+            for (const id of ids) {
+                this.#costs.set(id, usageCost(await harness.snapshot(UsageDoc, id, context)));
+            }
 
-        if ((await harness.snapshot(SpendDoc, context)) === undefined) {
-            // The first start that counts spend per person: what was spent before is nobody's, rather than all of it
-            // going to whoever wrote last in each conversation.
             await harness.commit(async (tx) => {
                 const doc = await tx.doc(SpendDoc);
 
@@ -68,13 +84,25 @@ export class Spend {
                     doc.counted[String(id)] = cost;
                 }
             }, context);
+            stored = await harness.snapshot(SpendDoc, context);
+        } else {
+            for (const id of ids) {
+                this.#costs.set(
+                    id,
+                    cold.has(id)
+                        ? (stored.counted[String(id)] ?? 0)
+                        : usageCost(await harness.snapshot(UsageDoc, id, context)),
+                );
+            }
         }
-
-        const stored = await harness.snapshot(SpendDoc, context);
 
         this.#people = { ...stored?.people };
 
         for (const id of ids) {
+            if (cold.has(id) && !firstCount) {
+                continue;
+            }
+
             const added = (this.#costs.get(id) ?? 0) - (stored?.counted[String(id)] ?? 0);
 
             if (added > 0) {
@@ -83,10 +111,61 @@ export class Spend {
         }
 
         await this.#count();
-        const counted = await harness.snapshot(SpendDoc, context);
+        let counted = await harness.snapshot(SpendDoc, context);
 
         this.#people = { ...counted?.people };
         this.#stopOverLimit();
+
+        if (firstCount) {
+            return;
+        }
+
+        const candidates = (options.reconcile ?? [])
+            .filter((id) => cold.has(id))
+            .slice(0, RECONCILE_LIMIT);
+
+        if (candidates.length === 0) {
+            return;
+        }
+
+        let total = 0;
+        const found: number[] = [];
+
+        for (const id of candidates) {
+            const cost = usageCost(await harness.snapshot(UsageDoc, id, context));
+
+            this.#costs.set(id, cost);
+            const added = cost - (counted?.counted[String(id)] ?? 0);
+
+            if (added > 0) {
+                await this.#preparePayer(id);
+                this.#owe(id, this.payer(id), added);
+                total += added;
+                found.push(Number(id));
+            }
+        }
+
+        await this.#count();
+        counted = await harness.snapshot(SpendDoc, context);
+
+        this.#people = { ...counted?.people };
+        this.#stopOverLimit();
+        this.#app.log(
+            found.length === 0
+                ? `Spend reconciliation checked ${candidates.length} cold conversation(s): no uncounted usage`
+                : `Spend reconciliation checked ${candidates.length} cold conversation(s): found ${dollars(total)} uncounted in ${found.length} (${found.join(", ")})`,
+        );
+    }
+
+    /** Load a cold conversation's attribution before paying uncounted usage. */
+    async #preparePayer(id: ConversationId): Promise<void> {
+        const app = this.#app as Partial<Pick<PocketApp, "ensureAttribution" | "ensureLoaded">>;
+
+        if (typeof app.ensureAttribution === "function") {
+            await app.ensureAttribution.call(this.#app, id);
+        } else if (typeof app.ensureLoaded === "function") {
+            await app.ensureLoaded.call(this.#app, id);
+        }
     }
 
     /** Add spend in a conversation to a person, to be stored with the next count. */

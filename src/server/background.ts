@@ -919,6 +919,9 @@ export class BackgroundTasks {
             return runtime.commit(() => finished, context);
         }
 
+        // A cold archived session loads its room state before a task's end starts work there.
+        await app.ensureLoaded(conversationId);
+
         // A session that is idle would start a turn for the first task alone, and tasks started together often end a
         // moment apart: it waits that moment for theirs. A busy session takes them at its next pause, and tasks that
         // end meanwhile join them there.

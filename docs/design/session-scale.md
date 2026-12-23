@@ -1,12 +1,12 @@
 # Sessions at scale: the archive without the lag
 
-Design note, 2026-12-12. Phases 1 and 2, and the `session-touched` refinement, are implemented (2026-12-22). Phases
-3 and 4 are not. This page says why a large archive makes HADAL slow and how to make it cold, with the checks that
+Design note, 2026-12-12. Phases 1, 2, and 3, and the `session-touched` refinement, are implemented (2026-12-22). Phase
+4 is not. This page says why a large archive makes HADAL slow and how to make it cold, with the checks that
 prove each step. It does not change what a session is, what is stored, or what is deleted.
 
 **Status (2026-12-22):** Phase 1 (active-only wire list and paged archive) is implemented. Phase 2 (the activity
 document, so messages stop rewriting the session catalogue) and the `session-touched` event are implemented. Phase 3
-(lazy startup) and Phase 4 (bulk archive) are not.
+(lazy startup) is implemented 2026-12-22. Phase 4 (bulk archive) is not.
 
 ## What this fixes
 
@@ -148,13 +148,13 @@ loses recent ordering, not data.
 
 ## Phases
 
-| Phase | Change                                              | Ship when                                                                       |
-| ----- | --------------------------------------------------- | ------------------------------------------------------------------------------- |
-| 0     | Timing and payload counters, baseline on real data  | The numbers in this page are filled in                                          |
-| 1     | Active-only wire list and paged archive             | Implemented 2026-12-22: 1,000 archived sessions add no rows to the initial list |
-| 2     | Activity document; messages stop rewriting the list | A message writes no `SessionsDoc` delta and ordering still moves                |
-| 3     | Lazy startup for archived sessions                  | Startup on a production copy meets its measured target                          |
-| 4     | Bulk archive and archive search                     | 500 sessions archive without a blocked UI                                       |
+| Phase | Change                                              | Ship when                                                                                                                             |
+| ----- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| 0     | Timing and payload counters, baseline on real data  | The numbers in this page are filled in                                                                                                |
+| 1     | Active-only wire list and paged archive             | Implemented 2026-12-22: 1,000 archived sessions add no rows to the initial list                                                       |
+| 2     | Activity document; messages stop rewriting the list | A message writes no `SessionsDoc` delta and ordering still moves                                                                      |
+| 3     | Lazy startup for archived sessions                  | Implemented 2026-12-22: startup reads heavy documents only for active or busy archived sessions, and idle archived rooms load on open |
+| 4     | Bulk archive and archive search                     | 500 sessions archive without a blocked UI                                                                                             |
 
 ### Phase 0: measure
 
@@ -221,13 +221,29 @@ Tests:
 
 Files: `src/server/app.ts` (`#recover`), `src/server/spend.ts` (`load`).
 
-Tests:
+Implemented (2026-12-22):
 
-- With 1,000 archived and 10 active, startup reads the heavy documents for 10 rooms, plus `LiveDoc` for every
-  conversation.
+- `#recover` reads `SessionsDoc` and the conversation creator edges, splits active and archived, and reads `LiveDoc`
+  for every conversation. It reads the heavy documents (`Agent`, `Chat`, `Authors`, `Subagents`, `Background`, and
+  `RunFailureDoc`, with attribution recovery and the failure line) only for active sessions or archived sessions with
+  a live run or compaction. An idle archived session's heavy documents load once when its room opens (`roomOpened`,
+  `ensureLoaded`), or when a request, scheduled message, background task, or extension first uses it.
+- Catalogue-only state (activity, archive count, paged archive, folder-lock sealing checks) needs no cold room. Opening
+  the same session again reuses the loaded state and room.
+- `Spend.load` reads `UsageDoc` for active or busy conversations and uses `SpendDoc.counted` for cold ones. After
+  startup it checks at most `RECONCILE_LIMIT` (32) cold conversations, most recently active sessions first, for
+  uncounted usage, attributes any difference as startup did before, and logs what it found. A data folder with no
+  `SpendDoc` still reads every usage document once to seed it.
+
+Tests (`test/session-lazy.test.ts`):
+
+- With 1,000 archived and 10 active, startup reads the heavy documents for 10 rooms and `LiveDoc` for all 1,010
+  conversations, and `UsageDoc` reads stay bounded.
 - A busy archived session still gets its agent, chat, and failure state.
-- Spend totals match the old path on the same data.
-- Opening an archived session loads its room docs on demand.
+- Spend totals match the old path on the same data, including uncounted usage reconciliation and its log line.
+- Opening an all-archived-idle session loads its room docs on demand, and a second open does not read them again.
+- Edge cases: an empty archive, a failed room load that retries cleanly, a catalogue entry with no conversation, and
+  scoped access hiding an archived session's documents.
 
 ### Phase 4: bulk archive
 

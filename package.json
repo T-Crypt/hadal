@@ -90,6 +90,7 @@
         "@types/node": "^26.6.11",
         "@types/proper-lockfile": "^4.1.4",
         "@types/qrcode": "^1.5.6",
+        "axe-core": "^4.14.1",
         "eslint": "^10.16.0",
         "eslint-config-prettier": "10.2.0",
         "prettier": "3.10.2",

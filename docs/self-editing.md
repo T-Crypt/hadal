@@ -30,7 +30,7 @@ Then, before you say that the change is done:
 npm run format   # Prettier and ESLint's fixes
 npm run lint
 npm run check    # TypeScript
-npm test         # every test; the browser tests need Chromium
+npm test         # every test; the browser tests need Chromium (CI runs them in the browser job)
 ```
 
 `npm test` takes a few minutes. While you work, run the tests of the part that you changed (`node --test test/<name>.test.ts`). Run all of them before you say that the change is done, or before you ask for a restart. If you do not run a check, say which.

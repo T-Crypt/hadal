@@ -2039,11 +2039,11 @@ defineItem("composer", {
         html`<button
             class=${`model-chip ${agent?.available === false ? "warn" : ""}`}
             data-part="model-chip"
-            aria-label=${`Model: ${modelLabel(agent)}${level ? `, thinking ${level}` : ""}`}
+            aria-label=${`Model: ${modelLabel(agent)}${level ? `, ${level} thinking level` : ""}`}
             title=${`Model and thinking: ${modelLabel(agent)}${level ? `, ${level}` : ""}`}
             onClick=${() => openSheet({ type: "model" })}
         >
-            <span class="knob-lab">model</span>
+            <span class="knob-lab">model</span>${" "}
             <span class="model-name">${view.router ? view.router.label : agent?.model ? shortModel(agent) : "none"}</span>
             ${level && html`<span class="model-level">${level}</span>`}
             <${Icon} name="chevron" size=${12} stroke=${2.2} class="model-caret" />

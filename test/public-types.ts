@@ -84,6 +84,8 @@ type Internal =
     | "envFor"
     | "sandbox"
     | "loopGuard"
+    | "profileFor"
+    | "profileForConversation"
     | "pruner"
     | "readOnlyCalls"
     | "reloadModule"

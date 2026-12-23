@@ -406,3 +406,41 @@ test("Find models sends one Authorization header, also for an endpoint with auth
     await app.customProviders.discover({ baseUrl, id: "bearer" });
     assert.equal(seenAuth, "Bearer sk-bearer");
 });
+
+test("architecture and experts metadata stay in models.json and select a profile", async () => {
+    const made = await app.customProviders.create({
+        name: "Meta LM",
+        baseUrl,
+        noKey: true,
+        models: [{ id: "meta-model", architecture: "qwen35", experts: 8, contextWindow: 131072 }],
+    });
+    const entry = readModels().providers[made.id].models[0];
+
+    assert.deepEqual(entry, {
+        id: "meta-model",
+        contextWindow: 131072,
+        architecture: "qwen35",
+        experts: 8,
+    });
+    assert.equal(app.profileFor(`${made.id}/meta-model`).name, "qwen35-moe");
+
+    // Editing the endpoint's model list with ids alone keeps existing models' metadata.
+    await app.customProviders.update(made.id, { models: ["meta-model"] });
+    assert.deepEqual(readModels().providers[made.id].models[0], {
+        id: "meta-model",
+        contextWindow: 131072,
+        architecture: "qwen35",
+        experts: 8,
+    });
+    assert.equal(app.profileFor(`${made.id}/meta-model`).name, "qwen35-moe");
+
+    await assert.rejects(
+        app.customProviders.create({
+            name: "Bad Meta",
+            baseUrl,
+            noKey: true,
+            models: [{ id: "bad", experts: -1 }],
+        }),
+        /experts must be a whole number/,
+    );
+});

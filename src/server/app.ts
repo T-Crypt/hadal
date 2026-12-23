@@ -140,6 +140,7 @@ import { pocketPackage, pocketVersion } from "./versions.ts";
 import { serverBuild } from "./build.ts";
 import { presentedBuild } from "./entry-presentation.ts";
 import { compactionReader, withBackground } from "./compaction.ts";
+import { Profiles, type ModelLike, type ProfileSelection } from "./profiles/store.ts";
 import { Gpu } from "./gpu.ts";
 import { configureHttp } from "./net.ts";
 import { expandHome, workspaceScheme } from "./paths.ts";
@@ -639,8 +640,10 @@ export class PocketApp {
     readonly pipCompaction = new PipCompaction(this);
     /** Sessions' context pruned before it is summarised, without a model call (`pruner.ts`). */
     readonly pruner = new Pruner(this);
-    /** What a repeated tool call should not run again (`loop-guard.ts`), judged on the turn's own outcomes. */
-    readonly loopGuard = new LoopGuard();
+    /** Architecture profiles: built-in table and the owner's `profiles/*.json`, checked on use (`profiles/`). */
+    readonly profiles: Profiles;
+    /** What a repeated tool call should not run again (`loop-guard.ts`), judged on the turn's own outcomes and the profile. */
+    readonly loopGuard: LoopGuard;
     /** Sessions' watches of their pull requests (`watches.ts`). */
     readonly watches = new Watches(this);
     /** Lantern's standing orders on GitHub repositories: what happens there goes to Lantern or a session (`repo-watches.ts`). */
@@ -766,6 +769,16 @@ export class PocketApp {
         this.hosts = new Hosts(options.dataDir, () => this.config.hosts, env("SSH") || "ssh");
         this.#lockFile = join(options.dataDir, "harness.lock");
         this.#log = options.log ?? ((line) => console.log(line));
+        this.profiles = new Profiles({
+            dataDir: options.dataDir,
+            agentDir: getAgentDir(),
+            warn: (line) => this.#log(`Profiles: ${line}`),
+            engineFacts: (model) => this.gpu.facts(model.baseUrl, model.id),
+        });
+        this.loopGuard = new LoopGuard({
+            repeatLimit: (conversationId) =>
+                this.#profileOfConversation(conversationId).profile.loopGuard.repeats,
+        });
         this.cacheKeeper = new CacheKeeper({
             log: (line) => this.#log(line),
             conversationOf: (sessionId) => this.#conversationOfSession(sessionId),
@@ -1143,6 +1156,8 @@ export class PocketApp {
             dataDir: this.dataDir,
             pocketVersion: pocketVersion(),
             modelInfo: (spec) => modelInfo(this.models, spec),
+            profileFor: (spec) => this.profileFor(spec),
+            profileForConversation: (conversationId) => this.profileForConversation(conversationId),
             skillPaths: () => {
                 try {
                     return this.settings.getSkillPaths();
@@ -2103,6 +2118,12 @@ export class PocketApp {
             settings,
             (line) => this.#log(line),
             () => safe(() => this.models.getModels()) ?? [],
+            () => {
+                const snapshot = safe(() => this.profiles.snapshot());
+
+                return (model) =>
+                    snapshot === undefined ? undefined : snapshot.profileForModel(model);
+            },
         );
 
         return {
@@ -3653,6 +3674,52 @@ export class PocketApp {
                 this.#sendGpu();
             }
         }, 250);
+    }
+
+    /** The local profile facts for a model object, through the profile table and its overrides. */
+    #profileOfModel(model: ModelLike): ProfileSelection {
+        return this.profiles.selectForModel({
+            provider: model.provider,
+            id: model.id,
+            ...(model.contextWindow === undefined ? {} : { contextWindow: model.contextWindow }),
+            ...(model.maxTokens === undefined ? {} : { maxTokens: model.maxTokens }),
+            ...(model.baseUrl === undefined ? {} : { baseUrl: model.baseUrl }),
+            ...(model.api === undefined ? {} : { api: model.api }),
+        });
+    }
+
+    /** The profile of a conversation from the loaded agent state; default when it has no loaded model. */
+    #profileOfConversation(id: ConversationId): ProfileSelection {
+        const ref = this.#agents.get(id)?.model;
+        const model =
+            ref === undefined || this.models === undefined
+                ? undefined
+                : this.models.getModel(ref.provider, ref.modelId);
+
+        return model === undefined ? this.profiles.defaultSelection() : this.#profileOfModel(model);
+    }
+
+    /** The active profile for `provider/modelId` (or a bare id), with local facts and the reason for the choice. */
+    profileFor(spec: string): ProfileSelection {
+        const trimmed = spec.trim();
+        const slash = trimmed.indexOf("/");
+        const model =
+            slash > 0 && this.models !== undefined
+                ? this.models.getModel(trimmed.slice(0, slash), trimmed.slice(slash + 1))
+                : undefined;
+
+        return model === undefined
+            ? this.profiles.selectForSpec(trimmed)
+            : this.#profileOfModel(model);
+    }
+
+    /** The active profile for a conversation's current model; never loads a model or contacts a provider. */
+    async profileForConversation(conversationId: ConversationId): Promise<ProfileSelection> {
+        const ref = (await this.agentState(conversationId))?.model;
+        const model =
+            ref === undefined ? undefined : this.models.getModel(ref.provider, ref.modelId);
+
+        return model === undefined ? this.profiles.defaultSelection() : this.#profileOfModel(model);
     }
 
     /**

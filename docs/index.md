@@ -45,6 +45,7 @@ A drop-in extension stays when HADAL updates, and the owner can turn it off in t
     - [features/extensions.md](features/extensions.md): drop-ins, the gallery, commands, and live editing.
 - [performance.md](performance.md): the measured numbers, and how to measure a change.
 - [conformance.md](conformance.md): the tool-call conformance suite: 40 scripted calls, scoring, JSON output, and the role threshold before a model gets a role.
+- [profiles.md](profiles.md): model profiles by architecture: detection from local engine metadata, owner overrides in `profiles/*.json`, each knob and its default, and the conformance role threshold.
 - [customizing.md](customizing.md): how to change how HADAL works, without code.
 - [extensions.md](extensions.md): how to write extensions: tools, prompt sections, hooks, and pages, buttons, and routes in the app. It is an index: read it, then the guides in [extensions/](extensions/) that your task needs.
     - The members of `host`, `web`, and `pocket` are in [extensions/reference/](extensions/reference/host.md).

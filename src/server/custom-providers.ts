@@ -41,6 +41,10 @@ const DISCOVER_BYTES = 5_000_000;
 export interface CustomModel {
     id: string;
     contextWindow?: number;
+    /** Local metadata for architecture profiles (`profiles/table.json`), e.g. qwen35 or qwen4exp; optional. */
+    architecture?: string;
+    /** Expert count for architecture profiles: 0 is dense, more is MoE; optional. */
+    experts?: number;
 }
 
 export interface CustomProvider {
@@ -125,12 +129,39 @@ function modelsOf(value: unknown): CustomModel[] {
         }
 
         const window = entry?.contextWindow;
+        const architecture = entry?.architecture;
+        const experts = entry?.experts;
+
+        if (
+            architecture !== undefined &&
+            (typeof architecture !== "string" ||
+                architecture.trim() === "" ||
+                architecture.trim().length > 120 ||
+                /[\r\n\0]/.test(architecture))
+        ) {
+            throw new HttpError(
+                400,
+                `Model ${id}: architecture must be text of 1 to 120 characters.`,
+            );
+        }
+
+        if (
+            experts !== undefined &&
+            (typeof experts !== "number" ||
+                !Number.isSafeInteger(experts) ||
+                experts < 0 ||
+                experts > 1024)
+        ) {
+            throw new HttpError(400, `Model ${id}: experts must be a whole number from 0 to 1024.`);
+        }
 
         seen.set(id, {
             id,
             ...(typeof window === "number" && Number.isFinite(window) && window > 0
                 ? { contextWindow: Math.floor(window) }
                 : {}),
+            ...(typeof architecture === "string" ? { architecture: architecture.trim() } : {}),
+            ...(typeof experts === "number" ? { experts } : {}),
         });
     }
 
@@ -688,6 +719,8 @@ function entryOf(model: CustomModel): Json {
     return {
         id: model.id,
         ...(model.contextWindow === undefined ? {} : { contextWindow: model.contextWindow }),
+        ...(model.architecture === undefined ? {} : { architecture: model.architecture }),
+        ...(model.experts === undefined ? {} : { experts: model.experts }),
     };
 }
 

@@ -40,8 +40,7 @@ Commands, background work, remote hosts, watches, and spend.
   same normalization as exact edit. Diff details and the `edit` card stay as they are.
 - Anchored edits work on SSH hosts too, through the call's environment; read-first, Lancet Guard, host approvals,
   folder locks, loop guard, and tool repair keep working.
-- The setting is the profile flag: a later profile can set `extensionSettings["anchored-edit"].style` to `anchored`
-  or `exact`, and modules can read the current style from the `anchored-edit` service (`web.use("anchored-edit")`).
+- The setting is `extensionSettings["anchored-edit"].style` (`anchored` or `exact`); model profiles do not set it yet. Modules can read the current style from the `anchored-edit` service (`web.use("anchored-edit")`).
   A change applies to the next read or edit call without a restart. Turning the module off restores exact edits.
 
 ## Sandbox mode

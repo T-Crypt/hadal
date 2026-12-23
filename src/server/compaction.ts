@@ -22,6 +22,8 @@ export type ReserveModel = {
     readonly id: string;
     readonly contextWindow: number;
     readonly maxTokens: number;
+    readonly baseUrl?: string;
+    readonly api?: string;
 };
 
 /**
@@ -92,6 +94,11 @@ export function compactionReader(
     settings: SettingsManager,
     warn: (message: string) => void,
     models: () => Iterable<ReserveModel> = () => [],
+    profileFor?: () => (model: ReserveModel) =>
+        | {
+              compaction: { reserveFraction: number | null; keepRecentTokens: number | null };
+          }
+        | undefined,
 ): () => CompactionSettings {
     const warned = new Set<string>();
 
@@ -145,19 +152,80 @@ export function compactionReader(
             }
         }
 
-        // No reserve set in HADAL's settings: each model gets room for its summary. One the owner gave its own keeps it.
-        if (settings.getSettings().compaction?.reserveTokens === undefined) {
-            for (const model of models()) {
-                const name = `${model.provider}/${model.id}`;
+        // No reserve set in HADAL's settings: each model gets room for its summary, or the profile's fraction of its
+        // served context. A profile's keepRecentTokens applies too where the owner set no value. Explicit settings
+        // (general or that model's override) always win.
+        const profileOf = (() => {
+            try {
+                return profileFor?.();
+            } catch {
+                return undefined;
+            }
+        })();
+        const rawCompaction = settings.getSettings().compaction as
+            | {
+                  reserveTokens?: unknown;
+                  keepRecentTokens?: unknown;
+                  modelOverrides?: Record<string, unknown>;
+              }
+            | undefined;
+        const rawOverrides = rawCompaction?.modelOverrides;
+        const noGeneralReserve = rawCompaction?.reserveTokens === undefined;
+        const noGeneralKeep = rawCompaction?.keepRecentTokens === undefined;
+
+        for (const model of models()) {
+            const name = `${model.provider}/${model.id}`;
+            let profile:
+                | {
+                      compaction: {
+                          reserveFraction: number | null;
+                          keepRecentTokens: number | null;
+                      };
+                  }
+                | undefined;
+
+            try {
+                profile = profileOf?.(model);
+            } catch {
+                profile = undefined;
+            }
+
+            if (noGeneralReserve) {
                 const own = modelOverrides[name];
+                const rawReserve =
+                    rawOverrides !== undefined
+                        ? (rawOverrides[name] as { reserveTokens?: unknown } | undefined)
+                              ?.reserveTokens
+                        : undefined;
+                const fraction = profile?.compaction.reserveFraction;
+                const reserve =
+                    fraction !== null && fraction !== undefined && model.contextWindow > 0
+                        ? Math.max(1, Math.floor(model.contextWindow * fraction))
+                        : summaryReserve(model);
 
                 if (own === undefined) {
-                    modelOverrides[name] = { reserveTokens: summaryReserve(model) };
-                } else if (
-                    settings.getSettings().compaction?.modelOverrides?.[name]?.reserveTokens ===
-                    undefined
-                ) {
-                    own.reserveTokens = summaryReserve(model);
+                    modelOverrides[name] = { reserveTokens: reserve };
+                } else if (rawReserve === undefined) {
+                    own.reserveTokens = reserve;
+                }
+            }
+
+            if (noGeneralKeep) {
+                const keep = profile?.compaction.keepRecentTokens;
+
+                if (keep !== null && keep !== undefined) {
+                    const own = modelOverrides[name];
+                    const rawKeep =
+                        rawOverrides !== undefined
+                            ? (rawOverrides[name] as { keepRecentTokens?: unknown } | undefined)
+                                  ?.keepRecentTokens
+                            : undefined;
+
+                    if (own === undefined) {
+                        modelOverrides[name] = { keepRecentTokens: keep };
+                    } else if (rawKeep === undefined) {
+                        own.keepRecentTokens = keep;
+                    }
                 }
             }
         }

@@ -170,13 +170,16 @@ Goal: local models spend tokens on the work, not on the harness.
 
 - **Prefix discipline.** The system prompt stays byte-stable for a session. The date, the objective, and the budget
   go last. A test asserts every request starts with the one before it.
-- **Anchored edits (built: `anchored-edit` module).** An optional edit style replaces one line by its text, 12-character trimmed-line hash, and replacement, with `read` showing `LINE#HASH|TEXT`; unique anchors, overlap refusal, one atomic write, and a JS/TS syntax gate before writing. Exact text stays the default and a profile can set `anchored-edit.style`. Metric: edit success rate and tokens per edit on the 12-task set, exact against anchored on the same model.
+- **Anchored edits (built: `anchored-edit` module).** An optional edit style replaces one line by its text, 12-character trimmed-line hash, and replacement, with `read` showing `LINE#HASH|TEXT`; unique anchors, overlap refusal, one atomic write, and a JS/TS syntax gate before writing. Exact text stays the default and the anchored-edit module's own `style` setting selects anchored (not a model profile field yet). Metric: edit success rate and tokens per edit on the 12-task set, exact against anchored on the same model.
 - **Prune, then summarise.** Extend live pruning: a read of a file since edited, a repeated call's earlier output,
   an error whose fix is known, and old soundings each become a stub with a recall handle. Regret is measured:
   recalls per hundred prunes.
-- **Profiles per architecture.** A table maps the served model's architecture (`general.architecture`, expert count,
-  context) to a profile: thinking budget per role, tool-repair strictness, loop-guard repeats, read chunk size,
-  compaction thresholds, fork policy. A new architecture is one row.
+- **Profiles per architecture (built: `src/server/profiles/`).** A table maps the served model's architecture
+  (`general.architecture`/owner metadata, expert count, context) to a profile: thinking defaults per role, tool-repair
+  strictness, loop-guard repeats, read limit and outline budgets, compaction thresholds derived from the served
+  context, append-only prompt tail note, and fork policy. Owner overrides live in `~/.hadal/profiles/*.json`, checked
+  on next use with strict validation and safe fallback; unknown architecture selects `default`. A new architecture is
+  one row. Inspect with `npm run profiles -- --model provider/modelId` ([docs/profiles.md](profiles.md)).
 - **Tool-call conformance (built: `src/conformance/`).** 40 scripted calls through the endpoint's normal
   OpenAI-compatible chat-completions tool protocol: single, parallel, nested arguments, long strings, unicode, a call
   after thinking, and a call after a tool error. Scores the pass percentage with valid and malformed call counts,

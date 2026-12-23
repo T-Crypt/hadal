@@ -51,6 +51,7 @@ Each section links to the full page. For setup, read [Quick start](quick-start.m
 
 - `@` mentions files; `!` runs a shell command the next message can see.
 - Sandbox mode wraps local shell and codemode commands in bubblewrap: read-only, workspace-write (default), or full access, with the network off by default.
+- Anchored edits is an optional edit style: `read` shows line hashes and `edit` replaces a line by its text, 12-character hash, and replacement, with a JS/TS syntax check before writing. Exact text remains the default.
 - Background tasks run detached, keep logs, and stop cleanly across a restart.
 - SSH hosts run `bash`, `read`, `write`, and `edit` on another machine.
 - Running now shows work, schedules, and background commands.

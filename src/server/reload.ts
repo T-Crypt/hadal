@@ -67,6 +67,7 @@ const ORDER = [
     "tool-repair.ts",
     "bash-timeout.ts",
     "quiet-shell.ts",
+    "anchored-edit.ts",
     "read-first.ts",
     // After every module that wraps bash, read, write or edit: its wrap is the outermost, so theirs see the host's
     // environment and never the `host` argument.
@@ -130,6 +131,7 @@ const TITLES: Record<string, string> = {
     "bash-timeout.ts": "Bash timeout",
     "quiet-shell.ts": "Quiet shell",
     "read-first.ts": "Read first",
+    "anchored-edit.ts": "Anchored edits",
     "hosts.ts": "SSH hosts",
     "todo.ts": "Todo",
     "today.ts": "Today",
@@ -795,17 +797,11 @@ export class ExtensionLoader {
             this.#replace(installed, previous);
             this.#installed.set(file, installed);
 
-            // A newly installed extension lands at the end of the registry; put the last modules back behind it.
+            // A newly installed extension lands at the end of the registry; put modules back in install order.
             if (
-                !LAST.has(file) &&
                 installed.some((extension) => !previous.some((old) => old.name === extension.name))
             ) {
-                for (const last of LAST) {
-                    for (const extension of this.#installed.get(last) ?? []) {
-                        this.#registry.uninstall(extension);
-                        this.#registry.install(extension);
-                    }
-                }
+                this.#reorderInstalled();
             }
 
             this.#errors.delete(file);
@@ -859,6 +855,46 @@ export class ExtensionLoader {
         } finally {
             clearTimeout(timer);
             this.#waiting.delete(stop);
+        }
+    }
+
+    /**
+     * Put installed extensions back in load order (modules in `#modules()`, the `LAST` ones after all): a module that was
+     * turned off and on again appends at the end, and wrappers such as hosts and read-first must stay outside it.
+     */
+    #reorderInstalled(): void {
+        const current = this.#registry.snapshot().installed();
+        const modules = this.#modules();
+        const ordered = [
+            ...modules.filter((module) => !LAST.has(module.file)),
+            ...modules.filter((module) => LAST.has(module.file)),
+        ];
+        const managed = new Set([...this.#installed.values()].flatMap((extensions) => extensions));
+        // Core extensions (`CodingTools`, `pocket-core`) stay where they were installed, before every module.
+        const desired = [
+            ...current.filter((extension) => !managed.has(extension)),
+            ...ordered.flatMap((module) => this.#installed.get(module.file) ?? []),
+        ];
+        let first = 0;
+
+        while (
+            first < current.length &&
+            first < desired.length &&
+            current[first] === desired[first]
+        ) {
+            first++;
+        }
+
+        if (first === current.length && first === desired.length) {
+            return;
+        }
+
+        for (let at = current.length - 1; at >= first; at--) {
+            this.#registry.uninstall(current[at]!);
+        }
+
+        for (let at = first; at < desired.length; at++) {
+            this.#registry.install(desired[at]!);
         }
     }
 

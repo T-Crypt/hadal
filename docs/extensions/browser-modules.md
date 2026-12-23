@@ -148,7 +148,7 @@ These came in 0.20.0, and are experimental. Check that they are there (`typeof p
 
 On the server, `request.sessions()` in a route gives the sessions that the person can see ([Routes](routes.md#the-request)). Check ids against it before you change data about them.
 
-A browser module that imports the app's `/store.js` (some built-in modules do) sees `store.state.sessions` with active sessions only. Archived sessions load from the server into `store.state.archive = { rows, cursor, loading, total, query }`; `sessionById(id)` finds a row in either loaded list or fetched for the open session. This is a behavior change: `store.state.sessions` used to include archived sessions.
+A browser module that imports the app's `/store.js` (some built-in modules do) sees `store.state.sessions` with active sessions only. Archived sessions load from the server into `store.state.archive = { rows, cursor, loading, total, query }`; `sessionById(id)` finds a row in either loaded list or fetched for the open session. This is a behavior change: `store.state.sessions` used to include archived sessions. Bulk archive updates `store.state.sessions` and the archive count once per batch of 50 commits (not once per session); extension listeners still receive one `session.archived` app event for each archived session.
 
 ## Slots and layout
 

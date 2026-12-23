@@ -101,7 +101,46 @@ import {
 
 const context = BACKGROUND_CONTEXT;
 
+/** How many sessions one bulk archive commit changes. */
+const BULK_ARCHIVE_BATCH = 50;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
 export type Attachment = { path: string; name: string; mime: string; size: number };
+
+/** What bulk archive matches: active sessions the person can see, by idle days, folder, model, or words. */
+export type BulkArchiveRequest = {
+    /** Count the matches and change nothing. */
+    dryRun?: boolean;
+    /** Only sessions whose effective activity is older than this many days (0 matches every age). */
+    olderThanDays?: number;
+    /** Part of the session's folder path, case-insensitive. */
+    folder?: string;
+    /** Part of the session's model id, case-insensitive. */
+    model?: string;
+    /** Words in the title, folder, or model, as archive search matches them, case-insensitive. */
+    q?: string;
+};
+
+/** What a bulk archive did, or would do on a dry run. */
+export type BulkArchiveResult = {
+    dryRun: boolean;
+    /** Active visible sessions matching the criteria, before the skipped ones are left out. */
+    matched: number;
+    /** Matches left alone: busy sessions and sessions with repeating schedules. */
+    skipped: { busy: number; repeating: number };
+    /** Matches bulk archive may archive (matched minus skipped). */
+    eligible: number;
+    /** Sessions archived now (0 on a dry run). */
+    archived: number;
+    archivedIds: number[];
+    /** Commits completed, one per batch of at most 50 sessions. */
+    batches: number;
+    /** Eligible sessions not archived (all of them on a dry run, or after a failed batch). */
+    remaining: number;
+    remainingIds: number[];
+    /** Why a later batch stopped the run; finished batches stay archived. */
+    error?: string;
+};
 
 // A name can hold " (", so the path is the part that ends with "-name".
 function attachedFile(line: string, uploads: string): Attachment[] {
@@ -786,6 +825,161 @@ export class Commands {
                 : 0;
 
         return { repeating };
+    }
+
+    /**
+     * Archive the active sessions `user` can see that match `request`, or with `dryRun` only count them. Real runs
+     * commit at most 50 sessions in each commit and update tabs once per batch. A failed batch stops the run: earlier
+     * batches stay archived and the result names what was archived and what remains. It only sets the archived flag,
+     * leaving updatedAt, transcripts, folder-lock seals, and every other document as they were; busy sessions and
+     * sessions with repeating schedules are skipped and reported. Nothing is deleted.
+     */
+    async archiveSessions(user: User, request: BulkArchiveRequest): Promise<BulkArchiveResult> {
+        const app = this.#app;
+
+        app.requireSteer(user);
+
+        if (request.dryRun !== undefined && typeof request.dryRun !== "boolean") {
+            throw new HttpError(400, "dryRun must be true or false");
+        }
+
+        const q = (optionalText(request.q, "q") ?? "").trim().toLowerCase();
+        const folder = (optionalText(request.folder, "folder") ?? "").trim().toLowerCase();
+        const model = (optionalText(request.model, "model") ?? "").trim().toLowerCase();
+        let olderThanDays: number | undefined;
+
+        if (request.olderThanDays !== undefined && request.olderThanDays !== null) {
+            if (
+                typeof request.olderThanDays !== "number" ||
+                !Number.isFinite(request.olderThanDays) ||
+                request.olderThanDays < 0
+            ) {
+                throw new HttpError(400, "olderThanDays must be a number of days, 0 or more");
+            }
+
+            olderThanDays = request.olderThanDays;
+        }
+
+        const cutoff = olderThanDays === undefined ? undefined : app.now() - olderThanDays * DAY_MS;
+        const matched = app.sessionList(user).sessions.filter((session) => {
+            if (cutoff !== undefined && session.updatedAt >= cutoff) {
+                return false;
+            }
+
+            if (q !== "" && !app.matchesSessionQuery(session, q)) {
+                return false;
+            }
+
+            if (folder !== "" && !(session.cwd ?? "").toLowerCase().includes(folder)) {
+                return false;
+            }
+
+            if (model !== "" && !(session.model ?? "").toLowerCase().includes(model)) {
+                return false;
+            }
+
+            return true;
+        });
+        const skipped = { busy: 0, repeating: 0 };
+        const eligible: number[] = [];
+
+        for (const session of matched) {
+            const id = session.id as unknown as ConversationId;
+
+            // A session at work stays active. Auto-archive skips busy sessions for the same reason.
+            if (session.busy === true) {
+                skipped.busy += 1;
+                continue;
+            }
+
+            // A repeating schedule keeps writing to a session nobody looks at; skip it and say how many were skipped.
+            const repeating = (await app.schedules.list(id)).some(
+                (item) => item.every !== undefined,
+            );
+
+            if (repeating) {
+                skipped.repeating += 1;
+                continue;
+            }
+
+            eligible.push(Number(id));
+        }
+
+        const dryRun = request.dryRun === true;
+        const base = {
+            dryRun,
+            matched: matched.length,
+            skipped,
+            eligible: eligible.length,
+        };
+
+        if (dryRun) {
+            return {
+                ...base,
+                archived: 0,
+                archivedIds: [],
+                batches: 0,
+                remaining: eligible.length,
+                remainingIds: [...eligible],
+            };
+        }
+
+        const archivedIds: number[] = [];
+        let batches = 0;
+        let error: string | undefined;
+
+        for (let start = 0; start < eligible.length; start += BULK_ARCHIVE_BATCH) {
+            const chunk = eligible.slice(start, start + BULK_ARCHIVE_BATCH);
+            let done: number[];
+
+            try {
+                done = await app.harness.commit(async (tx) => {
+                    const sessions = await tx.doc(SessionsDoc);
+                    const changed: number[] = [];
+
+                    for (const id of chunk) {
+                        const meta = sessions.items[String(id)];
+
+                        if (
+                            meta === undefined ||
+                            meta.pip !== undefined ||
+                            meta.archived === true
+                        ) {
+                            continue;
+                        }
+
+                        // Only the archive flag changes: archiving does not move a session up the list.
+                        meta.archived = true;
+                        changed.push(id);
+                    }
+
+                    return changed;
+                }, context);
+            } catch (cause) {
+                error = describe(cause);
+                break;
+            }
+
+            if (done.length > 0) {
+                archivedIds.push(...done);
+                batches += 1;
+                // Once per batch, not once per session: tabs update their active list and archive count together.
+                app.flushSessionList();
+            }
+        }
+
+        const archived = new Set(archivedIds);
+        const remainingIds = eligible.filter((id) => !archived.has(id));
+
+        return {
+            ...base,
+            archived: archivedIds.length,
+            archivedIds,
+            batches,
+            remaining: remainingIds.length,
+            remainingIds,
+            ...(error === undefined ? {} : { error }),
+        };
     }
 
     /**

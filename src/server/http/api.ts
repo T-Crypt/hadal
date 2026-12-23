@@ -20,6 +20,7 @@ import {
     quickTunnelHost,
 } from "../auth.ts";
 import type { User } from "../config.ts";
+import type { BulkArchiveRequest } from "../commands.ts";
 import { MAX_AVATAR, readAvatar } from "../avatars.ts";
 import { describe, HttpError } from "../errors.ts";
 import { parseRemoteLocks } from "../folder-lock.ts";
@@ -712,6 +713,13 @@ export function createApi(options: HttpOptions, auth: Auth) {
                     ...(body.client === "terminal" ? { client: "terminal" } : {}),
                 }),
             );
+        }
+
+        // Bulk archive active visible sessions matching the criteria, in batches of 50 commits; dryRun only counts.
+        if (first === "sessions" && second === "archive" && method === "POST") {
+            const body = await readJson<BulkArchiveRequest>(request);
+
+            return json(response, 200, await app.commands.archiveSessions(user, body));
         }
 
         if (first === "sessions" && second !== undefined && method === "POST") {

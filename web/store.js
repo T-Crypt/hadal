@@ -3121,6 +3121,8 @@ export const actions = {
     createSession: (cwd, { worktree = false } = {}) =>
         api("sessions", { cwd, ...(worktree ? { worktree } : {}) }),
     updateSession: (id, patch) => api(`sessions/${id}`, patch),
+    /** Bulk archive active sessions matching the criteria; `dryRun: true` only counts them (`POST /api/sessions/archive`). */
+    archiveSessions: (request) => api("sessions/archive", request),
     upload: (file) => api(`c/${current()}/upload?name=${encodeURIComponent(file.name)}`, file),
     fullEntry: (entryId) => api(`c/${current()}/entry/${entryId}`),
     /** Show a path in the server machine's file manager: the owner's only. */

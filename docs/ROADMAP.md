@@ -74,14 +74,14 @@ and CLI coverage.
 The 2026-12-12 peer review found four gaps that a new user checks first. They sit in this track because each one
 costs time or tokens on every task.
 
-| Gap            | What changes                                                                                                                                                                     | Metric                                                             |
-| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| MCP core       | A server-side MCP client on `pi-mcp` that reads `mcp-servers.json`, routes tools through tool search and codemode with deferred schemas, reconnects, and keeps the catalog fresh | MCP tools with no drop-in; reconnects that keep their tools        |
-| LSP tool       | A diagnostics tool after an edit, with settings for each language server; a language with no server is not a failure                                                             | Type errors caught before the first test run                       |
-| Sandbox mode   | Shell and codemode calls wrapped in bubblewrap on Linux: read-only, workspace-write, and full access, network off by default; a warning where bwrap is missing                   | Escapes per audit; tasks that need full access                     |
-| ACP endpoint   | A stdio JSON-RPC adapter that maps ACP sessions onto Pi Durable sessions, for Zed, JetBrains, and Neovim                                                                         | Editor-driven sessions per week                                    |
-| Pi upgrade     | Pi 1.10 behind a fixture-DB migration test, with a backup step first                                                                                                             | Migration test green; user rows lost: 0                            |
-| Release health | A published npm package on each release, a tag per release, and a changelog built from the release notes                                                                         | Days since the last release; npm 404s on the documented install: 0 |
+| Gap                                    | What changes                                                                                                                                                                     | Metric                                                             |
+| -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| MCP core                               | A server-side MCP client on `pi-mcp` that reads `mcp-servers.json`, routes tools through tool search and codemode with deferred schemas, reconnects, and keeps the catalog fresh | MCP tools with no drop-in; reconnects that keep their tools        |
+| LSP tool                               | A diagnostics tool after an edit, with settings for each language server; a language with no server is not a failure                                                             | Type errors caught before the first test run                       |
+| Sandbox mode (built: `sandbox` module) | Shell and codemode calls wrapped in bubblewrap on Linux: read-only, workspace-write, and full access, network off by default; a warning where bwrap is missing                   | Escapes per audit; tasks that need full access                     |
+| ACP endpoint                           | A stdio JSON-RPC adapter that maps ACP sessions onto Pi Durable sessions, for Zed, JetBrains, and Neovim                                                                         | Editor-driven sessions per week                                    |
+| Pi upgrade                             | Pi 1.10 behind a fixture-DB migration test, with a backup step first                                                                                                             | Migration test green; user rows lost: 0                            |
+| Release health                         | A published npm package on each release, a tag per release, and a changelog built from the release notes                                                                         | Days since the last release; npm 404s on the documented install: 0 |
 
 The benchmark table goes in [performance.md](performance.md) with the date and the exact versions. HADAL does not
 copy OpenCode's number from a blog post; the number is this machine's, on the same task.
@@ -328,9 +328,9 @@ Each ends in a check a reviewer can run.
 7. **MCP core.** One server from `mcp-servers.json` reaches the agent through tool search, survives a restart, and
    names a dead server.
    Check: point at a test MCP server, stop it, start it, and call a tool.
-8. **Sandbox mode.** A bash call runs workspace-write with the network off, and a call that leaves the workspace
-   fails with a reason.
-   Check: write inside the folder, read outside it, and try a network call in each mode.
+8. **Sandbox mode (built: `src/server/sandbox.ts`, `src/server/extensions/sandbox.ts`, `docs/sandbox.md`).**
+   A bash call runs workspace-write with the network off, and a call that leaves the workspace fails with a reason.
+   Check: write inside the folder, read outside it, and try a network call in each mode (`test/sandbox.test.ts`).
 9. **Release health.** A release publishes to npm, tags the commit, and has a changelog.
    Check: install the published version in a clean folder and run `hadal cli --help`.
 10. **Live sessions.** Two sessions in one worktree: one claims a file, the other sees the claim before writing; one

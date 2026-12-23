@@ -10,7 +10,7 @@ HADAL's own features are extensions on Pi Durable. The owner turns them on in **
 | -------- | --------------------------------------------------------------------------------------------------------- |
 | Sessions | `subagents`, `agent-teams`, `routers`, `schedules`, `goals`, `triggers`, `memory`, `session-tags`, `todo` |
 | Context  | `prompt`, `pruner`, `read-economy`, `read-first`, `tool-search`, `today`                                  |
-| Calls    | `loop-guard`, `tool-repair`, `bash-timeout`, `quiet-shell`                                                |
+| Calls    | `loop-guard`, `tool-repair`, `bash-timeout`, `quiet-shell`, `sandbox`                                     |
 | Work     | `artifacts`, `design`, `diagrams`, `codemode`, `browser`, `hosts`, `background`, `ask`, `ask-someone`     |
 | App      | `gallery`, `updates`, `guard`, `plan`, `pip`, `anthropic-subscription`                                    |
 | Tools    | `mcp`, `lsp`                                                                                              |
@@ -60,6 +60,26 @@ HADAL's own features are extensions on Pi Durable. The owner turns them on in **
 - Tools that wait for `tool_search` still wait, and a tool that it loads goes through codemode.
 - A subagent that gets one of these tools also gets `codemode`.
 - One limit: a subagent started in On mode with a list of tools without `codemode` cannot call a tool in Only mode, because the setting cannot see each session's list.
+
+## Sandbox mode
+
+- The built-in Sandbox module is on by default and wraps local shell and codemode commands in bubblewrap on Linux.
+  See [docs/sandbox.md](../sandbox.md) for the exact mounts, flags, and limits.
+- Its **Mode** setting has `read-only`, `workspace-write` (the default), and `full-access`; **Allow network in
+  restricted modes** is off by default.
+- `workspace-write` makes the session folder and a private temp (`TMPDIR` under `/tmp`) writable, leaves the rest of
+  the filesystem readable and read-only, and turns the network off unless Allow network is on. `read-only` allows
+  reads and no filesystem writes, with the network off by default. `full-access` uses no bubblewrap and allows the
+  network.
+- It covers the `bash` tool, `!` and `!!` commands, **Done when** checks, background tasks, and codemode scripts that
+  call tools running shell commands. File tools and drop-in module code are not sandboxed; folder locks still guard
+  the file tools and compose with the sandbox. Commands on SSH hosts and SSH-host workspaces run elsewhere and are
+  not wrapped.
+- Turning the module off restores the previous behavior with no sandbox and no warning. Without bubblewrap
+  installed, a restricted mode warns in the log and to the owner, then runs commands unsandboxed rather than breaking
+  them; folder-lock refusals still win.
+- An owner turns it off and on in Menu → Extensions, and changes apply to the next command.
+- Since 0.30.0.
 
 ## Questions from extensions
 
@@ -114,7 +134,7 @@ HADAL's own features are extensions on Pi Durable. The owner turns them on in **
 - Your **Extensions** (from the gallery and your own drop-ins), each with how it stands now: **On**, **Off**, **Did not load** (with the error under it), **Off in this tab** (its browser part failed here), **Edited since install**, or **Revoked**.
 - Your **Themes** (from the gallery, and your own, marked **Yours**, which open Appearance).
 - A module's row shows its tools, the routes, commands, and browser module it adds to the app, and any load error, in this browser too.
-- The owner can turn Artifacts, Design, Browser, Subagents, Scheduled messages, Auto-archive, MCP, LSP diagnostics, Done when, Plan mode, Codemode, Memory, Lantern, Triggers, Extension gallery, HADAL updates, Agent Teams, Session tags, Lancet Guard, or a drop-in off and on, or reload one.
+- The owner can turn Artifacts, Design, Browser, Subagents, Scheduled messages, Auto-archive, MCP, LSP diagnostics, Sandbox, Done when, Plan mode, Codemode, Memory, Lantern, Triggers, Extension gallery, HADAL updates, Agent Teams, Session tags, Lancet Guard, or a drop-in off and on, or reload one.
 - The change applies to every session at once, stays after restarts (`disabledExtensions` and `enabledExtensions` in `~/.hadal/config.json`), and everyone in a session sees who changed what.
 - Turning Lancet Guard off first shows a warning card with **Keep it on** and **Turn off**.
 - Only **Turn off** applies the change.

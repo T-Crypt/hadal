@@ -809,6 +809,7 @@ The host has more members, for HADAL's built-in modules only. They are not in th
 - `watches`: the pull request watches of sessions, for the `watch_pr` tool.
 - `repoWatches`: the task of repository watches, for the triggers module.
 - `hosts`: SSH hosts (`hosts.ts`): `usable()`, `get(name)`, and `envFor(name)`, where a call with `host` runs. A server from before the hosts module has none: check that it is there first.
+- `sandbox`: the general OS sandbox (`sandbox.ts`), `set({ mode, network })` returning a disposer; the built-in Sandbox module applies its settings through it. Internal: drop-ins cannot rely on it.
 - `pip`: what the tools of Lantern, the owner's assistant, do.
 - `pipCompaction`: Lantern's own summaries when its context is compacted.
 - `gallery`: the extension gallery, for its own routes.

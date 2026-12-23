@@ -82,6 +82,7 @@ type Internal =
     // Oh-My-Pocket's own, for its built-in modules.
     | "routerFor"
     | "envFor"
+    | "sandbox"
     | "loopGuard"
     | "pruner"
     | "readOnlyCalls"

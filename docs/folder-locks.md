@@ -89,7 +89,9 @@ Besides the locked folder, the sandbox hides what holds copies of it, or offers 
   cannot), and tmux and screen servers.
 
 Every sandboxed command also runs in its own user namespace, which keeps it out of other processes'
-`/proc/<pid>/root`.
+`/proc/<pid>/root`. If the general [sandbox mode](sandbox.md) is on, its filesystem and network limits compose with
+the lock: the lock's masks are applied after the general sandbox's read-only root and writable folder, so hidden
+folders stay hidden, and the lock's policy and no-bubblewrap refusal still win.
 
 A session working in a locked folder runs its commands with the lock file read-only, so it cannot unlock its own
 folder.
@@ -109,7 +111,10 @@ folder.
   symlink at exactly the right moment could still slip one read through. The shell has no such gap, because the
   sandbox enforces it in the kernel.
 - **No sandbox, no commands.** Without bubblewrap, a session outside a locked folder cannot run commands at all
-  while a lock exists. HADAL refuses rather than run them unguarded.
+  while a lock exists. HADAL refuses rather than run them unguarded; this refusal still wins if the general sandbox
+  mode would otherwise warn and fall back.
+- **General sandbox mode** ([sandbox.md](sandbox.md)) covers local shell and codemode commands only. Commands on an
+  SSH host (`host: "name"`) and SSH-host workspaces run on that machine and are not wrapped by the local sandbox.
 - **A lock works from the moment it is set.** What reached a model before then stays with that provider.
 
 ## Using it

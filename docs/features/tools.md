@@ -22,6 +22,19 @@ Commands, background work, remote hosts, watches, and spend.
 - These are a person's own commands, not HADAL's: plan mode does not hold them back.
 - Stop one from its row, or from Running now on any device.
 
+## Sandbox mode
+
+- The built-in **Sandbox** module (`sandbox`) runs local shell and codemode commands under bubblewrap on Linux: the
+  `bash` tool, `!`/`!!` commands, **Done when** checks, background tasks, and codemode scripts that call shell-running
+  tools. See [docs/sandbox.md](../sandbox.md).
+- **Mode** in Menu → Extensions is `workspace-write` by default (session folder and private temp writable, everything
+  else readable and read-only), `read-only` (reads only, no writes), or `full-access` (no wrapper).
+- Restricted modes have the network off by default; **Allow network in restricted modes** turns it on while keeping
+  the filesystem limits.
+- Without bubblewrap, restricted modes warn in the log and to the owner before running commands as before.
+- Commands on SSH hosts (`host: "name"`) and SSH-host workspaces are not wrapped by the local sandbox. Folder locks
+  still guard file tools and compose with the sandbox, and a lock's refusal still wins without bubblewrap.
+
 ## Background tasks
 
 - Since 0.24.0, HADAL's `background` tool starts a command without waiting for it: a dev server, a watcher, a long build or test run.

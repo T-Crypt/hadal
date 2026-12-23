@@ -1472,23 +1472,67 @@ export class BackgroundTasks {
             );
         }
 
-        const [program, args] =
-            locks.any && locks.bwrap !== undefined
-                ? [
-                      locks.bwrap,
-                      [
-                          ...locks.sandboxArgs({
-                              permits,
-                              cwd: item.cwd,
-                              keep: [this.#dir(conversationId)],
-                              detached: true,
-                          }),
-                          "bash",
-                          "-c",
-                          WRAPPER,
-                      ],
-                  ]
-                : ["bash", ["-c", WRAPPER]];
+        // The general sandbox applies too: workspace-write keeps the session folder and its own log writable and
+        // the network off by default. Detached tasks skip the PID namespace so a daemon a task leaves behind still
+        // runs and can be found and stopped by the watch, as before.
+        const sandbox = this.#app.sandbox;
+        const policy = sandbox.policy();
+        const bwrap = sandbox.bwrap;
+        const general = policy !== undefined && bwrap !== undefined;
+        const locked = locks.any && locks.bwrap !== undefined;
+        const commandArgs = ["bash", "-c", WRAPPER];
+        let program: string;
+        let args: string[];
+
+        if (general) {
+            program = bwrap!;
+            args = [
+                ...sandbox.args(policy!, {
+                    workspace: item.cwd,
+                    writable: [this.#dir(conversationId)],
+                    detached: true,
+                    pid: false,
+                    newSession: false,
+                }),
+            ];
+
+            if (locked) {
+                args.push(
+                    ...locks.sandboxArgs({
+                        permits,
+                        cwd: item.cwd,
+                        keep: [this.#dir(conversationId)],
+                        detached: true,
+                        base: [],
+                        dieWithParent: false,
+                        readOnly: policy!.mode === "read-only",
+                    }),
+                );
+            } else if (item.cwd.startsWith("/")) {
+                args.push("--chdir", item.cwd);
+            }
+
+            args.push(...commandArgs);
+        } else if (locked) {
+            program = locks.bwrap!;
+            args = [
+                ...locks.sandboxArgs({
+                    permits,
+                    cwd: item.cwd,
+                    keep: [this.#dir(conversationId)],
+                    detached: true,
+                }),
+                ...commandArgs,
+            ];
+        } else {
+            program = "bash";
+            args = commandArgs;
+        }
+
+        if (policy !== undefined && !general) {
+            sandbox.fallback(policy);
+        }
+
         const child = spawn(program, args, {
             cwd: item.cwd,
             detached: true,

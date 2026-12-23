@@ -113,6 +113,7 @@ import {
     classify,
     describePolicy,
 } from "./model-origin.ts";
+import { Sandbox } from "./sandbox.ts";
 import { Gallery } from "./gallery.ts";
 import { Goals } from "./goals.ts";
 import {
@@ -533,6 +534,8 @@ export interface OpenOptions {
     restart?: () => void;
     /** Where HADAL's own code is, for its updates; tests give a checkout of their own. */
     appRoot?: string;
+    /** Tests only: a bubblewrap path, or null for missing. Undefined finds it on PATH. */
+    sandboxBwrap?: string | null;
 }
 
 /** The narrower of two seals, and the first folder that named one. */
@@ -597,6 +600,8 @@ export class PocketApp {
     readonly gpu = new Gpu();
     /** Folders only local models may see, and the sessions sealed to local models (`folder-lock.ts`). */
     readonly folderLocks: FolderLocks;
+    /** General OS sandbox for local shell and codemode commands (`sandbox.ts`, the `sandbox` module). */
+    readonly sandbox: Sandbox;
     /** Which models are on this machine, the LAN, or the tailnet. */
     readonly locality = new Locality();
     /** Provider session ids by conversation, as the lock gate finds them. */
@@ -796,6 +801,12 @@ export class PocketApp {
         this.folderLocks = new FolderLocks({
             dataDir: options.dataDir,
             log: (line) => this.#log(line),
+            ...(options.sandboxBwrap === undefined ? {} : { bwrap: options.sandboxBwrap }),
+        });
+        this.sandbox = new Sandbox({
+            log: (line) => this.#log(line),
+            notify: (message) => this.ownerNotice("warning", message),
+            ...(options.sandboxBwrap === undefined ? {} : { bwrap: options.sandboxBwrap }),
         });
         this.browsers = new Browsers({
             dataDir: options.dataDir,
@@ -1139,6 +1150,7 @@ export class PocketApp {
             routerFor: (conversationId) => this.routerFor(conversationId),
             modelProblem: (ref, fresh) => this.providers.problem(ref, fresh),
             envFor: (conversationId) => this.envFor(conversationId),
+            sandbox: this.sandbox,
             registerModelProvider: (provider, config) =>
                 this.#registerModelProvider(provider, config),
             registerWorkspaceProvider: (scheme, provider) =>
@@ -2218,6 +2230,7 @@ export class PocketApp {
                       () => this.cwdOf(id),
                       () => this.lockPermits(id),
                       (lock) => this.folderLocks.seal(Number(id), lock.policy, lock.path),
+                      this.sandbox,
                   )
                 : base,
             Number(id),
@@ -5689,6 +5702,7 @@ export class PocketApp {
             } finally {
                 // After the harness: a browser call cut off by the stop resumes as interrupted, not as failed.
                 await this.browsers.closeAll({ final: true }).catch(() => {});
+                this.sandbox.close();
 
                 if (storageClosed) {
                     this.#releaseLock?.();

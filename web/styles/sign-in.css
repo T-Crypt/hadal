@@ -1,0 +1,89 @@
+/* ─── Sign in: the app's screen (the server's pages are under Notices) ─── */
+
+.signin {
+    animation: rise-in 0.5s var(--ease-out);
+}
+
+.signin .row {
+    padding: 6px;
+    border: 1px solid var(--hair-2);
+    border-radius: var(--r-window);
+    background: var(--card);
+    box-shadow: var(--shadow);
+}
+
+.signin .row:focus-within {
+    border-color: var(--accent-line);
+}
+
+.signin .row input {
+    min-width: 0;
+    border: 0;
+    background: none;
+}
+
+.signin .row input:focus-visible {
+    outline: none;
+}
+
+/* ─── Small glue: the sheet host, viewers leaving, search keys, unread dots ─── */
+
+.sheet-host {
+    display: contents;
+}
+
+.leaving .viewer,
+.leaving .lightbox {
+    animation: fade-out var(--t-out) linear forwards;
+}
+
+.viewer {
+    animation: pop 0.28s var(--ease-out);
+}
+
+.search-keys {
+    display: inline-flex;
+    gap: 2px;
+    flex: none;
+    cursor: pointer;
+    opacity: 0.8;
+    transition: opacity var(--t-hover) var(--ease-out);
+}
+
+@media (hover: hover) {
+    .search-keys:hover {
+        opacity: 1;
+    }
+}
+
+.search:has(input:focus) .search-keys {
+    opacity: 0;
+}
+
+/* A narrow list keeps the search's words whole: its keys give way. */
+@container sessions (max-width: 200px) {
+    .search-keys {
+        display: none;
+    }
+}
+
+@media (pointer: coarse) {
+    .search-keys,
+    .atlas-actions kbd,
+    .launcher-item .hint kbd {
+        display: none;
+    }
+}
+
+/* Subagents at work, in the top bar: marked, not blinking. */
+.topbar .pulse {
+    animation: none;
+}
+
+.unread-dot {
+    animation: popin var(--t-in) var(--ease-out);
+}
+
+.empty.hint .pi {
+    animation: boot-breathe 3s var(--ease-in-out) infinite;
+}

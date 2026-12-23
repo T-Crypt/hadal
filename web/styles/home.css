@@ -1,0 +1,263 @@
+/* ─── The home screen on wide screens: the Atlas ─── */
+
+/*
+ * Environments lead: one etched plate per folder at work, its light and readouts in mono, its latest sessions under
+ * it; what needs you and where to jump back in sit in a column beside. Hairlines do the structure; the only color is
+ * the light of what is alive.
+ */
+.splash.atlas {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    flex-direction: column;
+    gap: var(--h-s-6);
+    padding: var(--h-s-7) clamp(var(--h-s-6), 4vw, var(--h-s-8));
+}
+
+.atlas-head {
+    display: flex;
+    align-items: center;
+    gap: var(--h-s-4);
+    border-bottom: 1px solid var(--h-line);
+    padding-bottom: var(--h-s-4);
+}
+
+.atlas-title {
+    margin: 0;
+    font: 600 var(--h-fs-lg) / 1.2 var(--h-sans);
+    color: var(--h-ink-1);
+}
+
+.atlas-count {
+    margin-left: var(--h-s-2);
+    font: 500 var(--h-fs-sm) / 1 var(--h-mono);
+    font-variant-numeric: tabular-nums;
+    color: var(--h-ink-3);
+}
+
+.atlas-actions {
+    display: flex;
+    align-items: center;
+    gap: var(--h-s-2);
+    margin-left: auto;
+}
+
+.atlas-actions .button {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--h-s-2);
+    border-radius: var(--h-r-control);
+}
+
+.atlas-actions kbd {
+    font: 500 10.5px / 1 var(--h-mono);
+    color: inherit;
+    opacity: 0.7;
+}
+
+.atlas-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(240px, 300px);
+    gap: var(--h-s-6);
+    align-items: start;
+}
+
+.atlas-envs {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: var(--h-s-4);
+}
+
+.atlas-env {
+    display: flex;
+    flex-direction: column;
+    gap: var(--h-s-3);
+    min-width: 0;
+    padding: var(--h-s-4);
+    border: 1px solid var(--h-line);
+    border-radius: var(--h-r-surface);
+    background: var(--h-depth-2);
+}
+
+/* What is alive marks its plate's edge, never with a glow. */
+.atlas-env[data-light="busy"] {
+    border-left: 2px solid var(--h-signal);
+}
+
+.atlas-env[data-light="warn"] {
+    border-left: 2px solid var(--h-warn);
+}
+
+.atlas-env-head {
+    display: flex;
+    align-items: center;
+    gap: var(--h-s-2);
+    min-width: 0;
+}
+
+/* The folder's own name always shows: the path before it gives way first. */
+.atlas-env-name {
+    display: flex;
+    min-width: 0;
+    white-space: nowrap;
+    font: 400 var(--h-fs-sm) / 1.3 var(--h-mono);
+    color: var(--h-ink-1);
+}
+
+.atlas-env-path {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--h-ink-3);
+}
+
+.atlas-env-name b {
+    flex: none;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-weight: 600;
+}
+
+.atlas-env-new {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 26px;
+    height: 26px;
+    margin-left: auto;
+    border: 1px solid var(--h-line);
+    border-radius: var(--h-r-control);
+    background: none;
+    color: var(--h-ink-2);
+    cursor: pointer;
+}
+
+.atlas-env-new:hover {
+    border-color: var(--h-line-strong);
+    color: var(--h-ink-1);
+}
+
+.atlas-readout {
+    display: flex;
+    margin: 0;
+    border: 1px solid var(--h-line);
+    border-radius: var(--h-r-chip);
+}
+
+.atlas-readout > div {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    padding: 5px var(--h-s-2);
+    border-right: 1px solid var(--h-line);
+}
+
+.atlas-readout > div:last-child {
+    border-right: 0;
+}
+
+.atlas-readout dt {
+    font: 400 10px / 1 var(--h-mono);
+    color: var(--h-ink-3);
+}
+
+.atlas-readout dd {
+    margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font: 500 var(--h-fs-sm) / 1.2 var(--h-mono);
+    font-variant-numeric: tabular-nums;
+    color: var(--h-ink-1);
+}
+
+.atlas-readout > .on dd {
+    color: var(--h-signal);
+}
+
+.atlas-readout > .warn dd {
+    color: var(--h-warn);
+}
+
+.atlas-env-sessions,
+.atlas-side section {
+    display: flex;
+    flex-direction: column;
+}
+
+.atlas-side {
+    display: flex;
+    flex-direction: column;
+    gap: var(--h-s-5);
+}
+
+.atlas-heading {
+    display: flex;
+    align-items: baseline;
+    margin: 0 0 var(--h-s-2);
+    font: 600 var(--h-fs-sm) / 1.2 var(--h-sans);
+    color: var(--h-ink-2);
+}
+
+.atlas-session {
+    display: flex;
+    align-items: center;
+    gap: var(--h-s-2);
+    min-width: 0;
+    min-height: 32px;
+    padding: 0 var(--h-s-2);
+    border: 0;
+    border-radius: var(--h-r-control);
+    background: none;
+    color: var(--h-ink-1);
+    font: 400 var(--h-fs-sm) / 1.3 var(--h-sans);
+    text-align: left;
+    cursor: pointer;
+}
+
+.atlas-session:hover {
+    background: color-mix(in oklab, var(--h-ink-1) 6%, transparent);
+}
+
+.atlas-key {
+    flex: none;
+    width: 16px;
+    font: 500 11px / 1 var(--h-mono);
+    color: var(--h-ink-3);
+    text-align: center;
+}
+
+.atlas-session-title {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.atlas-session-meta {
+    flex: none;
+    font: 400 11px / 1 var(--h-mono);
+    color: var(--h-ink-3);
+}
+
+.atlas-working {
+    color: var(--h-signal);
+}
+
+.atlas-empty,
+.atlas-quiet {
+    margin: 0;
+    color: var(--h-ink-3);
+    font-size: var(--h-fs-sm);
+}
+
+/* A narrower window keeps one column: the side list goes under the plates. */
+@media (max-width: 1279px) {
+    .atlas-body {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

@@ -1,0 +1,225 @@
+/* ─── Notices, sign-in, plain pages ────────────────────────── */
+
+/* Notices: small tiles that hang from the top edge, a state square in their level's color (the accent, a warning's
+ * yellow, an error's red) and a countdown line until they go. A tap dismisses one, or does what it offers (a chevron
+ * says so); on a phone, a swipe up puts it away. */
+.notices {
+    position: fixed;
+    left: 50%;
+    transform: translateX(-50%);
+    top: calc(env(safe-area-inset-top) + 0.6rem);
+    z-index: 40;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    width: min(calc(100vw - 20px), 440px);
+    pointer-events: none;
+}
+
+@media (min-width: 700px) {
+    .notices {
+        width: min(92vw, 400px);
+    }
+}
+
+.notice {
+    --level: var(--accent);
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: flex-start;
+    gap: 11px;
+    min-height: 44px;
+    padding: 12px 12px 13px 14px;
+    border-radius: var(--r-card);
+    background:
+        linear-gradient(100deg, color-mix(in srgb, var(--level) 9%, transparent), transparent 48%),
+        var(--panel);
+    box-shadow: var(--pop);
+    color: var(--text);
+    white-space: pre-line;
+    text-align: left;
+    font-size: 13.5px;
+    font-weight: 500;
+    line-height: 1.4;
+    pointer-events: auto;
+    -webkit-tap-highlight-color: transparent;
+    animation: toast-in 0.28s var(--ease-out);
+}
+
+.notice.warning {
+    --level: var(--warn);
+}
+
+.notice.error {
+    --level: var(--err);
+}
+
+/* The level, as the session list's state squares say a session's: a lit square with a soft halo. */
+.notice-mark {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    margin: 6px 1px 0;
+    border-radius: calc(var(--r-mark) - 0.5px);
+    background: var(--level);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--level) 18%, transparent);
+}
+
+.notice-text {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.notice > .icon {
+    flex: none;
+    margin-top: 2px;
+    color: var(--faint);
+    transition: color var(--t-hover) var(--ease-out);
+}
+
+.notice.acts > .icon {
+    color: var(--muted);
+}
+
+@media (hover: hover) {
+    .notice:hover {
+        background:
+            linear-gradient(
+                100deg,
+                color-mix(in srgb, var(--level) 12%, transparent),
+                transparent 55%
+            ),
+            var(--card);
+    }
+
+    .notice:hover > .icon {
+        color: var(--text);
+    }
+}
+
+.notice:active {
+    scale: 0.985;
+}
+
+.notice:focus-visible {
+    outline: 2px solid var(--accent-line);
+    outline-offset: 2px;
+}
+
+/* How long until it goes: a hairline in its level's color, shrinking from the right. */
+.notice::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 2px;
+    background: color-mix(in srgb, var(--level) 55%, transparent);
+    transform-origin: left;
+    animation: countdown var(--life, 4.5s) linear forwards;
+}
+
+.notice.held::after {
+    animation-play-state: paused;
+}
+
+@keyframes countdown {
+    to {
+        transform: scaleX(0);
+    }
+}
+
+/* Like the popovers' pop, but from above: the notice hangs from the top edge. `translate`, not `transform`, so one
+ * swiped away goes on up from where the finger left it. */
+@keyframes toast-in {
+    from {
+        opacity: 0;
+        translate: 0 -8px;
+        scale: 0.97;
+    }
+}
+
+@keyframes toast-out {
+    to {
+        opacity: 0;
+        translate: 0 -8px;
+        scale: 0.97;
+    }
+}
+
+.notice.leaving {
+    pointer-events: none;
+    animation: toast-out var(--t-out) linear forwards;
+}
+
+.account-cover[open] {
+    position: fixed;
+    inset: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    display: grid;
+    place-items: center;
+    background: var(--bg);
+    color: var(--text);
+}
+
+.signin,
+.plain {
+    max-width: 440px;
+    margin: 0 auto;
+    padding: 3rem 1.2rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.8rem;
+}
+
+.signin .pi.big {
+    font-size: 4rem;
+    text-align: center;
+}
+
+.signin h1,
+.plain h1 {
+    margin: 0;
+    text-align: center;
+    font-size: 1.4rem;
+}
+
+.plain form {
+    display: flex;
+    flex-direction: column;
+    gap: 0.8rem;
+}
+
+.plain label {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    color: var(--muted);
+}
+
+.plain button {
+    min-height: 42px;
+    background: var(--accent-fill);
+    color: var(--accent-ink);
+    font-weight: 600;
+    border-radius: calc(var(--r-control) + 1px);
+    padding: 10px 16px;
+}
+
+.plain h1,
+.signin h1 {
+    color: var(--text);
+    font-weight: 600;
+}
+
+body.plain-page {
+    height: auto;
+}

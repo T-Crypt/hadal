@@ -1,0 +1,907 @@
+/* ─── Launcher: sessions, actions, and themes, with visible search modes ─── */
+
+.launcher-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 45;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding: calc(env(safe-area-inset-top) + 11vh) 10px 10px;
+    background: var(--scrim);
+    animation: fade var(--t-fade) var(--ease-almost);
+}
+
+.launcher {
+    width: min(640px, 100%);
+    max-height: 74dvh;
+    display: flex;
+    flex-direction: column;
+    background: var(--h-glass);
+    backdrop-filter: var(--h-glass-blur);
+    -webkit-backdrop-filter: var(--h-glass-blur);
+    border-radius: var(--r-sheet);
+    box-shadow: var(--pop);
+    overflow: hidden;
+    animation: pop 0.28s var(--ease-out);
+    outline: none;
+}
+
+@supports not (backdrop-filter: blur(1px)) {
+    .launcher {
+        background: var(--h-depth-2);
+    }
+}
+
+.leaving.launcher-overlay {
+    animation: fade-out var(--t-out) linear forwards;
+    pointer-events: none;
+}
+
+.leaving .launcher {
+    animation: pop-out var(--t-out) linear forwards;
+}
+
+.launcher kbd {
+    padding: 4px 6px;
+    border: 1px solid var(--hair);
+    border-radius: var(--r-tag);
+    background: none;
+    font-size: 10.5px;
+    color: var(--faint);
+}
+
+.launcher-input {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 10px;
+    height: 58px;
+    padding: 0 12px 0 18px;
+    border-bottom: 1px solid var(--field-edge);
+    color: var(--accent);
+}
+
+.launcher-input .prompt {
+    font: 600 15px var(--mono);
+}
+
+.launcher-input input {
+    min-width: 0;
+    flex: 1;
+    border: 0;
+    background: none;
+    padding: 0;
+    font-size: 16px;
+    color: var(--text);
+}
+
+.launcher-input input:focus-visible {
+    outline: none;
+}
+
+.launcher-input input::placeholder {
+    color: var(--muted);
+}
+
+.launcher-escape {
+    color: var(--muted);
+}
+
+.launcher-close {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 32px;
+    height: 32px;
+    border-radius: var(--r-control);
+    color: var(--muted);
+}
+
+@media (hover: hover) {
+    .launcher-close:hover {
+        background: var(--hover);
+    }
+}
+
+.launcher-types {
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 10px 14px 4px;
+}
+
+.launcher-types button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 28px;
+    padding: 0 11px;
+    border: 1px solid transparent;
+    border-radius: var(--r-pill);
+    color: var(--muted);
+    font-size: 12.5px;
+    font-weight: 500;
+}
+
+.launcher-types button[aria-pressed="true"] {
+    background: var(--card-2);
+    border-color: var(--hair-2);
+    color: var(--text);
+}
+
+@media (hover: hover) {
+    .launcher-types button:hover {
+        background: var(--card-2);
+        border-color: var(--hair-2);
+        color: var(--text);
+    }
+}
+
+.launcher-types kbd {
+    padding: 0;
+    border: 0;
+    background: none;
+    font-size: 11px;
+    color: var(--faint);
+}
+
+.launcher-summary {
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 4px 18px 0;
+    min-height: 36px;
+    color: var(--faint);
+    font-size: 12px;
+}
+
+.launcher-summary .launcher-group {
+    flex: 1;
+    padding: 0;
+}
+
+.launcher-summary button {
+    min-height: 36px;
+    padding: 0.4rem;
+    color: var(--text);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.launcher-list {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 4px 8px 8px;
+    scroll-padding: 8px;
+}
+
+.launcher-list:empty {
+    flex: none;
+    padding: 0;
+}
+
+.launcher-group {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 12px 10px 5px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--faint);
+}
+
+.launcher-count {
+    font: 400 11px var(--mono);
+}
+
+.launcher-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 42px;
+    padding: 6px 10px;
+    border-radius: var(--r-control);
+    text-align: left;
+    color: var(--text);
+}
+
+.launcher-item.on {
+    background: var(--card-2);
+}
+
+.launcher-item .glyph {
+    width: 28px;
+    height: 28px;
+    flex: none;
+    display: grid;
+    place-items: center;
+    border-radius: calc(var(--r-row) - 1px);
+    background: var(--card);
+    color: var(--muted);
+}
+
+.launcher-item .main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    line-height: 1.35;
+}
+
+.launcher-title {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: 14px;
+    font-weight: 400;
+}
+
+.launcher-item .detail {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    min-width: 0;
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.launcher-path {
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.launcher-path.session-path {
+    font-family: var(--mono);
+}
+
+.launcher-state {
+    flex: none;
+    max-width: 50%;
+    height: 20px;
+    padding: 0 8px;
+    line-height: 20px;
+    border-radius: var(--r-pill);
+    background: var(--card);
+    color: var(--muted);
+    font-size: 11.5px;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.launcher-state.waiting {
+    background: var(--warn-soft);
+    color: var(--warn);
+}
+
+.launcher-state.working {
+    background: var(--accent-soft);
+    color: var(--accent);
+}
+
+.launcher-folder {
+    width: 9px;
+    height: 9px;
+    border-radius: var(--r-mark);
+    background: var(--folder);
+}
+
+.launcher-match-note {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-style: italic;
+}
+
+.launcher mark {
+    color: var(--text);
+    text-decoration-color: var(--accent);
+}
+
+.launcher-item .hint {
+    flex: none;
+    display: flex;
+    gap: 4px;
+    align-items: center;
+    font-size: 11px;
+    color: var(--faint);
+}
+
+.launcher-item .hint kbd {
+    color: inherit;
+}
+
+.launcher-item .swatch {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: 28px;
+    height: 28px;
+    flex: none;
+    border-radius: calc(var(--r-row) - 1px);
+    overflow: hidden;
+    box-shadow: 0 0 0 1px var(--hair-2);
+}
+
+.launcher-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.65rem;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 1.6rem 1rem;
+    color: var(--muted);
+    text-align: center;
+    font-size: 0.9rem;
+}
+
+.launcher-empty strong {
+    color: var(--text);
+    overflow-wrap: anywhere;
+}
+
+.launcher-empty .button {
+    min-height: 44px;
+    flex: none;
+    margin-top: 0.45rem;
+}
+
+.launcher-status {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.launcher-foot {
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    padding: 10px 18px;
+    border-top: 1px solid var(--hair);
+    font-size: 12px;
+    color: var(--faint);
+}
+
+.launcher-foot span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+}
+
+.launcher-foot kbd {
+    padding: 0;
+    border: 0;
+    color: inherit;
+}
+
+.launcher-prefix-help {
+    margin-left: auto;
+}
+
+.launcher-foot .launcher-touch-help {
+    display: none;
+}
+
+@media (pointer: coarse) {
+    .launcher-overlay {
+        padding: calc(env(safe-area-inset-top) + 16px) 8px calc(env(safe-area-inset-bottom) + 16px);
+    }
+    .launcher {
+        max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 32px);
+    }
+    .launcher-input {
+        padding: 0.5rem 0.7rem;
+        gap: 0.6rem;
+    }
+    .launcher-escape,
+    .launcher-types kbd,
+    .launcher-item .hint:has(kbd) {
+        display: none;
+    }
+    .launcher-types {
+        gap: 0.3rem;
+        padding: 0.5rem;
+    }
+    .launcher-close {
+        width: 44px;
+        height: 44px;
+    }
+    .launcher-types button {
+        height: auto;
+        flex: 1;
+        min-height: 44px;
+        padding-inline: 0.5rem;
+    }
+    .launcher-summary,
+    .launcher-summary button {
+        min-height: 44px;
+    }
+    .launcher-item {
+        min-height: 60px;
+        gap: 0.6rem;
+        padding-inline: 0.6rem;
+    }
+    .launcher-item .detail {
+        gap: 0.4rem;
+    }
+    .launcher-foot .launcher-key-help,
+    .launcher-foot .launcher-prefix-help {
+        display: none;
+    }
+    .launcher-foot .launcher-touch-help {
+        display: block;
+    }
+}
+
+/* Phones: a sheet from the bottom edge, as the app's other sheets are, with a grip to drag it back down. Its height
+   stays put as results come and go, so its top edge does not jump while typing. */
+@media (max-width: 699px) {
+    .launcher-overlay {
+        align-items: flex-end;
+        padding: calc(env(safe-area-inset-top) + 24px) env(safe-area-inset-right) 0
+            env(safe-area-inset-left);
+    }
+    .launcher {
+        position: relative;
+        width: 100%;
+        height: 86dvh;
+        max-height: none;
+        padding-bottom: env(safe-area-inset-bottom);
+        border-radius: calc(var(--r-sheet) + 8px) calc(var(--r-sheet) + 8px) 0 0;
+        box-shadow:
+            0 -1px 0 var(--hair-2),
+            0 -20px 40px -20px var(--sh);
+        animation: sheet-up var(--t-in) var(--ease-out);
+    }
+    .leaving .launcher {
+        animation: sheet-down var(--t-out) var(--ease-in-out) forwards;
+    }
+    .launcher-input {
+        padding-top: 20px;
+    }
+}
+
+/* ─── Appearance ───────────────────────────────────────────── */
+
+.theme-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 10px;
+}
+
+/* A theme card draws a tiny Hyprland desktop in its own palette: the card sets the --o-* colors it uses. */
+.theme-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    text-align: left;
+    gap: 8px;
+    padding: 8px 8px 10px;
+    border-radius: var(--r-window);
+    background: var(--o-bg);
+    color: var(--o-fg);
+    border: 1px solid color-mix(in srgb, var(--o-fg) 17%, transparent);
+    transition:
+        border-color var(--t-hover) var(--ease-out),
+        box-shadow var(--t-hover) var(--ease-out);
+}
+
+@media (hover: hover) {
+    .theme-card:hover {
+        border-color: var(--o-accent);
+    }
+}
+
+.theme-card:active {
+    transform: scale(0.97);
+}
+
+.theme-card.on {
+    border-color: var(--o-accent);
+    box-shadow:
+        0 0 0 2px var(--o-bg),
+        0 0 0 4px var(--o-accent);
+}
+
+.tc-desk {
+    display: flex;
+    gap: 5px;
+    height: 62px;
+    padding: 6px;
+    border-radius: 6px;
+    background: var(--o-bg-darker);
+}
+
+.tc-win {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 6px;
+    border-radius: 3px;
+    background: var(--o-bg);
+    border: 1px solid color-mix(in srgb, var(--o-fg) 13%, transparent);
+}
+
+.tc-win:first-child {
+    width: 34%;
+}
+
+.tc-win:last-child {
+    flex: 1;
+    border-color: var(--o-accent);
+}
+
+.tc-win i {
+    height: 4px;
+    border-radius: 2px;
+    background: var(--o-fg);
+    opacity: 0.4;
+}
+
+.tc-win i:nth-child(1) {
+    width: 80%;
+}
+
+.tc-win i:nth-child(2) {
+    width: 55%;
+}
+
+.tc-win i.lit {
+    margin-top: auto;
+    align-self: flex-end;
+    height: 8px;
+    border-radius: 3px;
+    background: var(--o-accent);
+    opacity: 1;
+    width: 30%;
+}
+
+.tc-name {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--o-fg-bright, var(--o-fg));
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.tc-name small {
+    font-weight: 400;
+    font-size: 11px;
+    color: inherit;
+    opacity: 0.6;
+}
+
+.tc-dots {
+    display: flex;
+    gap: 4px;
+}
+
+.tc-dots i {
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+}
+
+.theme-desktop {
+    grid-column: 1 / -1;
+    flex-direction: row;
+}
+
+.theme-desktop .tc-desk {
+    width: 42%;
+    flex: none;
+    height: auto;
+    min-height: 70px;
+}
+
+.theme-desktop .tc-text {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-width: 0;
+}
+
+.theme-desktop .tc-note {
+    padding: 0 0 0.45rem;
+    font-size: 0.68rem;
+    color: var(--o-fg);
+    opacity: 0.75;
+}
+
+.setting-row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: calc(12px * var(--space-y)) calc(14px * var(--space-x));
+    background: var(--o-bg);
+    font-size: 14px;
+}
+
+.setting-row .segmented {
+    align-self: center;
+    flex: none;
+}
+
+@media (max-width: 480px) {
+    .setting-row:has(.segmented) {
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+    .setting-row:has(.segmented) .setting-text {
+        flex-basis: 100%;
+    }
+}
+
+.setting-row .setting-text {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.setting-row .setting-text span:first-child {
+    color: var(--text);
+}
+
+.setting-row .setting-text span + span {
+    font-size: 12px;
+    color: var(--muted);
+}
+
+/* Appearance → Layout: a slot's items, each with arrows to move it and a switch to show it. */
+.slot-label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.slot-moves {
+    display: flex;
+    flex: none;
+}
+
+.slot-moves .icon-button {
+    width: 30px;
+    height: 30px;
+    color: var(--muted);
+}
+
+.slot-moves .icon-button:disabled {
+    opacity: 0.35;
+    cursor: default;
+}
+
+.slot-moves .slot-earlier {
+    transform: scaleX(-1);
+}
+
+.shortcuts {
+    display: grid;
+    grid-template-columns: 9.5rem 1fr;
+    gap: 8px 18px;
+    margin: 0;
+    font-size: 13.5px;
+    align-items: baseline;
+}
+
+.shortcuts dt {
+    display: flex;
+    gap: 0.2rem;
+    justify-content: flex-end;
+}
+
+.shortcuts dd {
+    margin: 0;
+    color: var(--body);
+}
+
+/* The theme: a card for each theme folder, in the app's own colors (a theme cannot be drawn small, as colors can). */
+.look-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    gap: 10px;
+}
+
+.look-card {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    min-height: 64px;
+    padding: 10px 12px;
+    text-align: left;
+    border-radius: var(--r-card);
+    background: var(--card);
+    border: 1px solid var(--hair-2);
+    transition: border-color var(--t-hover) var(--ease-out);
+}
+
+@media (hover: hover) {
+    .look-card:not(:disabled):hover {
+        border-color: var(--accent-line);
+    }
+}
+
+.look-card.on {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px var(--accent);
+}
+
+.look-card.broken {
+    cursor: default;
+    opacity: 0.8;
+}
+
+.look-name {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.4rem;
+    font-size: 13.5px;
+    font-weight: 500;
+    color: var(--text);
+}
+
+.look-name small {
+    font: 10.5px var(--mono);
+    color: var(--faint);
+}
+
+.look-detail {
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.look-problem {
+    font-size: 12px;
+    color: var(--err);
+}
+
+.look-tools,
+.look-duplicate {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: 10px 0 4px;
+}
+
+.look-duplicate input {
+    flex: 1;
+    min-width: 160px;
+}
+
+/* The owner's fonts for the theme in use: a menu each for words and code, ligatures, and a preview in them. */
+.font-tools {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 8px 12px;
+    margin: 10px 0 4px;
+}
+
+.font-menu {
+    display: grid;
+    grid-template-rows: auto 1fr;
+    gap: 4px;
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.font-menu .switch {
+    justify-self: start;
+}
+
+.font-ligatures {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.font-menu strong {
+    padding: 6px 0;
+    font-weight: 500;
+    color: var(--text);
+    font-size: 14px;
+}
+
+.font-title,
+.font-duplicate {
+    grid-column: 1 / -1;
+}
+
+.font-title {
+    margin: 4px 0 0;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+}
+
+.font-title em {
+    font-style: normal;
+    color: var(--accent);
+}
+
+.font-duplicate {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.font-duplicate .look-duplicate {
+    flex: 1;
+    margin: 0;
+}
+
+.text-size {
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.text-size-field {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.text-size-field input {
+    width: 4.5rem;
+    padding: 0.35rem 0.5rem;
+    text-align: right;
+    font-family: var(--mono);
+}
+
+@media (max-width: 480px) {
+    .setting-row:has(.text-size) {
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .setting-row:has(.text-size) .setting-text {
+        flex-basis: 100%;
+    }
+}
+
+.font-preview {
+    grid-column: 1 / -1;
+    padding: 10px 12px;
+    border: 1px solid var(--hair);
+    border-radius: var(--r-control);
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.font-preview code {
+    display: block;
+    margin-top: 4px;
+    font-family: var(--mono);
+    white-space: pre;
+    overflow-x: auto;
+}

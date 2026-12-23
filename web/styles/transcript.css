@@ -1,0 +1,1015 @@
+/* ─── Transcript ───────────────────────────────────────────── */
+
+.scroller {
+    flex: 1;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    /* Room for the scrollbar on both sides, kept whether or not it shows: the column stays put, centered over the
+     * message box, when a session long enough to scroll opens. */
+    scrollbar-gutter: stable both-edges;
+    position: relative;
+    /* The room it gives, for what may run wider than the column (a reply's code blocks and tables, below): the
+     * browser's own measure as it lays out, inside the scroll bar's gutters, so no script restyles the conversation
+     * after it is drawn. A fixed or sticky element in it keeps its place: inline-size containment makes neither a
+     * containing block nor a stacking context. */
+    container-type: inline-size;
+    padding-inline: var(--inset-l) var(--inset-r);
+}
+
+/* A column of turns: a person's message, what HADAL did, HADAL's reply, an approval, the live line. Its text size is
+ * Appearance's; the cards inside keep fixed sizes. */
+.transcript {
+    max-width: var(--transcript-width);
+    margin: 0 auto;
+    padding: calc(28px * var(--space-y)) calc(28px * var(--space-x)) calc(24px * var(--space-y));
+    padding-inline-start: calc(28px * var(--space-x) + var(--transcript-gutter));
+    display: flex;
+    flex-direction: column;
+    gap: calc(16px * var(--space-y));
+    font-size: var(--text-size, 15px);
+    line-height: var(--leading);
+}
+
+/* A session opened rises into place; on a phone, where the route slides it in, the slide alone (`transcript.js`). */
+.transcript.rising {
+    animation: rise-in 0.36s var(--ease-out);
+}
+
+/* Turns stand apart: 10px more before each message or report (less at a tighter density). */
+.transcript > :is(.user-row, .report, .report-group):not(:first-child) {
+    margin-top: calc(10px * var(--space-y));
+}
+
+@media (max-width: 699px) {
+    .transcript {
+        padding: calc(18px * var(--space-y)) calc(16px * var(--space-x)) calc(14px * var(--space-y));
+        padding-inline-start: calc(16px * var(--space-x) + var(--transcript-gutter));
+    }
+}
+
+/* What arrives while the session is open slides up into place: a message sent, or HADAL starting to answer. */
+.enter {
+    animation: rise-in 0.42s var(--ease-out) backwards;
+}
+
+/* What came while away, as a kept session catches up: it rises in as long as the column glides to it (`GLIDE_LONG_MS` in
+   transcript.js), in every motion but reduced. */
+:root:not([data-motion="reduced"]) .transcript.catching .enter {
+    animation-duration: 0.9s;
+}
+
+.empty {
+    display: grid;
+    place-items: center;
+    gap: 0.6rem;
+    padding: 3rem 1rem;
+    text-align: center;
+    color: var(--muted);
+}
+
+.empty .pi {
+    font-size: 3.2rem;
+    opacity: 0.8;
+}
+
+.breadcrumb {
+    align-self: flex-start;
+    text-align: left;
+    color: var(--accent);
+    font-size: 13px;
+    display: inline-flex;
+    gap: 0.25rem;
+    align-items: center;
+}
+
+.linked-sessions {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+}
+
+.linked-sessions .breadcrumb {
+    min-height: 40px;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+}
+
+/* The explicit parent route stays beside the message box on every layout, even when the dock scrolls. */
+.parent-session {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 44px;
+    padding: 8px 12px;
+    margin-bottom: 6px;
+    border: 1px solid var(--hair);
+    border-radius: var(--r-card);
+    background: var(--card);
+    color: var(--accent);
+    font-size: 12.5px;
+    text-align: left;
+}
+
+@media (hover: hover) {
+    .parent-session:hover {
+        background: var(--hover);
+    }
+}
+
+.parent-session > :not(.parent-session-title) {
+    flex-shrink: 0;
+}
+
+.parent-session-title {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--muted);
+}
+
+/* A person's message: a block of depth, with who and when over what they wrote. Their own sits right, at 60ch;
+ * other people's keep the left. Scoped to its row: the launcher's input has a `.prompt` of its own. */
+.user-row > .prompt {
+    display: flex;
+    flex-direction: column;
+    gap: calc(4px * var(--space-y));
+    padding: calc(10px * var(--space-y)) calc(14px * var(--space-x)) calc(12px * var(--space-y));
+    border-radius: var(--r-control);
+    background: color-mix(in oklab, var(--h-ink-1) 3%, transparent);
+    color: var(--text);
+    max-width: min(60ch, 100%);
+    transition: background-color var(--t-hover) var(--ease-out);
+}
+
+/* A log, not bubbles: your lines sit flush to the left, marked by a quiet signal rule and a fainter tint, so the
+ * whole column reads down one edge the way a control-room log does. */
+.user-row > .prompt[data-from="me"] {
+    border-left: 2px solid color-mix(in srgb, var(--accent) 55%, transparent);
+    background: color-mix(in oklab, var(--h-ink-1) 5%, transparent);
+    padding-left: 12px;
+}
+
+@media (max-width: 699px) {
+    .user-row > .prompt {
+        padding: calc(10px * var(--space-y)) calc(12px * var(--space-x)) calc(11px * var(--space-y));
+        border-radius: var(--r-control);
+    }
+}
+
+.user-row > .prompt.tappable {
+    cursor: pointer;
+}
+
+@media (hover: hover) {
+    .user-row > .prompt.tappable:hover {
+        background: color-mix(in oklab, var(--h-ink-1) 7%, transparent);
+    }
+}
+
+.prompt-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 8px;
+    min-width: 0;
+    font-size: 12.5px;
+    line-height: 22px;
+}
+
+/* Yours takes the accent, someone else's their color (`--who`), anyone else a quiet one. */
+.prompt-avatar {
+    overflow: hidden;
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--who) 20%, transparent);
+    color: var(--who);
+    font-size: 9.5px;
+    font-weight: 600;
+    line-height: 1;
+}
+
+.prompt-author {
+    font-weight: 600;
+    color: var(--text);
+}
+
+.prompt-time {
+    color: var(--faint);
+}
+
+.prompt-body {
+    min-width: 0;
+    padding-left: 30px;
+}
+
+.user-text {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    text-wrap: pretty;
+}
+
+/* Code a person wrote in backticks: as HADAL's replies show it (`.md code`, `.md pre`), sized like the message's text. */
+.user-text code {
+    padding: 2px 6px;
+    border-radius: var(--r-tag);
+    background: var(--card-2);
+    color: var(--text);
+    font: 0.83em var(--mono);
+}
+
+.user-text pre.user-code {
+    margin: 0.4rem 0;
+    padding: 10px 12px;
+    overflow-x: auto;
+    white-space: pre;
+    border: 1px solid var(--hair);
+    border-radius: var(--r-card);
+    background: var(--code-bg);
+    color: var(--body);
+    font: 0.83em / 1.6 var(--mono);
+}
+
+/* A linked session's message (`LinkedMessage`): an agent's, not a person's. A head that names the session over its text,
+ * a square mark in the color HADAL's thoughts use (people's marks are round), and a long message folded to its first lines. */
+.user-row > .prompt.linked-message {
+    gap: 0;
+    padding: 0;
+    overflow: hidden;
+    background: var(--bg);
+}
+
+@media (hover: hover) {
+    .user-row > .prompt.linked-message.tappable:hover {
+        background: var(--bg);
+    }
+
+    .user-row > .prompt.linked-message.tappable:hover .linked-head {
+        background: var(--card-2);
+    }
+}
+
+.linked-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 52px;
+    padding: calc(4px * var(--space-y)) 4px calc(4px * var(--space-y)) calc(12px * var(--space-x));
+    border-bottom: 1px solid var(--hair);
+    background: var(--card);
+    transition: background-color var(--t-hover) var(--ease-out);
+}
+
+.linked-mark {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: var(--r-control);
+    background: color-mix(in srgb, var(--spark) 16%, transparent);
+    color: var(--spark);
+}
+
+.linked-who {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    line-height: 1.3;
+}
+
+.linked-kicker {
+    display: flex;
+    gap: 6px;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.linked-tag {
+    color: var(--spark);
+    font-weight: 500;
+}
+
+/* Light themes' magenta can be faint as text on their ground: toward the foreground, as a thought's mark is. */
+:root[data-mode="light"] :is(.linked-mark, .linked-tag) {
+    color: color-mix(in oklab, var(--spark) 60%, var(--body));
+}
+
+.linked-name {
+    overflow: hidden;
+    color: var(--text);
+    font-size: 13.5px;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.linked-name.unknown {
+    color: var(--muted);
+    font-weight: 500;
+}
+
+.linked-open {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: var(--r-control);
+    color: var(--muted);
+    font-size: 12.5px;
+    transition:
+        background-color var(--t-hover) var(--ease-out),
+        color var(--t-hover) var(--ease-out);
+}
+
+@media (hover: hover) {
+    .linked-open:hover {
+        background: var(--hover);
+        color: var(--text);
+    }
+}
+
+.linked-open:active {
+    background: var(--pressed);
+}
+
+.linked-body {
+    min-width: 0;
+    padding: calc(12px * var(--space-y)) calc(16px * var(--space-x));
+    color: var(--body);
+}
+
+/* Its first line is its main point (agents write it first): it leads, when more follows. */
+.linked-body > .md > p:first-child:not(:last-child) {
+    color: var(--text);
+    font-weight: 500;
+}
+
+.linked-message.folds:not(.open) .linked-body {
+    max-height: 13.5em;
+    overflow: hidden;
+    mask-image: linear-gradient(to bottom, #000 70%, transparent);
+}
+
+.linked-more {
+    width: 100%;
+    min-height: 44px;
+    border-top: 1px solid var(--hair);
+    color: var(--muted);
+    font-size: 12.5px;
+}
+
+@media (hover: hover) {
+    .linked-more:hover {
+        background: var(--hover);
+        color: var(--text);
+    }
+}
+
+/* An input a module presents (`web.presentEntry`), folded: a card of one line, as HADAL's groups are, that opens to the
+ * message. It starts a turn like a person's message, and is a card like theirs, but quieter: nobody typed it. */
+.presented-input {
+    min-width: 0;
+    border: 1px solid var(--hair);
+    border-radius: var(--r-window);
+    background: var(--card);
+    overflow: hidden;
+}
+
+.presented-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    /* 40px, 35px, and 30px; a thumb's 34px at least on a touch screen. */
+    min-height: calc(22px + 18px * var(--space-y));
+    padding: 0 calc(14px * var(--space-x));
+    text-align: left;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--muted);
+    transition:
+        color var(--t-hover) var(--ease-out),
+        background-color var(--t-hover) var(--ease-out);
+}
+
+/* The line that opens it, and beside it the button for its message sheet (Show, Fold, Hide; Copy). */
+.presented-bar {
+    display: flex;
+    align-items: stretch;
+}
+
+.presented-bar > .presented-head {
+    flex: 1;
+    min-width: 0;
+}
+
+.presented-more {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: calc(22px + 18px * var(--space-y));
+    color: var(--faint);
+    transition:
+        color var(--t-hover) var(--ease-out),
+        background-color var(--t-hover) var(--ease-out);
+}
+
+@media (pointer: coarse) {
+    .presented-more {
+        width: max(34px, calc(22px + 18px * var(--space-y)));
+    }
+}
+
+.presented-more:focus-visible {
+    outline-offset: -2px;
+}
+
+.presented-input.open > .presented-bar {
+    border-bottom: 1px solid var(--hair);
+}
+
+/* Its chevron turns as other chevrons do (`.open > button > .chev`), one level further in. */
+.presented-input.open > .presented-bar > .presented-head > .chev {
+    transform: rotate(90deg);
+}
+
+.presented-body.tappable {
+    cursor: pointer;
+}
+
+@media (hover: hover) {
+    .presented-head:hover,
+    .presented-more:hover {
+        color: var(--text);
+        background: var(--hover);
+    }
+}
+
+/* Inside a card that cuts off what is past it. */
+.presented-head:focus-visible {
+    outline-offset: -2px;
+}
+
+/* The label, then the summary: one line that gives way at its end. */
+.presented-line {
+    flex: 1;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.presented-label {
+    color: var(--text);
+    font-weight: 600;
+}
+
+/* In a presented input's message sheet: how every input of its kind shows in this browser, between the message and
+ * what can be done with it. */
+.presented-choice {
+    margin: 0 0 12px;
+}
+
+/* In the queue too: the label, then its summary, quieter. */
+.queued-text .presented-summary {
+    color: var(--muted);
+}
+
+.presented-time {
+    flex: none;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    color: var(--faint);
+}
+
+/* Opened: the message, as a person's message shows its words. */
+.presented-body {
+    padding: calc(10px * var(--space-y)) calc(16px * var(--space-x)) calc(12px * var(--space-y))
+        calc(38px * var(--space-x));
+    color: var(--text);
+}
+
+.presented-body.unrolling {
+    animation: unroll var(--t-in) var(--ease-out);
+}
+
+@media (max-width: 699px) {
+    .presented-input {
+        border-radius: calc(var(--r-window) + 2px);
+    }
+
+    .presented-body {
+        padding-left: calc(14px * var(--space-x));
+    }
+}
+
+/* Shown open, a presented input is a message with its label beside who sent it. */
+.presented-tag {
+    padding: 0 7px;
+    border-radius: var(--r-pill);
+    background: var(--hover);
+    color: var(--muted);
+    font-size: 11.5px;
+    font-weight: 500;
+    line-height: 18px;
+}
+
+.transcript > .presented-hidden,
+.history > .presented-hidden {
+    height: 0;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+}
+
+.transcript > .presented-hidden:not(:first-child) {
+    margin-top: calc(-16px * var(--space-y));
+}
+
+.history > .presented-hidden:not(:first-child) {
+    margin-top: -16px;
+}
+
+.transcript > .presented-hidden:first-child:not(:has(+ .presented-hidden)) {
+    margin-bottom: calc(-16px * var(--space-y));
+}
+
+.history > .presented-hidden:first-child:not(:has(+ .presented-hidden)) {
+    margin-bottom: -16px;
+}
+
+/* What a PR watch or a webhook fenced for HADAL (a check's log, a post): a block of its own, scrolling past a few lines. */
+.fenced-data {
+    margin: 0.4rem 0;
+    border: 1px solid var(--hair);
+    border-radius: var(--r-control);
+    background: var(--code-bg);
+    overflow: hidden;
+}
+
+.fenced-label {
+    padding: 4px 12px;
+    border-bottom: 1px solid var(--hair);
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.fenced-data pre {
+    margin: 0;
+    padding: 8px 12px;
+    max-height: 14rem;
+    overflow: auto;
+    font: 12px / 1.55 var(--mono);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.attachments,
+.files {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+    margin-top: 0.35rem;
+}
+
+/* HADAL's words: plain prose, without a container. */
+.reply {
+    display: flex;
+    flex-direction: column;
+    gap: calc(10px * var(--space-y));
+    min-width: 0;
+    color: var(--body);
+}
+
+.reply > .md {
+    display: flex;
+    flex-direction: column;
+    gap: calc(12px * var(--space-y));
+}
+
+.reply > .md > *,
+.reply > .md > :where(.md-part) > * {
+    margin: 0;
+}
+
+.reply > .md :is(h1, h2, h3, h4) {
+    margin-top: calc(6px * var(--space-y));
+}
+
+.reply > .md li + li {
+    margin-top: calc(4px * var(--space-y));
+}
+
+.reply > .md p {
+    text-wrap: pretty;
+}
+
+.md {
+    overflow-wrap: anywhere;
+}
+
+.md > :first-child {
+    margin-top: 0;
+}
+
+.md > :last-child {
+    margin-bottom: 0;
+}
+
+.md p,
+.md ul,
+.md ol {
+    margin: 0.45rem 0;
+}
+
+/* Real lists, with a 20px column for the marker (`1.` or `•`), quiet. */
+.md ul,
+.md ol {
+    padding-left: 20px;
+}
+
+.md li::marker {
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.md h1,
+.md h2,
+.md h3,
+.md h4 {
+    margin: 0.9rem 0 0.4rem;
+    color: var(--text);
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+.md h1 {
+    font-size: 1.2em;
+}
+
+.md h2 {
+    font-size: 1.1em;
+}
+
+.md h3,
+.md h4 {
+    font-size: 1em;
+}
+
+.md code {
+    padding: 2px 6px;
+    border-radius: var(--r-tag);
+    background: var(--card-2);
+    color: var(--text);
+    font: 12.5px var(--mono);
+}
+
+.md strong {
+    color: var(--text);
+    font-weight: 600;
+}
+
+/*
+ * A reply's code blocks and tables may run wider than its words, up to the pane's room (the scroller's width, `cqi`)
+ * less the column's padding. A code block as wide as its longest line, at least the column's width, centered on the
+ * column; a table as wide as its cells, from the column's start toward the pane's edge. On a phone, and in a pane no
+ * wider than the column, the room is the column, so nothing changes.
+ */
+.transcript {
+    --wide-room: max(100%, calc(100cqi - 56px * var(--space-x) - var(--transcript-gutter)));
+}
+
+[data-part~="reply"] :is(.md, .md-part) > .code {
+    position: relative;
+    left: 50%;
+    width: max-content;
+    min-width: 100%;
+    max-width: var(--wide-room);
+    translate: -50%;
+}
+
+/* Words in a code block (a draft to copy, say) wrap in the column, as a reply's words do: a paragraph on one line would
+ * otherwise run the pane's width and still scroll sideways. A block with no language is text too, as its label says,
+ * unless the app draws it (a page or a picture: `data-kind`). */
+.code:not([data-kind])
+    > pre:is(
+        :not([data-lang]),
+        [data-lang="text" i],
+        [data-lang="txt" i],
+        [data-lang="plaintext" i],
+        [data-lang="markdown" i],
+        [data-lang="md" i]
+    ) {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+[data-part~="reply"]
+    :is(.md, .md-part)
+    > .code:not([data-kind]):has(
+        > pre:is(
+                :not([data-lang]),
+                [data-lang="text" i],
+                [data-lang="txt" i],
+                [data-lang="plaintext" i],
+                [data-lang="markdown" i],
+                [data-lang="md" i]
+            )
+    ) {
+    left: 0;
+    width: auto;
+    max-width: 100%;
+    translate: none;
+}
+
+[data-part~="reply"] :is(.md, .md-part) > table:not(.dv-table) {
+    width: max-content;
+    max-width: calc(100% + (var(--wide-room) - 100%) / 2);
+}
+
+/* A reply's own tables, in a card; a diff it shows draws its table itself. */
+.md table:not(.dv-table) {
+    display: block;
+    max-width: fit-content;
+    overflow-x: auto;
+    border: 1px solid var(--hair);
+    border-radius: var(--r-card);
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 0.93em;
+}
+
+.md table:not(.dv-table) :is(td, th) {
+    padding: 6px 12px;
+    text-align: left;
+    /* Words break only when longer than the cell can be, and a cell keeps room for a few words: a crowded table
+     * scrolls sideways instead of crushing its columns. */
+    overflow-wrap: break-word;
+    min-width: 12ch;
+}
+
+.md table:not(.dv-table) th {
+    background: var(--card);
+    color: var(--text);
+    font-weight: 600;
+}
+
+.md table:not(.dv-table) :is(td, th):not(:last-child) {
+    border-right: 1px solid var(--hair);
+}
+
+.md table:not(.dv-table) tr:not(:last-child) > :is(td, th) {
+    border-bottom: 1px solid var(--hair);
+}
+
+.md hr {
+    height: 0;
+    margin: 1.1em 0;
+    border: 0;
+    border-top: 1px solid var(--hair);
+}
+
+.md blockquote {
+    margin: 0.5rem 0;
+    padding-left: 0.8rem;
+    border-left: 2px solid var(--hair-2);
+    color: var(--muted);
+}
+
+/* A code block: a bar with its file or language and Copy, then the code. */
+.code {
+    position: relative;
+    margin: 0.5rem 0;
+    border: 1px solid var(--hair);
+    border-radius: var(--r-card);
+    background: var(--code-bg);
+    overflow: hidden;
+}
+
+.code-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 34px;
+    padding: 0 6px 0 14px;
+    border-bottom: 1px solid var(--hair);
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.code-lang {
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-transform: lowercase;
+}
+
+.code-head .copy {
+    flex: none;
+    height: 24px;
+    margin-left: auto;
+    padding: 0 9px;
+    border-radius: var(--r-seg);
+    font-size: 12px;
+    color: var(--muted);
+    transition:
+        color var(--t-hover) var(--ease-out),
+        background-color var(--t-hover) var(--ease-out);
+}
+
+@media (hover: hover) {
+    .code-head .copy:hover {
+        color: var(--text);
+        background: var(--hover);
+    }
+}
+
+.md pre {
+    margin: 0;
+    padding: 12px 14px;
+    overflow-x: auto;
+    border: 1px solid var(--hair);
+    border-radius: var(--r-card);
+    background: var(--code-bg);
+    font: 12.5px / 1.6 var(--mono);
+}
+
+.code pre {
+    border: 0;
+    border-radius: 0;
+    background: none;
+}
+
+.md pre code {
+    background: none;
+    padding: 0;
+    font-size: inherit;
+    color: var(--body);
+}
+
+/* In the conversation, code follows Appearance's text size, as the prose does: 12.5px at the usual 15px. */
+.transcript .md code,
+.transcript .md pre {
+    font-size: calc(var(--text-size, 15px) * 5 / 6);
+}
+
+.md.streaming > :last-child:not(.md-part)::after {
+    content: "█";
+    margin-left: 1px;
+    color: var(--accent);
+    animation: blink 1s steps(2) infinite;
+}
+
+@keyframes blink {
+    50% {
+        opacity: 0;
+    }
+}
+
+/* Chevrons turn instead of swapping: closed points right, open points down. */
+.chev {
+    transition: transform 0.3s var(--ease-out);
+}
+
+.open > button > .chev,
+.chev.open {
+    transform: rotate(90deg);
+}
+
+/* A panel opening below its header: revealed from the top down. */
+@keyframes unroll {
+    from {
+        clip-path: inset(0 0 100% 0);
+        opacity: 0.3;
+    }
+    to {
+        clip-path: inset(0 0 0 0);
+    }
+}
+
+/* Under HADAL's answers: reactions, then React, Discuss, Pin, Copy, and More. */
+.answer-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    min-height: 26px;
+    font-size: 12.5px;
+    line-height: 1.6;
+}
+
+.reaction {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 26px;
+    padding: 0 10px;
+    border: 1px solid var(--hair-2);
+    border-radius: var(--r-pill);
+    color: var(--text);
+    white-space: nowrap;
+    transition:
+        border-color var(--t-hover) var(--ease-out),
+        background-color var(--t-hover) var(--ease-out);
+}
+
+.reaction > span {
+    font: 11.5px var(--mono);
+}
+
+@media (hover: hover) {
+    .reaction:hover {
+        border-color: var(--edge);
+    }
+}
+
+.reaction.mine {
+    border-color: var(--accent-line);
+    background: var(--accent-soft);
+}
+
+.answer-actions > button.answer-tool,
+.reaction.add {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    flex: none;
+    height: 26px;
+    padding: 0 8px;
+    border: 0;
+    border-radius: var(--r-seg);
+    color: var(--muted);
+    white-space: nowrap;
+    transition:
+        color var(--t-hover) var(--ease-out),
+        background-color var(--t-hover) var(--ease-out),
+        opacity var(--t-fade) var(--ease-out);
+}
+
+@media (hover: hover) {
+    .answer-actions > button.answer-tool:hover,
+    .reaction.add:hover {
+        color: var(--text);
+        background: var(--hover);
+    }
+}
+
+/* With a mouse they show while the reply is hovered; touch screens always show them. */
+@media (hover: hover) and (pointer: fine) {
+    .reply .answer-actions > .answer-tool {
+        opacity: 0;
+        transition: opacity var(--t-fade) var(--ease-out);
+    }
+    .reply:hover .answer-actions > .answer-tool,
+    .answer-actions:focus-within > .answer-tool,
+    .answer-actions.picking > .answer-tool {
+        opacity: 1;
+    }
+}
+
+.reaction-host {
+    position: relative;
+    display: inline-flex;
+}
+
+/* The six emoji, in a popover over the button. */
+.reaction-picker {
+    position: absolute;
+    bottom: calc(100% + 6px);
+    left: 0;
+    z-index: 5;
+    display: flex;
+    gap: 2px;
+    padding: 4px;
+    border-radius: var(--r-card);
+    background: var(--panel);
+    box-shadow: var(--pop);
+    animation: pop 0.2s var(--ease-out);
+}
+
+.reaction-picker button {
+    width: 32px;
+    height: 32px;
+    border-radius: var(--r-row);
+    font-size: 17px;
+    line-height: 1;
+}
+
+@media (hover: hover) {
+    .reaction-picker button:hover {
+        background: var(--hover);
+    }
+}

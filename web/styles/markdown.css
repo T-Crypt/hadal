@@ -1,0 +1,175 @@
+/* ─── Syntax and rich markdown ─────────────────────────────── */
+
+/* Syntax colors: the --hl- colors, darker in light themes. */
+.hl-kw {
+    color: var(--hl-kw);
+}
+
+.hl-str {
+    color: var(--hl-str);
+}
+
+.hl-com {
+    color: var(--faint);
+    font-style: italic;
+}
+
+.hl-num,
+.hl-lit {
+    color: var(--hl-num);
+}
+
+.hl-fn {
+    color: var(--hl-fn);
+}
+
+.hl-type,
+.hl-attr {
+    color: var(--hl-type);
+}
+
+.hl-op,
+.hl-prop,
+.hl-meta {
+    color: var(--hl-op);
+}
+
+.hl-tag,
+.hl-re,
+.hl-var {
+    color: var(--hl-tag);
+}
+
+/* A run of HTML between the blocks the app draws itself: its children lay out as the reply's own. */
+.md-part {
+    display: contents;
+}
+
+.md > .md-part:first-child > :first-child {
+    margin-top: 0;
+}
+
+.md > .md-part:last-child > :last-child {
+    margin-bottom: 0;
+}
+
+.md.streaming > .md-part:last-child > :last-child::after {
+    content: "█";
+    margin-left: 1px;
+    color: var(--accent);
+    animation: blink 1s steps(2) infinite;
+}
+
+/* A code block that shows more than code: its bar also has what it can show, and Run. */
+.rich-tabs {
+    display: inline-flex;
+    margin-left: 0.4rem;
+    padding: 2px;
+    border-radius: var(--r-row);
+    background: var(--hover);
+}
+
+.rich-tabs button,
+.rich-run {
+    height: 22px;
+    padding: 0 8px;
+    border-radius: var(--r-seg);
+    font: inherit;
+    color: var(--muted);
+    transition:
+        color var(--t-hover) var(--ease-out),
+        background-color var(--t-hover) var(--ease-out);
+}
+
+@media (hover: hover) {
+    .rich-tabs button:hover,
+    .rich-run:hover {
+        color: var(--text);
+    }
+}
+
+.rich-tabs button.on {
+    color: var(--text);
+    background: var(--raised);
+}
+
+.rich-run {
+    background: var(--ok-soft);
+    color: var(--ok);
+}
+
+@media (hover: hover) {
+    .rich-run:hover {
+        color: var(--ok);
+    }
+}
+
+.rich-run.on {
+    background: var(--err-soft);
+    color: var(--err);
+}
+
+/* A page and an image, drawn as a browser would: on white, whatever the theme. */
+.html-preview,
+.run-frame {
+    display: block;
+    width: 100%;
+    border: 1px solid var(--hair);
+    border-radius: var(--r-card);
+    background: #fff;
+}
+
+/* Inside a code block's frame, its own border is the frame's. */
+.code > :is(.html-preview, .run-frame, .rich-svg, .rich-note) {
+    border: 0;
+    border-radius: 0;
+}
+
+.rich-svg {
+    display: block;
+    max-width: 100%;
+    max-height: 70vh;
+    padding: 0.6rem;
+    border: 1px solid var(--hair);
+    border-radius: var(--r-card);
+    background: #fff;
+    cursor: zoom-in;
+}
+
+.code.rich > .dv-block {
+    max-height: none;
+}
+
+.rich-note {
+    margin: 0;
+    padding: 0.6rem;
+    border: 1px solid var(--hair);
+    border-radius: var(--r-card);
+}
+
+/* A long code block, folded to its first lines until asked for the rest. */
+.code.long:not(.open) pre {
+    max-height: 22em;
+    overflow: hidden;
+    mask-image: linear-gradient(#000 75%, transparent);
+}
+
+.code-more {
+    display: block;
+    width: 100%;
+    padding: 6px;
+    border-top: 1px solid var(--hair);
+    background: var(--card);
+    color: var(--accent);
+    font: 12px var(--mono);
+}
+
+@media (hover: hover) {
+    .code-more:hover {
+        background: var(--hover);
+    }
+}
+
+.file-tools .button.on {
+    color: var(--err);
+}

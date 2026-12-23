@@ -1,0 +1,59 @@
+/* ─── Extensions' pages ──────────────────────────────────────── */
+
+/*
+ * A page an extension's browser module added, in the conversation's place as the subagents board is: the board's
+ * header, and what the extension draws below it, scrolling.
+ */
+.ext-page {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    background: var(--bg);
+    animation: fade var(--t-fade) var(--ease-almost);
+}
+
+.ext-page-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 1rem calc(1rem + var(--inset-r)) calc(env(safe-area-inset-bottom) + 1rem)
+        calc(1rem + var(--inset-l));
+}
+
+/*
+ * Extensions' rail buttons, together, after the app's own tools: they take the room they need, and a rail with more
+ * buttons than room scrolls as a whole (above).
+ */
+.rail-exts {
+    flex: none;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+}
+
+/* Inside the button, where the rail's edge does not cut it off. */
+.rail-exts .rail-button:focus-visible {
+    outline-offset: -1px;
+}
+
+/* An extension's badge may be text: it stays within its button, cut with an ellipsis. */
+.rail-ext .rail-count {
+    display: block;
+    max-width: 32px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-align: center;
+    line-height: 15px;
+}
+
+/* Safe mode, in the Extensions sheet: this tab loads no extension's browser part. */
+.safe-mode {
+    margin: 0 0 0.75rem;
+    padding: 0.5rem 0.65rem;
+    border: 1px solid var(--warn);
+}

@@ -1,0 +1,845 @@
+/* ─── Subagents board ─────────────────────────────────────────── */
+
+/*
+ * Every subagent in every session, in the conversation's place: a square each, a row per session, the bar of states
+ * that filters by one, what needs you, and the one selected. Phones: one column, and a bar at the bottom.
+ */
+.board {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    background: var(--bg);
+    animation: fade var(--t-fade) var(--ease-almost);
+}
+
+.board-head {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 62px;
+    padding: env(safe-area-inset-top) calc(12px + var(--inset-r)) 0 calc(22px + var(--inset-l));
+    border-bottom: 1px solid var(--hair);
+}
+
+.board-title {
+    flex: 1;
+    min-width: 0;
+}
+
+.board-title h2 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--text);
+}
+
+.board-sub {
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.board-search {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 240px;
+    height: 34px;
+    padding: 0 10px;
+    border-radius: var(--r-control);
+    background: var(--card);
+    border: 1px solid var(--hair);
+    color: var(--muted);
+    transition: border-color var(--t-hover) var(--ease-out);
+}
+
+.board-search.filled,
+.board-search:focus-within {
+    border-color: var(--accent-line);
+}
+
+.board-search input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    font-size: 13px;
+    color: var(--text);
+}
+
+.board-search-row {
+    flex: none;
+    padding: 10px 12px 0;
+}
+
+.board-search-row .board-search {
+    width: 100%;
+}
+
+/* A state's color drives the mark, cell, and detail pill. */
+.board-mark,
+.board-cell,
+.board-detail-state {
+    --state: var(--muted);
+}
+
+:is(.board-mark, .board-cell, .board-detail-state).waiting {
+    --state: var(--warn);
+}
+:is(.board-mark, .board-cell, .board-detail-state).failed {
+    --state: var(--err);
+}
+:is(.board-mark, .board-cell, .board-detail-state).working {
+    --state: var(--accent);
+}
+:is(.board-mark, .board-cell, .board-detail-state).done {
+    --state: var(--ok);
+}
+
+.board-mark {
+    flex: none;
+    width: 10px;
+    height: 10px;
+    display: grid;
+    place-items: center;
+    border-radius: var(--r-mark);
+    background: var(--state);
+    color: var(--accent-ink);
+    font: 600 8px/1 var(--mono);
+}
+
+/* How many are in each state, as one bar, and a legend that filters by one. */
+.board-summary-bar {
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 16px 22px 0;
+}
+
+.board-states {
+    display: flex;
+    gap: 3px;
+    height: 8px;
+    border-radius: calc(var(--r-tag) - 1px);
+    overflow: hidden;
+}
+
+.board-state {
+    flex-basis: 0;
+    transition: opacity var(--t-fade) var(--ease-almost);
+}
+
+.board-state.waiting {
+    background: var(--warn);
+}
+
+.board-state.failed {
+    background: var(--err);
+}
+
+.board-state.working {
+    background: var(--accent);
+}
+
+.board-state.stopped {
+    background: var(--line-strong);
+}
+
+.board-state.done {
+    background: var(--ok);
+}
+
+.board-state.dim {
+    opacity: 0.25;
+}
+
+.board-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.board-filter {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    height: 30px;
+    padding: 0 11px;
+    border: 1px solid var(--hair);
+    border-radius: var(--r-pill);
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--text);
+    transition: background-color var(--t-hover) var(--ease-out);
+}
+
+.board-filter.on {
+    background: var(--card-2);
+    border-color: var(--hair-2);
+}
+
+@media (hover: hover) {
+    .board-filter:hover {
+        background: var(--card-2);
+        border-color: var(--hair-2);
+    }
+}
+
+.board-filter .board-mark {
+    width: 8px;
+    height: 8px;
+    border-radius: calc(var(--r-mark) - 0.5px);
+}
+
+.board-filter-count {
+    font: 400 11px var(--mono);
+    font-variant-numeric: tabular-nums;
+    color: var(--muted);
+}
+
+.board-body {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    gap: 16px;
+    padding: 16px calc(22px + var(--inset-r)) 22px calc(22px + var(--inset-l));
+}
+
+.board-main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.board-map {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 4px;
+    scroll-padding: 4px;
+}
+
+.board-empty {
+    padding: 1.2rem 0;
+    color: var(--muted);
+    font-size: 0.85rem;
+}
+
+/* A session: its title and how its subagents are, a square for each, and a sub-tile for each at work. */
+.board-row {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    margin-bottom: 8px;
+    padding: 12px 14px;
+    border: 1px solid var(--hair);
+    border-radius: var(--r-card);
+    transition: opacity var(--t-fade) var(--ease-almost);
+}
+
+.board-row-head {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+/* The subagents at work in it: what each does now, at a glance, without opening one. */
+.board-live {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 8px;
+    padding-top: 10px;
+    border-top: 1px solid var(--hair);
+}
+
+.board-live-more {
+    grid-column: 1 / -1;
+    justify-self: start;
+    min-height: 28px;
+    padding: 4px 10px;
+    border: 1px solid var(--hair);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--muted);
+    font: 500 12px / 1.4 var(--sans);
+    cursor: pointer;
+    transition:
+        background-color var(--t-hover) var(--ease-out),
+        color var(--t-hover) var(--ease-out);
+}
+
+@media (hover: hover) {
+    .board-live-more:hover {
+        background: var(--hover);
+        color: var(--text);
+    }
+}
+
+.board-session {
+    flex: 1;
+    min-width: 100px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    text-align: left;
+}
+
+.board-session-title {
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+}
+
+.board-session-name {
+    min-width: 0;
+    font-size: 13.5px;
+    font-weight: 500;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transition: color var(--t-hover) var(--ease-out);
+}
+
+@media (hover: hover) {
+    .board-session:hover .board-session-name {
+        color: var(--accent);
+    }
+}
+
+.board-summary {
+    max-width: 100%;
+    padding-left: 17px;
+    font-size: 12px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.board-summary.waiting {
+    color: var(--warn);
+}
+
+.board-summary.failed {
+    color: var(--err);
+}
+
+.board-summary.working {
+    color: var(--accent);
+}
+
+.board-cells {
+    flex: 0 1 auto;
+    max-width: 60%;
+    display: flex;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    justify-content: flex-end;
+    gap: 6px;
+}
+
+/* A session's finished subagents left off the board, counted: "+12". */
+.board-older {
+    align-self: center;
+    margin-left: 3px;
+    color: var(--muted);
+    font: 11px var(--mono);
+}
+
+.board-cell {
+    flex: none;
+    width: 30px;
+    height: 30px;
+    display: grid;
+    place-items: center;
+    border: 1px solid color-mix(in srgb, var(--state) 40%, transparent);
+    border-radius: calc(var(--r-row) - 1px);
+    background: color-mix(in srgb, var(--state) 14%, transparent);
+    outline-offset: 2px;
+    transition: opacity var(--t-fade) var(--ease-almost);
+}
+
+@media (hover: hover) {
+    .board-cell:hover {
+        border-color: var(--state);
+    }
+}
+
+.board-cell.on {
+    outline: 2px solid var(--state);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--state) 14%, transparent);
+}
+
+.board-cell.dim {
+    opacity: 0.25;
+}
+
+.board-cell-core {
+    width: 8px;
+    height: 8px;
+    border-radius: calc(var(--r-mark) - 0.5px);
+    background: var(--state);
+    color: var(--accent-ink);
+    font: 600 8px/1 var(--mono);
+}
+
+.board-cell.working .board-cell-core {
+    animation: pulse 1.4s ease-in-out infinite;
+}
+
+/* What the square under the mouse does, or the selected one's. */
+.board-status {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 30px;
+    padding: 0 4px;
+    font-size: 11.5px;
+    white-space: nowrap;
+    overflow: hidden;
+}
+
+.board-status .board-mark {
+    width: 8px;
+    height: 8px;
+}
+
+.board-status-name {
+    font: 600 11.5px var(--mono);
+    color: var(--text);
+}
+
+.board-status-when {
+    color: var(--muted);
+}
+
+.board-status-line {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--muted);
+}
+
+.board-status-line.working,
+.board-status-line.stopped,
+.board-status-line.done {
+    color: var(--body);
+}
+
+.board-status-line.waiting {
+    color: var(--warn);
+}
+
+.board-status-line.failed {
+    color: var(--err);
+}
+
+.board-keys {
+    flex: none;
+    margin-left: auto;
+    color: var(--faint);
+}
+
+/* The side: what needs you, then the one selected. */
+.board-side {
+    flex: none;
+    width: 300px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    overflow-y: auto;
+}
+
+.board-needs {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.board-needs .label {
+    margin: 0 0 2px;
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: normal;
+    text-transform: none;
+}
+
+.board-needs-count {
+    font-family: var(--mono);
+    color: var(--warn);
+}
+
+.board-need {
+    display: grid;
+    grid-template-columns: 14px minmax(0, 1fr);
+    align-items: center;
+    gap: 0 8px;
+    padding: 8px;
+    border-radius: var(--r-row);
+    text-align: left;
+    border: 1px solid transparent;
+    transition: background-color var(--t-hover) var(--ease-out);
+}
+
+@media (hover: hover) {
+    .board-need:hover {
+        background: var(--hover);
+    }
+}
+
+.board-need.on {
+    background: var(--accent-soft);
+    border-color: var(--accent-line);
+}
+
+.board-need-main {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.board-need-head {
+    font-size: 13px;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.board-need-head b {
+    font-weight: 600;
+}
+
+.board-need.waiting .board-need-what {
+    color: var(--warn);
+}
+
+.board-need.failed .board-need-what {
+    color: var(--err);
+}
+
+.board-need-session {
+    font-size: 12px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.board-detail {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 16px;
+    border: 1px solid var(--hair);
+    border-radius: var(--r-window);
+    background: var(--card);
+}
+
+.board-detail-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+}
+
+.board-detail-name {
+    min-width: 0;
+    font: 600 14px var(--mono);
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.board-detail-state {
+    flex: none;
+    margin-left: auto;
+    padding: 2px 9px;
+    border-radius: var(--r-pill);
+    background: color-mix(in srgb, var(--state) 14%, transparent);
+    color: var(--state);
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.board-facts {
+    display: grid;
+    grid-template-columns: 72px minmax(0, 1fr);
+    gap: 8px 12px;
+    font-size: 13px;
+}
+
+.board-facts > span:not([class]) {
+    color: var(--muted);
+}
+
+.board-link {
+    min-width: 0;
+    text-align: left;
+    color: var(--accent);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+@media (hover: hover) {
+    .board-link:hover {
+        text-decoration: underline;
+        text-underline-offset: 2px;
+    }
+}
+
+.board-when {
+    font-family: var(--mono);
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+}
+
+.board-model {
+    font-family: var(--mono);
+    overflow-wrap: anywhere;
+}
+
+.board-asked {
+    color: var(--body);
+    text-wrap: pretty;
+    overflow-wrap: anywhere;
+}
+
+.board-now {
+    color: var(--text);
+    overflow-wrap: anywhere;
+}
+
+.board-now.waiting {
+    color: var(--warn);
+}
+
+.board-error {
+    font: 12px/1.5 var(--mono);
+    color: var(--err);
+    overflow-wrap: anywhere;
+}
+
+.board-detail .agent-chip {
+    align-self: flex-start;
+}
+
+.board-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.board-actions .button {
+    min-height: 36px;
+    padding: 0 14px;
+    font-size: 13px;
+}
+
+@media (hover: hover) {
+    .board-stop:hover {
+        border-color: var(--err);
+        color: var(--err);
+    }
+}
+
+.board-actions .button.primary {
+    flex: 1;
+}
+
+/* Phones: one column, what needs you first, thumb-sized squares, and the one selected in a bar at the bottom. */
+.board-list {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 12px calc(12px + var(--inset-r)) 16px calc(12px + var(--inset-l));
+}
+
+/* Room under the last row for the bar over it. */
+.board-list.with-bar {
+    padding-bottom: 200px;
+}
+
+.board.phone .board-needs {
+    gap: 2px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--hair);
+}
+
+.board.phone .board-needs .label {
+    margin-bottom: 4px;
+}
+
+.board.phone .board-need {
+    gap: 0 10px;
+    min-height: 44px;
+    padding: 4px 8px;
+}
+
+.board.phone .board-need-head {
+    font-size: 0.84rem;
+}
+
+.board.phone .board-need-session {
+    font-size: 0.7rem;
+}
+
+.board.phone .board-row {
+    gap: 8px;
+    padding: 12px;
+}
+
+.board.phone .board-row-head {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+}
+
+.board.phone .board-live {
+    grid-template-columns: 1fr;
+}
+
+.board.phone .board-session {
+    min-height: 24px;
+    justify-content: center;
+}
+
+.board.phone .board-session-title {
+    gap: 8px;
+}
+
+.board.phone .board-session-name {
+    font-size: 0.84rem;
+}
+
+.board.phone .board-summary {
+    flex: none;
+    margin-left: auto;
+    padding-left: 0;
+    font-size: 0.68rem;
+}
+
+.board.phone .board-cells {
+    max-width: none;
+    justify-content: flex-start;
+    gap: 6px;
+}
+
+.board.phone .board-cell {
+    width: 40px;
+    height: 40px;
+}
+
+.board-bar {
+    position: absolute;
+    left: calc(8px + var(--inset-l));
+    right: calc(8px + var(--inset-r));
+    bottom: 8px;
+    z-index: 3;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px 12px calc(env(safe-area-inset-bottom) + 14px);
+    border: 1px solid var(--hair-2);
+    border-radius: var(--r-sheet);
+    background: var(--bg);
+    box-shadow: var(--pop);
+    animation: pop var(--t-in) var(--ease-out);
+}
+
+.board-bar-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.board-bar .board-detail-name {
+    font-size: 14px;
+}
+
+.board-bar .board-detail-state {
+    margin-left: 0;
+    font-size: 11px;
+}
+
+.board-bar-when {
+    margin-left: auto;
+    font-size: 0.72rem;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.board-bar-close {
+    flex: none;
+    width: 32px;
+    height: 32px;
+    display: grid;
+    place-items: center;
+    border-radius: var(--r-row);
+    margin: -6px -6px -6px 0;
+    color: var(--body);
+}
+
+.board-bar-session {
+    font-size: 0.74rem;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.board-bar-line {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    font-size: 13px;
+    color: var(--body);
+    overflow-wrap: anywhere;
+}
+
+.board-bar-line.waiting {
+    color: var(--warn);
+}
+
+.board-bar-line.failed {
+    color: var(--err);
+}
+
+.board-bar-actions {
+    display: flex;
+    gap: 6px;
+}
+
+.board-bar-actions .button {
+    height: 44px;
+    font-size: 0.86rem;
+}
+
+.board-bar-actions .button.primary {
+    flex: 1;
+}
+
+.board-bar-actions .button:not(.primary) {
+    flex: none;
+    width: 96px;
+}

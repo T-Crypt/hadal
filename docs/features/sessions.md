@@ -79,6 +79,15 @@ How HADAL keeps work, how a session changes, and how people share one.
 - Sessions with a run in progress, already archived sessions, and sessions with repeating schedules stay as they are.
 - Menu → Extensions → Auto-archive sets the idle days, from 0 to 3650. 0 turns auto-archive off.
 
+## Bulk archive
+
+- The archive button in the session list's head opens **Bulk archive**. It matches active sessions the person can see by older-than days (default 30; 0 or empty for any age), folder contains, model contains, and words in the title, folder, or model.
+- Before anything changes, a dry run counts the matching sessions and says how many busy sessions and sessions with repeating schedules will be skipped. Confirm with **Archive N sessions**.
+- It archives in batches of 50 commits. The active list and archive count update once per batch, not once per session. If a later batch fails, finished batches stay archived, the result says how many were archived and how many remain, and the run stops; nothing is rolled back or deleted.
+- It only sets the archived flag. `updatedAt`, messages, documents, folder-lock seals, and schedules stay as they were. Busy sessions, sessions with repeating schedules, Lantern, already archived sessions, and sessions outside the person's access are not archived. One-time schedules do not block it.
+- Archived sessions are reversible with the existing Unarchive action and undo notices in the Archived tab, and the dialog refreshes the archive page after a run.
+- API: `POST /api/sessions/archive` with optional `{ dryRun, olderThanDays, folder, model, q }` returns `{ dryRun, matched, skipped: { busy, repeating }, eligible, archived, archivedIds, batches, remaining, remainingIds, error? }`. It needs steering rights (`requireSteer`); a scoped person matches only their sessions. `dryRun: true` changes nothing. The route is registered before `POST /api/sessions/:id` so `archive` is not read as a session id.
+
 ## Done when
 
 - `/until npm test`: after each of HADAL's answers, the check runs in the session's folder.

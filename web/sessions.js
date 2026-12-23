@@ -23,6 +23,7 @@ import {
     attempt,
     canSteer,
     chatReadStored,
+    closeSheet,
     collab,
     navigate,
     notify,
@@ -53,10 +54,12 @@ import {
     formatWhen,
     html,
     Icon,
+    Loader,
     memo,
     NO_HOVER,
     railState,
     scrimPress,
+    Sheet,
     shortPath,
     Slide,
     timeAgo,
@@ -200,6 +203,318 @@ export async function setArchived(ids, archived, { undo = true } = {}) {
             () => navigate(kept[0].id, { sheet: { type: "schedules" } }),
         );
     }
+}
+
+const BULK_ARCHIVE_DEFAULTS = { days: "30", folder: "", model: "", q: "" };
+
+/** The bulk archive request for a dialog form, or null when the days field is not a number of days. */
+function bulkCriteriaOf(form) {
+    const criteria = {};
+    const days = form.days.trim();
+
+    if (days !== "") {
+        const value = Number(days);
+
+        if (!Number.isFinite(value) || value < 0) {
+            return null;
+        }
+
+        criteria.olderThanDays = value;
+    }
+
+    if (form.folder.trim() !== "") {
+        criteria.folder = form.folder.trim();
+    }
+
+    if (form.model.trim() !== "") {
+        criteria.model = form.model.trim();
+    }
+
+    if (form.q.trim() !== "") {
+        criteria.q = form.q.trim();
+    }
+
+    return criteria;
+}
+
+const plural = (count, word) =>
+    `${count} ${word}${count === 1 ? "" : word === "batch" ? "es" : "s"}`;
+
+function skippedText(skipped) {
+    const parts = [];
+
+    if (skipped.busy > 0) {
+        parts.push(`${plural(skipped.busy, "busy session")}`);
+    }
+
+    if (skipped.repeating > 0) {
+        parts.push(
+            `${skipped.repeating} with repeating schedule${skipped.repeating === 1 ? "" : "s"}`,
+        );
+    }
+
+    return parts.join(" and ");
+}
+
+/**
+ * Bulk archive: choose which active sessions match (idle days, folder, model, or words), see the count from a dry run,
+ * confirm, and watch the result as each batch of 50 updates the session list. Nothing is deleted; archived sessions
+ * come back from the Archived tab.
+ */
+export function BulkArchiveSheet() {
+    const [form, setForm] = useState(BULK_ARCHIVE_DEFAULTS);
+    const [preview, setPreview] = useState(null);
+    const [checking, setChecking] = useState(true);
+    const [running, setRunning] = useState(false);
+    const [result, setResult] = useState(null);
+    const [error, setError] = useState(null);
+    const alive = useRef(true);
+    const criteria = bulkCriteriaOf(form);
+    const key = criteria === null ? "invalid" : JSON.stringify(criteria);
+
+    useEffect(
+        () => () => {
+            alive.current = false;
+        },
+        [],
+    );
+
+    useEffect(() => {
+        setResult(null);
+
+        if (criteria === null) {
+            setPreview(null);
+            setChecking(false);
+            setError("Enter idle days as a number, 0 or more.");
+
+            return undefined;
+        }
+
+        let cancelled = false;
+
+        setPreview(null);
+        setChecking(true);
+        setError(null);
+
+        const timer = setTimeout(() => {
+            actions.archiveSessions({ ...criteria, dryRun: true }).then(
+                (answer) => {
+                    if (!cancelled) {
+                        setPreview(answer);
+                        setChecking(false);
+                    }
+                },
+                (failure) => {
+                    if (!cancelled) {
+                        setPreview(null);
+                        setChecking(false);
+                        setError(failure?.message ?? String(failure));
+                    }
+                },
+            );
+        }, 250);
+
+        return () => {
+            cancelled = true;
+            clearTimeout(timer);
+        };
+    }, [key]);
+
+    const update = (field, value) => {
+        setForm((before) => ({ ...before, [field]: value }));
+    };
+
+    const confirm = async () => {
+        if (criteria === null || preview === null || preview.eligible === 0 || running) {
+            return;
+        }
+
+        setRunning(true);
+        setResult(null);
+        setError(null);
+
+        try {
+            const answer = await actions.archiveSessions(criteria);
+
+            if (alive.current) {
+                setResult(answer);
+            }
+
+            if (answer.archived > 0) {
+                notify(
+                    "info",
+                    `Archived ${plural(answer.archived, "session")}. Bring them back from the Archived tab.`,
+                );
+                void loadArchivePage({ query: store.state.archive.query, reset: true });
+            }
+
+            if (answer.error !== undefined) {
+                notify(
+                    "error",
+                    `Bulk archive stopped after ${plural(answer.archived, "session")}: ${answer.error}`,
+                );
+            }
+        } catch (failure) {
+            const message = failure?.message ?? String(failure);
+
+            if (alive.current) {
+                setError(message);
+            }
+
+            notify("error", message);
+        } finally {
+            if (alive.current) {
+                setRunning(false);
+            }
+        }
+    };
+
+    const activeIds = new Set(store.state.sessions.map((session) => session.id));
+    const doneNow =
+        running && preview !== null
+            ? preview.remainingIds.filter((id) => !activeIds.has(id)).length
+            : 0;
+    const skippedTotal = preview === null ? 0 : preview.skipped.busy + preview.skipped.repeating;
+
+    return html`<${Sheet}
+        title="Bulk archive"
+        onClose=${running ? () => {} : closeSheet}
+    >
+        <p class="muted small">
+            Archives active sessions you can see that match. Only the archived flag changes: nothing is deleted, and
+            sessions with a run in progress or a repeating schedule are skipped. Bring sessions back from the Archived
+            tab.
+        </p>
+        <div class="field">
+            <div class="label">Older than (days)</div>
+            <input
+                autofocus
+                type="number"
+                min="0"
+                step="1"
+                inputmode="numeric"
+                aria-label="Older than days"
+                data-part="bulk-days"
+                value=${form.days}
+                disabled=${running}
+                placeholder="any age"
+                onInput=${(event) => update("days", event.currentTarget.value)}
+            />
+        </div>
+        <div class="field">
+            <div class="label">Folder contains (optional)</div>
+            <input
+                aria-label="Folder contains"
+                data-part="bulk-folder"
+                value=${form.folder}
+                disabled=${running}
+                placeholder="any folder"
+                onInput=${(event) => update("folder", event.currentTarget.value)}
+            />
+        </div>
+        <div class="field">
+            <div class="label">Model contains (optional)</div>
+            <input
+                aria-label="Model contains"
+                data-part="bulk-model"
+                value=${form.model}
+                disabled=${running}
+                placeholder="any model"
+                onInput=${(event) => update("model", event.currentTarget.value)}
+            />
+        </div>
+        <div class="field">
+            <div class="label">Words in title, folder, or model (optional)</div>
+            <input
+                aria-label="Words in title, folder, or model"
+                data-part="bulk-words"
+                value=${form.q}
+                disabled=${running}
+                placeholder="any title or folder"
+                onInput=${(event) => update("q", event.currentTarget.value)}
+            />
+        </div>
+        ${checking && !running && html`<${Loader} label="Counting matches" />`}
+        ${
+            error !== null &&
+            !running &&
+            html`<p class="muted small" data-part="bulk-error" role="alert">${error}</p>`
+        }
+        ${
+            preview !== null &&
+            !running &&
+            error === null &&
+            html`<div class="bulk-preview" data-part="bulk-preview" role="status">
+                ${
+                    preview.matched === 0
+                        ? html`<p>No active sessions match.</p>`
+                        : html`<p>
+                              <b>${plural(preview.matched, "session")} match.</b>
+                              ${
+                                  preview.eligible === 0
+                                      ? `Nothing to archive: ${skippedText(preview.skipped)} ${skippedTotal === 1 ? "is" : "are"} skipped.`
+                                      : `${plural(preview.eligible, "session")} will be archived${
+                                            skippedTotal > 0
+                                                ? `; ${skippedText(preview.skipped)} ${skippedTotal === 1 ? "is" : "are"} skipped`
+                                                : ""
+                                        }.`
+                              }
+                          </p>`
+                }
+            </div>`
+        }
+        ${
+            running &&
+            preview !== null &&
+            html`<p class="muted small" data-part="bulk-progress" role="status" aria-live="polite">
+                Archiving… ${doneNow} of ${preview.eligible}.
+            </p>`
+        }
+        ${
+            result !== null &&
+            html`<div class="bulk-result" data-part="bulk-result" role="status">
+                ${
+                    result.error !== undefined
+                        ? html`<p>
+                              <b>Archived ${result.archived} of ${result.eligible} sessions in ${plural(result.batches, "batch")}.</b>
+                              ${result.remaining} remain active.
+                          </p>
+                          <p class="muted small">Stopped: ${result.error}</p>
+                          <p class="muted small">Finished batches stay archived. Nothing was rolled back or deleted.</p>`
+                        : html`<p>
+                              <b>Archived ${plural(result.archived, "session")} in ${plural(result.batches, "batch")}.</b>
+                          </p>
+                          <p class="muted small">Nothing was deleted. Bring them back from the Archived tab.</p>`
+                }
+                ${
+                    skippedTotal > 0 &&
+                    html`<p class="muted small">Skipped ${skippedText(result.skipped)}.</p>`
+                }
+            </div>`
+        }
+        <div class="sheet-actions">
+            <button class="button" onClick=${closeSheet} disabled=${running}>
+                ${result === null ? "Cancel" : "Close"}
+            </button>
+            ${
+                result === null &&
+                html`<button
+                    class="button primary"
+                    data-part="bulk-confirm"
+                    disabled=${checking || running || preview === null || preview.eligible === 0}
+                    onClick=${confirm}
+                >
+                    ${
+                        running
+                            ? "Archiving…"
+                            : preview !== null && preview.eligible > 0
+                              ? `Archive ${plural(preview.eligible, "session")}`
+                              : "Archive"
+                    }
+                </button>`
+            }
+        </div>
+    <//>`;
 }
 
 /**
@@ -2606,6 +2921,18 @@ function AllSessions({ compact = false }) {
         <div class="sessions-head">
             <span class="sessions-name" data-part="session-list-title">Sessions</span>
             <span class="sessions-count">${sessionsLoaded ? count : ""}</span>
+            ${
+                canSteer() &&
+                html`<button
+                    class="icon-button session-bulk"
+                    data-part="bulk-archive"
+                    title="Bulk archive sessions"
+                    aria-label="Bulk archive sessions"
+                    onClick=${() => openSheet({ type: "bulk-archive" })}
+                >
+                    <${Icon} name="archive" size=${15} />
+                </button>`
+            }
             ${
                 canStart &&
                 html`<button

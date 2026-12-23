@@ -57,6 +57,7 @@ Themes, layout, the sidebar, the launcher, the menu, and the keyboard.
 - The rail holds HADAL (which goes to the home screen), Sessions (which folds the sidebar to numbered sessions and unfolds it again, as Ctrl/⌘+B does), the tools (Peek tiles, where the server has them, lit while they are on; Running now, with how many sessions work; the subagents board, with how many subagents work or wait, and a red mark when one waits for you or failed and nobody has dealt with it yet; People; Providers, for the owner; Theme), and you.
 - The list has Priority, Recent, Folders, and Archived (an icon) in a segmented switch.
 - **Archived** loads 50 sessions at a time, newest first, as the list reaches its end. Its search covers titles, folders, and models on the server; extension words search only the archive pages loaded so far.
+- The archive button in the list's head opens **Bulk archive**: it matches active sessions by idle days, folder, model, or words, shows the dry-run count and skipped busy/repeating sessions, confirms with **Archive N sessions**, archives in batches of 50 commits with per-batch progress, and reports the result. It only sets the archived flag and changes nothing else; Archived tab unarchive brings sessions back.
 - Sessions grouped by day or by folder, in groups that fold.
 - Pinned sessions on top (per browser).
 - **Priority** (since 0.27.0) groups sessions by what they ask of you, not by when they ran, and has no Pinned group: pinned sessions go by their state.

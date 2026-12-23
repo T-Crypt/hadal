@@ -43,6 +43,7 @@ import {
 } from "./sheets/viewers.js";
 import { PiSessionSheet, PiSessionsSheet, piSessionsAvailable } from "./sheets/pi-sessions.js";
 import { WorktreeSheet } from "./sheets/worktree.js";
+import { BulkArchiveSheet } from "./sessions.js";
 import { TrustSheet } from "./trust.js";
 import { addLayer, goBack, removeLayer } from "./back.js";
 import { actions, api, sessionById, signOut, store } from "./store.js";
@@ -346,6 +347,9 @@ function sheetBody(sheet) {
             break;
         case "spend":
             body = html`<${SpendSheet} />`;
+            break;
+        case "bulk-archive":
+            body = html`<${BulkArchiveSheet} />`;
             break;
         case "background":
             body = view.conversation

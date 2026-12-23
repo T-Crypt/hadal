@@ -3735,33 +3735,52 @@ export class PocketApp {
 
         this.#sessionsTimer = setTimeout(() => {
             this.#sessionsTimer = undefined;
-            const all = this.sessionList();
-            const allJson = JSON.stringify(all);
-            let board: SubagentEntry[] | undefined;
-
-            for (const client of this.#clients) {
-                const scope = client.user.sessions;
-
-                if (scope === undefined) {
-                    this.#sendSessions(client, all, allJson);
-                } else {
-                    // Scoped lists need their own metadata projection, not just a filter over the global list.
-                    this.#sendSessions(client, this.sessionList(client.user));
-                }
-
-                this.#sendPip(client);
-
-                if (client.board === true) {
-                    board ??= this.subagents();
-                    this.#sendBoard(
-                        client,
-                        scope === undefined
-                            ? board
-                            : board.filter((entry) => scope.includes(String(entry.id))),
-                    );
-                }
-            }
+            this.#sendSessionLists();
         }, 400);
+    }
+
+    /**
+     * Send the session list to every attached tab now, cancelling a debounce that waits behind it. Bulk archive calls
+     * this once per batch so tabs update once per 50 archived sessions, not once per session.
+     */
+    flushSessionList(): void {
+        if (this.#sessionsTimer !== undefined) {
+            clearTimeout(this.#sessionsTimer);
+            this.#sessionsTimer = undefined;
+        }
+
+        if (this.#clients.size > 0) {
+            this.#sendSessionLists();
+        }
+    }
+
+    #sendSessionLists(): void {
+        const all = this.sessionList();
+        const allJson = JSON.stringify(all);
+        let board: SubagentEntry[] | undefined;
+
+        for (const client of this.#clients) {
+            const scope = client.user.sessions;
+
+            if (scope === undefined) {
+                this.#sendSessions(client, all, allJson);
+            } else {
+                // Scoped lists need their own metadata projection, not just a filter over the global list.
+                this.#sendSessions(client, this.sessionList(client.user));
+            }
+
+            this.#sendPip(client);
+
+            if (client.board === true) {
+                board ??= this.subagents();
+                this.#sendBoard(
+                    client,
+                    scope === undefined
+                        ? board
+                        : board.filter((entry) => scope.includes(String(entry.id))),
+                );
+            }
+        }
     }
 
     /**
@@ -3975,17 +3994,30 @@ export class PocketApp {
         return this.sessionSummary(user, id) ?? row;
     }
 
-    /** Whether an archived session matches `q` on the server: title, folder, or model. */
-    #sessionMatchesQuery(entry: SessionEntry, needle: string): boolean {
-        const meta = entry.meta;
-        const cwd = meta.cwd ?? "";
+    /** Whether a session's title, folder, or model matches a server search `needle` (already lower case). */
+    matchesSessionQuery(
+        session: { title?: string; cwd?: string; model?: string },
+        needle: string,
+    ): boolean {
+        const cwd = session.cwd ?? "";
         const home = this.#home;
         const short =
             cwd === home || cwd.startsWith(`${home}/`) ? `~${cwd.slice(home.length)}` : cwd;
-        const model = this.#agents.get(entry.id as unknown as ConversationId)?.model?.modelId ?? "";
-        const text = `${meta.title ?? ""} ${cwd} ${short} ${model}`.toLowerCase();
+        const text = `${session.title ?? ""} ${cwd} ${short} ${session.model ?? ""}`.toLowerCase();
 
         return text.includes(needle);
+    }
+
+    /** Whether an archived session matches `q` on the server: title, folder, or model. */
+    #sessionMatchesQuery(entry: SessionEntry, needle: string): boolean {
+        return this.matchesSessionQuery(
+            {
+                title: entry.meta.title,
+                cwd: entry.meta.cwd,
+                model: this.#agents.get(entry.id as unknown as ConversationId)?.model?.modelId,
+            },
+            needle,
+        );
     }
 
     /**

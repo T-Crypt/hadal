@@ -38,6 +38,7 @@ import {
     ProviderDoc,
     type Registry,
     type Storage,
+    type Extension,
     type ToolRegistration,
     type SubmissionRecord,
     UsageDoc,
@@ -886,6 +887,17 @@ export class PocketApp {
         this.themes?.pause(paused);
     }
 
+    /** Publish an extension that a module changed in place (its tools or namespaces), so the registry sees it now. */
+    refreshExtension(extension: Extension): void {
+        const registry = this.#registry;
+
+        if (registry?.snapshot().extension(extension.name) !== extension) {
+            return;
+        }
+
+        registry.install(extension);
+    }
+
     /** Write a line to the server log. */
     log(line: string): void {
         this.#log(line);
@@ -1057,6 +1069,7 @@ export class PocketApp {
             reloadModule: async (file) => {
                 await this.loader.reload(file);
             },
+            refreshExtension: (extension) => this.refreshExtension(extension),
             gallery: this.gallery,
             updates: this.updates,
             text: Object.freeze({ quoted, defang }),

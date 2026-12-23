@@ -81,6 +81,8 @@ const ORDER = [
     "design.ts",
     "tool-search.ts",
     "auto-archive.ts",
+    "mcp.ts",
+    "lsp.ts",
 ];
 /**
  * Modules installed after every other one, drop-ins included: the day is the one prompt line that changes on its own,
@@ -138,6 +140,8 @@ const TITLES: Record<string, string> = {
     "design.ts": "Design",
     "tool-search.ts": "Tool search",
     "auto-archive.ts": "Auto-archive",
+    "mcp.ts": "MCP",
+    "lsp.ts": "LSP diagnostics",
 };
 
 /**

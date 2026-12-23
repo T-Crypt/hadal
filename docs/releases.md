@@ -63,8 +63,7 @@ needed and can be removed.
 Run this checklist for a beta, and again for the stable release. A step that is not done is not skipped: it is
 written down in the release pull request.
 
-- [ ] **Back up the database.** Copy `~/.hadal/hadal.sqlite` (and the folder around it) before the new version starts
-      once. A migration is one way, so the copy before it is the only way back.
+- [ ] **Back up the database.** A schema migration is one way. Before a SQLite schema migration, HADAL writes a checked backup to `<data folder>/backups/hadal-v<from schema>-<UTC timestamp>.sqlite` and refuses to start if the backup fails. Before a release, also run `node scripts/backup-db [DATA_DIR]` (or `npm run backup-db -- DATA_DIR`) with the server stopped, or copy the whole data folder. HADAL never overwrites or removes old backups.
 - [ ] **Check the version and the tag.** `package.json` and the release notes name the same version, and
       `git tag -l vX.Y.0` (or `vX.Y.0-beta.N`) prints nothing: a tag is never moved.
 - [ ] **Run the checks.** `npm run format`, `npm run check`, `npm run lint`, and `npm test` all pass on the release
@@ -100,4 +99,4 @@ A pre-release on GitHub is not the repository's latest release, and the version 
 - **A global npm install**: `npm install -g @tcrypt/hadal@beta`. Go back with `npm install -g @tcrypt/hadal@latest`.
 - **A git checkout**: `git checkout v0.27.0-beta.1`, then `npm install`.
 
-A beta is tested less than a release. Back up `~/.hadal` before you run one: a beta can change stored data one way, and then the version before it cannot read the data.
+A beta is tested less than a release. Run `node scripts/backup-db` (or copy `~/.hadal`) before you run one: a beta can change stored data one way, and then the version before it cannot read the data.

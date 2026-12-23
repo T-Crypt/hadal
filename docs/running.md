@@ -53,5 +53,13 @@ The data folder is `~/.hadal/` (`HADAL_DIR` names another). It holds `config.jso
 invites, and settings, and `hadal.sqlite` for every session. Extensions and themes have their own folders there.
 Copy that folder to back it up. Do not edit its files while the server runs; change data through the app.
 
+Before Pi Durable migrates `hadal.sqlite` to a newer schema, HADAL writes a complete standalone backup to
+`backups/hadal-v<from schema>-<UTC timestamp>.sqlite` inside the data folder and logs its path. A database that is
+absent, empty, or already current makes no backup. If the backup fails, HADAL stops with an error before opening or
+changing the database. HADAL never overwrites or deletes old backups; each is a full copy, so check free disk space
+and remove old ones yourself when you are sure. To back up by hand from a git checkout, run
+`node scripts/backup-db [DATA_DIR]` (or `npm run backup-db -- DATA_DIR`). It uses SQLite's online backup API, so it
+includes WAL content and is safe with the server stopped or running.
+
 HADAL's own Pi files stay in `~/.pi/agent/`: sign-ins, models, `AGENTS.md`, skills, and prompt templates. HADAL
 reads them where it needs them. Change them through the app, or through Pi's own terminal app.

@@ -402,7 +402,7 @@ export interface WorkspaceProvider {
 }
 
 /** What the app gives its extensions. Extensions are reloaded on edit; the host is not. */
-export interface PocketHost {
+export interface HadalHost {
     readonly guard: LancetGuard;
     readonly approvals: Approvals;
     readonly agentDir: string;
@@ -831,7 +831,7 @@ export interface PresentEntry {
  * loads; they go with it when it reloads or is turned off.
  */
 export interface ExtensionWeb {
-    /** The version of this API (`POCKET_API` in `extension-web.ts`). */
+    /** The version of this API (`HADAL_API` in `extension-web.ts`). */
     readonly api: number;
     /** The module's name: its file's, without `.ts`. Its routes are under `/api/x/<module>/`. */
     readonly module: string;
@@ -901,9 +901,12 @@ export interface ExtensionWeb {
 export type ExtensionModule = {
     /** Builds the module's extensions; a module that only adds to the app returns nothing. It may be async. */
     default: (
-        host: PocketHost,
+        host: HadalHost,
         web: ExtensionWeb,
     ) => Extension | readonly Extension[] | void | Promise<Extension | readonly Extension[] | void>;
     /** The version of the extension API the module needs, when it says: a newer one than the app's is not loaded. */
     pocketApi?: unknown;
 };
+
+/** @deprecated Use `HadalHost`. This alias stays for code written before the rename. */
+export type PocketHost = HadalHost;

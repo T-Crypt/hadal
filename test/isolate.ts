@@ -16,7 +16,7 @@ clearProviderEnv();
 // HADAL reads `HADAL_<name>` before the `PI_POCKET_<name>` it still honours, and `npm test` run from inside HADAL
 // inherits its server's environment: HADAL_DIR there names the real data folder, HADAL_GUARD its guard, and the rest say
 // the process runs under the launcher. A test that means to set one of these under the older name would otherwise lose
-// to the inherited one. Cleared, not copied: the opt-ins a person sets for a test run (PI_POCKET_SHOTS, the Anthropic
+// to the inherited one. Cleared, not copied: the opt-ins a person sets for a test run (HADAL_SHOTS, the Anthropic
 // client version) are left alone.
 for (const name of [
     "DIR",
@@ -31,11 +31,11 @@ for (const name of [
     delete process.env[`PI_POCKET_${name}`];
 }
 
-process.env.PI_POCKET_GUARD = "off";
+process.env.HADAL_GUARD = "off";
 // And from the real data folder, for code that reads its default rather than the app's own `dataDir`. Both names, or the
 // inherited `HADAL_DIR` wins and the tests write into the running install.
 process.env.HADAL_DIR = join(root, "hadal");
-process.env.PI_POCKET_DIR = join(root, "hadal");
+process.env.HADAL_DIR = join(root, "hadal");
 mkdirSync(process.env.PI_CODING_AGENT_DIR, { recursive: true });
 /** The folder test sessions work in. */
 export const work = join(root, "work");

@@ -28,6 +28,7 @@
     "bin": {
         "hadal": "bin/hadal.js"
     },
+    "types": "types/hadal.d.ts",
     "files": [
         "bin/",
         "src/",

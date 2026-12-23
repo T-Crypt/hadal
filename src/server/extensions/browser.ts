@@ -26,7 +26,7 @@ import {
     siteVerdict,
 } from "../browser/policy.ts";
 import { presetOf, viewportFrom } from "../browser/viewport.ts";
-import type { ExtensionWeb, PocketHost } from "../host.ts";
+import type { ExtensionWeb, HadalHost } from "../host.ts";
 import { workspaceScheme } from "../paths.ts";
 
 const ACTIONS = [
@@ -126,7 +126,7 @@ function otherSites(entries: readonly LogEntry[]): string | undefined {
 const OFF =
     "Browser use is off in this session: only a person turns it on, with the Browser switch by the message box. Say what you would look up or check, and ask them.";
 
-export default function createBrowser(host: PocketHost, web: ExtensionWeb) {
+export default function createBrowser(host: HadalHost, web: ExtensionWeb) {
     web.settings(POLICY_SETTINGS);
 
     const browser = defineTool({

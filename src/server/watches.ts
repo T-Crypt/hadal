@@ -18,7 +18,7 @@ import {
     type Task,
     type TaskRuntime,
 } from "@earendil-works/pi-durable";
-import type { PocketApp } from "./app.ts";
+import type { HadalApp } from "./app.ts";
 import { addActivity } from "./collab.ts";
 import { ChatDoc, type PrWatch, TurnsDoc, type WatchStatus, WatchDoc } from "./docs.ts";
 import { describe, HttpError } from "./errors.ts";
@@ -241,7 +241,7 @@ export type WatchRequest = {
 };
 
 export class Watches {
-    readonly #app: PocketApp;
+    readonly #app: HadalApp;
     /** How the watch reaches GitHub, and how long it waits between looks; tests put a fake and short waits here. */
     gh: Gh = runGh;
     timing = { soon: LOOK_SOON_MS, quiet: LOOK_MS, retry: RETRY_MS };
@@ -249,7 +249,7 @@ export class Watches {
     readonly #viewers = new Map<string, { login: string; at: number }>();
     readonly task: Task<WatchInput, WatchState, null, object>;
 
-    constructor(app: PocketApp) {
+    constructor(app: HadalApp) {
         this.#app = app;
         this.task = defineTask<WatchInput, WatchState, null>({
             name: "pocket.pr-watch",

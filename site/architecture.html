@@ -1297,7 +1297,7 @@
                         <p class="lede">
                             The server is one Node.js process with one SQLite file. The web app has
                             no build step. Pi Durable commits each step before a tab shows it. HADAL
-                            Pocket sends these commits to all tabs, so many people can watch and
+                            HADAL sends these commits to all tabs, so many people can watch and
                             control one session from a phone or a computer.
                         </p>
                         <div class="facts">
@@ -2415,12 +2415,12 @@
                         ],
                     },
                     app: {
-                        name: "PocketApp",
+                        name: "HadalApp",
                         path: "app.ts",
                         c: "var(--commit)",
                         main: true,
                         wire: "commits · one commit listener",
-                        text: "PocketApp is the core. It makes the parts of the app. Most parts get a reference to the app. It keeps one room for each open session. Each commit goes through its one listener, which keeps memory the same as storage.",
+                        text: "HadalApp is the core. It makes the parts of the app. Most parts get a reference to the app. It keeps one room for each open session. Each commit goes through its one listener, which keeps memory the same as storage.",
                         owns: [
                             "commands",
                             "collab",

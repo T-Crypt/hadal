@@ -19,7 +19,7 @@ import {
     type Task,
     type TaskRuntime,
 } from "@earendil-works/pi-durable";
-import type { PocketApp } from "./app.ts";
+import type { HadalApp } from "./app.ts";
 import { addActivity } from "./collab.ts";
 import { ChatDoc, type ChatMessage, type Schedule, ScheduleDoc } from "./docs.ts";
 import { describe, HttpError } from "./errors.ts";
@@ -131,7 +131,7 @@ export type ScheduleRequest = {
 };
 
 export class Schedules {
-    readonly #app: PocketApp;
+    readonly #app: HadalApp;
     /** How long a schedule of Lantern's waits before it looks again whether Lantern is back. */
     holdMs = 60_000;
     /** The limits in force; the schedules extension changes them when the owner does. */
@@ -139,7 +139,7 @@ export class Schedules {
     /** The durable task behind each schedule; the schedules extension installs it. */
     readonly task: Task<ScheduleInput, ScheduleState, null, object>;
 
-    constructor(app: PocketApp) {
+    constructor(app: HadalApp) {
         this.#app = app;
         this.task = defineTask<ScheduleInput, ScheduleState, null>({
             name: "pocket.schedule",

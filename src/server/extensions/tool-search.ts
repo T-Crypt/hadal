@@ -16,7 +16,7 @@ import {
     wrapSection,
     wrapTool,
 } from "@earendil-works/pi-durable";
-import type { ExtensionWeb, PocketHost } from "../host.ts";
+import type { ExtensionWeb, HadalHost } from "../host.ts";
 
 const SEARCH_LIMIT = 2;
 
@@ -89,7 +89,7 @@ function waitingOf(
     ];
 }
 
-export default function createToolSearch(_host: PocketHost, web?: ExtensionWeb) {
+export default function createToolSearch(_host: HadalHost, web?: ExtensionWeb) {
     const base = createToolSearchExtension();
     const search = base.tools![0]!;
     const only = () =>

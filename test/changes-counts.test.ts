@@ -8,7 +8,7 @@ import { test } from "node:test";
 import { changesIn } from "../src/server/changes.ts";
 
 function fixture(firstCommit = true) {
-    const root = mkdtempSync(join(tmpdir(), "pocket-counts-"));
+    const root = mkdtempSync(join(tmpdir(), "hadal-counts-"));
     const git = (...args: string[]) => execFileSync("git", args, { cwd: root, encoding: "utf8" });
 
     git("init", "-q");

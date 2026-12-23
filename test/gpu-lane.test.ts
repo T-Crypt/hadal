@@ -156,7 +156,7 @@ after(() => {
 
 /** Two sessions, on two names of two models, each running `runs` agent runs in a row (four model turns each), at once. */
 async function twoAtOnce(lane: boolean, runs = 1) {
-    process.env.PI_POCKET_GPU_LANE = lane ? "1" : "0";
+    process.env.HADAL_GPU_LANE = lane ? "1" : "0";
 
     const app = await openApp(scriptedModel(), join(root, lane ? "with" : "without"));
 
@@ -212,7 +212,7 @@ test("two agent runs on two models at once: each keeps the card for its run inst
 });
 
 test("every tab hears a model loading, and a warm-up loads the session's model before the message", async () => {
-    process.env.PI_POCKET_GPU_LANE = "1";
+    process.env.HADAL_GPU_LANE = "1";
 
     const app = await openApp(scriptedModel(), join(root, "warm"));
 

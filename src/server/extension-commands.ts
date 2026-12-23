@@ -15,7 +15,7 @@ import {
     type TaskId,
     type TaskRuntime,
 } from "@earendil-works/pi-durable";
-import type { PocketApp } from "./app.ts";
+import type { HadalApp } from "./app.ts";
 import type { User } from "./config.ts";
 import { CommandRequestsDoc } from "./docs.ts";
 import { COMMAND_ENTRY, type CommandData } from "./entry-format.ts";
@@ -91,14 +91,14 @@ function feedback(result: CommandResult): CommandResult & { clipped?: boolean } 
 }
 
 export class ExtensionCommands {
-    readonly #app: PocketApp;
+    readonly #app: HadalApp;
     /** Handlers chosen for runs whose task has not started yet, by the run's `selection`. */
     readonly #pending = new Map<string, { command: RegisteredCommand; by: string }>();
     /** Who started each handler still running, by task. */
     readonly #running = new Map<string, string>();
     readonly task: Task<CommandInput, { phase: "run" }, CommandOutcome, object>;
 
-    constructor(app: PocketApp) {
+    constructor(app: HadalApp) {
         this.#app = app;
         this.task = defineTask<CommandInput, { phase: "run" }, CommandOutcome>({
             name: TASK,

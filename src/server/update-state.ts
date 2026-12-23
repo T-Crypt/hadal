@@ -1,5 +1,6 @@
 /**
- * Update state in `.pocket-update/` in a checkout, or `.hadal-update/` beside an npm package: the update under way
+ * Update state in `.pocket-update/` in a checkout (the legacy name is kept so a pending update from an older build is
+ * found), or `.hadal-update/` beside an npm package: the update under way
  * (`pending.json`), how the last one ended (`last.json`), the packages it installs (`staging/`), and the ones it
  * replaced (`previous/`). The server writes them (`updates.ts`); the launcher reads them when a server it started after
  * an update stops before it is ready, and goes back to the version before (`rollBackUpdate`). It imports only Node's

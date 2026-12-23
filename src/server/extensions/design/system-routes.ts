@@ -29,7 +29,7 @@ import {
     type ArtifactVersion,
     DesignCommentsDoc,
 } from "../../docs.ts";
-import type { ConversationWebRequest, ExtensionWeb, PocketHost } from "../../host.ts";
+import type { ConversationWebRequest, ExtensionWeb, HadalHost } from "../../host.ts";
 import { MAX_ASSET_BYTES, MAX_ASSETS, MAX_ASSETS_BYTES, MAX_BYTES } from "../artifacts.ts";
 import {
     type CheckOptions,
@@ -557,7 +557,7 @@ async function storeBody(tx: Tx, conversation: ConversationId, name: string, con
     }
 }
 
-export function systemRoutes(web: ExtensionWeb, host: PocketHost): void {
+export function systemRoutes(web: ExtensionWeb, host: HadalHost): void {
     const steer = { conversation: "conversation", access: "steer" } as const;
 
     // One save at a time for each folder: a save reads the revision and writes, and no other may come between.

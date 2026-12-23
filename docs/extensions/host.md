@@ -46,10 +46,10 @@ A shaper can change what a provider bills, or how it answers. Tell the owner tha
 
 ## Types
 
-To get the types of the host in your editor, import them from `_pocket.d.ts`. HADAL links this file into the drop-in folder:
+To get the types of the host in your editor, import them from `_hadal.d.ts` (the legacy `_pocket.d.ts` link still works). HADAL links this file into the drop-in folder:
 
 ```typescript
-import type { Host, Web } from "./_pocket.d.ts";
+import type { Host, Web } from "./_hadal.d.ts";
 
 export default function createMyModule(host: Host, web: Web) {
     // …

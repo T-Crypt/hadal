@@ -39,7 +39,7 @@ import {
     type Tx,
     UserEntry,
 } from "@earendil-works/pi-durable";
-import type { PocketApp } from "./app.ts";
+import type { HadalApp } from "./app.ts";
 import type { User } from "./config.ts";
 import { FROM_PI_ENTRY, type FromPiData } from "./entry-format.ts";
 import { HttpError } from "./errors.ts";
@@ -565,14 +565,14 @@ export type PiSessionSummary = {
     modified: number;
     messages: number;
     /** The newest session here that continues it, and whether HADAL went on in the terminal since. */
-    pocket?: { id: number; behind: boolean };
+    hadal?: { id: number; behind: boolean };
 };
 
 /** Finding HADAL's sessions, and reading one, for the owner. */
 export class PiSessions {
-    readonly #app: PocketApp;
+    readonly #app: HadalApp;
 
-    constructor(app: PocketApp) {
+    constructor(app: HadalApp) {
         this.#app = app;
     }
 
@@ -670,7 +670,7 @@ export class PiSessions {
 
         return {
             sessions: found.slice(0, MAX_LISTED).map((info) => {
-                const pocket = continued.get(info.id);
+                const hadal = continued.get(info.id);
 
                 return {
                     path: info.path,
@@ -678,9 +678,9 @@ export class PiSessions {
                     cwd: info.cwd,
                     modified: info.modified.getTime(),
                     messages: info.messageCount,
-                    ...(pocket === undefined
+                    ...(hadal === undefined
                         ? {}
-                        : { pocket: { id: pocket.id, behind: info.messageCount > pocket.count } }),
+                        : { hadal: { id: hadal.id, behind: info.messageCount > hadal.count } }),
                 };
             }),
         };
@@ -734,7 +734,7 @@ export class PiSessions {
     async preview(user: User, path: string) {
         const info = await this.#listed(user, path);
         const { model, last } = await this.#reading(path, () => readPiTail(path));
-        const pocket = this.#continued().get(info.id);
+        const hadal = this.#continued().get(info.id);
         let cwdExists = true;
 
         try {
@@ -758,9 +758,9 @@ export class PiSessions {
             model: model === null ? null : `${model.provider}/${model.modelId}`,
             modelHere,
             last,
-            ...(pocket === undefined
+            ...(hadal === undefined
                 ? {}
-                : { pocket: { id: pocket.id, behind: info.messageCount > pocket.count } }),
+                : { hadal: { id: hadal.id, behind: info.messageCount > hadal.count } }),
         };
     }
 }

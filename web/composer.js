@@ -111,7 +111,7 @@ function loadPastes(id) {
 const attachedKey = (id) => `attached.${id ?? "home"}`;
 let attachmentsStopped = false;
 
-addEventListener("pocket:signedOut", () => {
+addEventListener("hadal:signedOut", () => {
     attachmentsStopped = true;
 });
 
@@ -733,9 +733,9 @@ export function Composer() {
     useEffect(() => {
         const clear = () => setFiles([]);
 
-        addEventListener("pocket:signedOut", clear);
+        addEventListener("hadal:signedOut", clear);
 
-        return () => removeEventListener("pocket:signedOut", clear);
+        return () => removeEventListener("hadal:signedOut", clear);
     }, []);
     // A message from here went (sent by this box, or by the one before it showed again): it leaves the box.
     useEffect(() => {
@@ -863,12 +863,12 @@ export function Composer() {
         fit();
         addEventListener("resize", fit);
         // A theme's font wraps the text another way, once its stylesheets or the font itself have loaded.
-        document.addEventListener("pocket:theme", fit);
+        document.addEventListener("hadal:theme", fit);
         document.fonts?.addEventListener("loadingdone", fit);
 
         return () => {
             removeEventListener("resize", fit);
-            document.removeEventListener("pocket:theme", fit);
+            document.removeEventListener("hadal:theme", fit);
             document.fonts?.removeEventListener("loadingdone", fit);
         };
     }, [text]);
@@ -2116,7 +2116,7 @@ defineItem("composer", {
 /** When each session last asked for its model to be warmed: once a minute is plenty. */
 const warmedAt = new Map();
 
-/** Ask the server to load this session's local model while the person writes (`PocketApp.warmFor`). */
+/** Ask the server to load this session's local model while the person writes (`HadalApp.warmFor`). */
 function warmSoon(conversationId) {
     if (conversationId === null || Date.now() - (warmedAt.get(conversationId) ?? 0) < 60_000) {
         return;
@@ -2256,14 +2256,14 @@ function useStatusFit(ref) {
         observer.observe(line);
         document.fonts?.ready.then(again);
         document.fonts?.addEventListener("loadingdone", again);
-        document.addEventListener("pocket:theme", again);
+        document.addEventListener("hadal:theme", again);
 
         return () => {
             gone = true;
             cancelAnimationFrame(frame);
             observer.disconnect();
             document.fonts?.removeEventListener("loadingdone", again);
-            document.removeEventListener("pocket:theme", again);
+            document.removeEventListener("hadal:theme", again);
         };
     }, []);
 }

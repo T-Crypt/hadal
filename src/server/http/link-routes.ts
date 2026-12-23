@@ -7,7 +7,7 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { BACKGROUND_CONTEXT, withAbortSignal } from "@earendil-works/chord/context";
 import type { DocumentReader } from "@earendil-works/pi-durable";
-import type { PocketApp } from "../app.ts";
+import type { HadalApp } from "../app.ts";
 import { describe, HttpError } from "../errors.ts";
 import { exposedError } from "../extension-web.ts";
 import type { PublicPageRequest } from "../host.ts";
@@ -148,7 +148,7 @@ async function readForm(request: IncomingMessage, token: string): Promise<Record
 }
 
 export async function linkRoute(
-    app: PocketApp,
+    app: HadalApp,
     request: IncomingMessage,
     response: ServerResponse,
     token: string | undefined,

@@ -141,7 +141,7 @@ function deviceLayouts() {
     }
 }
 
-/** Set at sign-out, in this tab or another: the device keeps no more layouts (`pocket:signedOut`). */
+/** Set at sign-out, in this tab or another: the device keeps no more layouts (`hadal:signedOut`). */
 let layoutsStopped = false;
 
 /** Whether `id` keeps a layout: a session does; home and Lantern's conversation, open as a board, do not. */
@@ -253,7 +253,7 @@ function followLayout(state) {
     }
 }
 
-addEventListener("pocket:signedOut", () => {
+addEventListener("hadal:signedOut", () => {
     layoutsStopped = true;
 
     personStorage.set(DEVICE_LAYOUTS, null);
@@ -1013,7 +1013,7 @@ export function signOut() {
         // What this browser kept of this person's sessions goes with their sign-in, and nothing saves it again: not a save
         // of this tab still to come, nor one of the other tabs, which hear of it through the storage event.
         deviceCacheStopped = true;
-        dispatchEvent(new Event("pocket:signedOut"));
+        dispatchEvent(new Event("hadal:signedOut"));
 
         try {
             localStorage.setItem(SIGNED_OUT_KEY, String(Date.now()));
@@ -1247,7 +1247,7 @@ let deviceCacheStopped = false;
 addEventListener("storage", (event) => {
     if (event.key === SIGNED_OUT_KEY) {
         deviceCacheStopped = true;
-        dispatchEvent(new Event("pocket:signedOut"));
+        dispatchEvent(new Event("hadal:signedOut"));
     }
 });
 

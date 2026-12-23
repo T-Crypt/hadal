@@ -38,7 +38,7 @@ import {
 import { TOOL_SEARCH_TOOL_NAME } from "@earendil-works/pi-durable/tool-search";
 import { CodemodeStoreDoc } from "../docs.ts";
 import { describe } from "../errors.ts";
-import type { ExtensionWeb, PocketHost } from "../host.ts";
+import type { ExtensionWeb, HadalHost } from "../host.ts";
 
 export const CODEMODE_TOOL = "codemode";
 /** Output budget of a script, in estimated tokens (4 characters each), unless its options line sets another. */
@@ -227,7 +227,7 @@ function listing(tools: readonly ToolRegistration[]): string | undefined {
     ].join("\n\n");
 }
 
-export default function createCodemode(host: PocketHost, web?: ExtensionWeb) {
+export default function createCodemode(host: HadalHost, web?: ExtensionWeb) {
     web?.settings([
         {
             name: "mode",
@@ -248,7 +248,7 @@ export default function createCodemode(host: PocketHost, web?: ExtensionWeb) {
     web?.provide({ only });
 
     // Modules reload into the running server before its host changes: until a restart, Only hides nothing.
-    const toolNames = host.toolNames as PocketHost["toolNames"] | undefined;
+    const toolNames = host.toolNames as HadalHost["toolNames"] | undefined;
 
     /**
      * Only mode: each other tool is for scripts alone, also one that waits for tool search or that a conversation

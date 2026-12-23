@@ -244,7 +244,7 @@ const textOf = (result: Awaited<ReturnType<typeof call>>) =>
 before(async () => {
     app = await openApp(scriptedModel());
     conversation = await newSession(app);
-    cwd = await mkdtemp(join(tmpdir(), "pocket-verify-"));
+    cwd = await mkdtemp(join(tmpdir(), "hadal-verify-"));
     await publish({
         id: "lint",
         title: "Lint",

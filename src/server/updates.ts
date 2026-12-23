@@ -4,7 +4,8 @@
  * its own, and says what stands in the way of an update: a server without its launcher, a copy that is not a git
  * checkout or that it cannot write, changes that are not committed, commits the release does not have, or a Node.js
  * the release does not run on. An update installs the release's packages beside the checkout first (`npm ci`, only
- * when its lock file differs), notes the update in `.pocket-update/pending.json` (`update-state.ts`), puts the packages
+ * when its lock file differs), notes the update in `.pocket-update/pending.json` (`update-state.ts`; the legacy folder
+ * name is kept), puts the packages
  * in place, moves the checkout forward to the release's commit (never over a change of its own), and restarts. When
  * the new version starts, `recover` notes that it did; when it does not, the launcher goes back to the version before.
  * Global npm installs use the registry's latest version with GitHub's notes. They stage a complete package beside the

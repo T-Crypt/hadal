@@ -1,6 +1,6 @@
 /** Portable bundle, screenshot, print, and image-slide presentation exports. */
 import { basename } from "node:path";
-import type { PocketHost } from "../host.ts";
+import type { HadalHost } from "../host.ts";
 import { writeExport } from "./files.ts";
 import type { DesignBundle } from "./bundle.ts";
 import { pptx } from "./pptx.ts";
@@ -54,7 +54,7 @@ function pptxScale(slide: DesignViewport): number {
 export async function saveDesignExport(
     bundle: DesignBundle,
     options: SaveDesignOptions,
-    host: PocketHost,
+    host: HadalHost,
 ): Promise<{ path: string; name: string; size: number }> {
     const slides = options.format === "png" && options.slide === "all";
     const bytes = await exportDesign(
@@ -86,7 +86,7 @@ export async function exportDesign(
     bundle: DesignBundle,
     format: ExportFormat,
     viewport: string | DesignViewport | undefined,
-    host: PocketHost,
+    host: HadalHost,
     signal?: AbortSignal,
     view: ExportView = {},
 ): Promise<Buffer> {
@@ -102,7 +102,7 @@ export async function exportDesign(
         let suffix = 0;
 
         while (names.has(entry)) {
-            entry = `pocket-design${suffix === 0 ? "" : `-${suffix}`}.html`;
+            entry = `hadal-design${suffix === 0 ? "" : `-${suffix}`}.html`;
             suffix++;
         }
 

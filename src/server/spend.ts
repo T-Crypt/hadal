@@ -8,7 +8,7 @@ import { copyJson } from "@earendil-works/chord/json";
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import type { AssistantMessage, Usage } from "@earendil-works/pi-ai";
 import { type ConversationId, UsageDoc, type UsageState } from "@earendil-works/pi-durable";
-import type { PocketApp } from "./app.ts";
+import type { HadalApp } from "./app.ts";
 import type { User } from "./config.ts";
 import { SessionsDoc, SpendDoc } from "./docs.ts";
 import { describe, HttpError } from "./errors.ts";
@@ -41,7 +41,7 @@ export type SpendSummary = {
 };
 
 export class Spend {
-    readonly #app: PocketApp;
+    readonly #app: HadalApp;
     /** Each conversation's spend so far. */
     readonly #costs = new Map<ConversationId, number>();
     /** Spend added to people but not stored yet, per conversation and person. */
@@ -54,7 +54,7 @@ export class Spend {
     /** Told when the owner changes a limit: work held back by one may go now. */
     readonly #limits = new Set<() => void>();
 
-    constructor(app: PocketApp) {
+    constructor(app: HadalApp) {
         this.#app = app;
     }
 
@@ -159,7 +159,7 @@ export class Spend {
 
     /** Load a cold conversation's attribution before paying uncounted usage. */
     async #preparePayer(id: ConversationId): Promise<void> {
-        const app = this.#app as Partial<Pick<PocketApp, "ensureAttribution" | "ensureLoaded">>;
+        const app = this.#app as Partial<Pick<HadalApp, "ensureAttribution" | "ensureLoaded">>;
 
         if (typeof app.ensureAttribution === "function") {
             await app.ensureAttribution.call(this.#app, id);

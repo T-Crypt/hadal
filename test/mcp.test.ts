@@ -21,7 +21,7 @@ import { after, before, test } from "node:test";
 import type { FauxResponseStep } from "@earendil-works/pi-ai";
 import { fauxAssistantMessage, fauxText, fauxToolCall } from "@earendil-works/pi-ai/providers/faux";
 import type { ToolRegistration } from "@earendil-works/pi-durable";
-import { PocketApp } from "../src/server/app.ts";
+import { HadalApp } from "../src/server/app.ts";
 
 const fixture = join(import.meta.dirname, "fixtures", "mcp-server.mjs");
 
@@ -326,7 +326,7 @@ test("invalid server entries are skipped with warnings that keep secrets out", a
     const goodPid = join(root, "mcp-good.pid");
     const disabledPid = join(root, "mcp-disabled.pid");
     const notices: string[] = [];
-    const original = PocketApp.prototype.notice;
+    const original = HadalApp.prototype.notice;
 
     mkdirSync(dir, { recursive: true });
     writeFileSync(
@@ -356,7 +356,7 @@ test("invalid server entries are skipped with warnings that keep secrets out", a
         }),
     );
 
-    PocketApp.prototype.notice = function (level, message, conversationId) {
+    HadalApp.prototype.notice = function (level, message, conversationId) {
         notices.push(message);
         original.call(this, level, message, conversationId);
     };
@@ -366,7 +366,7 @@ test("invalid server entries are skipped with warnings that keep secrets out", a
     try {
         other = await openApp(model, dir);
     } finally {
-        PocketApp.prototype.notice = original;
+        HadalApp.prototype.notice = original;
     }
 
     try {

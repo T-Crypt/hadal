@@ -26,7 +26,7 @@ const holderScript = `
 `;
 
 function fixture(t: TestContext) {
-    const dir = mkdtempSync(join(tmpdir(), "pocket-lock-test-"));
+    const dir = mkdtempSync(join(tmpdir(), "hadal-lock-test-"));
     const lock = join(dir, "harness.lock");
     const children: ChildProcess[] = [];
 
@@ -37,7 +37,7 @@ function fixture(t: TestContext) {
 
     /** A live child process. With `hold`, it has taken the lock, under a name that is not `node`. */
     async function child(hold = false) {
-        const executable = join(dir, "pocket-host");
+        const executable = join(dir, "hadal-host");
 
         symlinkSync(process.execPath, executable);
 

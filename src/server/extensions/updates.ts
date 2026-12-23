@@ -4,7 +4,7 @@
  * working. Its routes and screens are the owner's alone (`updates.ts` does the work).
  */
 import { defineExtension } from "@earendil-works/pi-durable";
-import type { ExtensionWeb, PocketHost, WebHandler, WebRequest } from "../host.ts";
+import type { ExtensionWeb, HadalHost, WebHandler, WebRequest } from "../host.ts";
 import type { UpdateStatus } from "../updates.ts";
 
 /** How often it looks for a new release, and how long after the start it first looks. */
@@ -32,8 +32,8 @@ export function installsByItself(status: UpdateStatus): boolean {
     );
 }
 
-export default function createUpdates(host: PocketHost, web: ExtensionWeb) {
-    const updates = (host as Partial<PocketHost>).updates;
+export default function createUpdates(host: HadalHost, web: ExtensionWeb) {
+    const updates = (host as Partial<HadalHost>).updates;
 
     web.client("updates", { access: "owner" });
 

@@ -31,8 +31,8 @@ import { pathToFileURL } from "node:url";
 import type { Extension, Registry } from "@earendil-works/pi-durable";
 import { describe } from "./errors.ts";
 import { documentImports } from "./extension-document-imports.ts";
-import { ExtensionWebs, OLDEST_POCKET_API, POCKET_API } from "./extension-web.ts";
-import type { ExtensionModule, PocketHost, WebAccess } from "./host.ts";
+import { ExtensionWebs, OLDEST_HADAL_API, HADAL_API } from "./extension-web.ts";
+import type { ExtensionModule, HadalHost, WebAccess } from "./host.ts";
 
 /**
  * How long a module may take to load (its import, and an async default export) before its load fails. At the server's
@@ -252,7 +252,7 @@ function moduleFiles(directory: string): string[] {
  * Make the drop-in folder, with a `node_modules` link to HADAL's own packages. Drop-ins then import
  * `@earendil-works/pi-durable` and the rest as built-in modules do, and get the very modules the server runs. A
  * `node_modules` folder the owner made there stays as it is; a link to another place is replaced. Where npm split HADAL
- * Pocket's packages between folders (a local install beside other versions of them), `packageModules` says where each
+ * HADAL's packages between folders (a local install beside other versions of them), `packageModules` says where each
  * is, and the link leads to a hidden folder with a link to each one instead.
  */
 export function prepareDropInFolder(
@@ -267,7 +267,7 @@ export function prepareDropInFolder(
 
     // All in one folder, as in a checkout and most installs: one link to it, as before.
     if (Object.values(packageModules).some((modules) => modules !== appModules)) {
-        target = join(directory, ".pocket-packages");
+        target = join(directory, ".hadal-packages");
         mkdirSync(target, { recursive: true });
 
         for (const [name, modules] of Object.entries(packageModules)) {
@@ -285,17 +285,28 @@ export function prepareDropInFolder(
 
 /** The first line of a copy of the types that HADAL made where it cannot link: it refreshes only such a copy. */
 const TYPES_COPY =
+    "// A copy of HADAL's types/hadal.d.ts: HADAL refreshes it at each start. Edits here are lost.\n";
+/** The old first line, kept so a copy from before the rename is refreshed too. */
+const OLD_TYPES_COPY =
     "// A copy of HADAL's types/pocket.d.ts: HADAL refreshes it at each start. Edits here are lost.\n";
 
+const isTypesCopy = (text: string) =>
+    text.startsWith(TYPES_COPY) || text.startsWith(OLD_TYPES_COPY);
+
 /**
- * Link `_pocket.d.ts` in the drop-in folder to HADAL's public types (`types/pocket.d.ts`), so a drop-in imports them
- * from beside it on any machine. Its leading `_` keeps it from loading as a module. A link that leads to a file that can
- * be read stays as it is, wherever it leads (the owner's own checkout, say); a link to nowhere is made again. A file the
- * owner made stays as it is. Where links cannot be made (Windows, or a file system that refuses them with `EPERM`), it
- * is a copy instead, refreshed when the types change.
+ * Link `_hadal.d.ts` (and its legacy name `_pocket.d.ts`) in the drop-in folder to HADAL's public types
+ * (`types/hadal.d.ts`), so a drop-in imports them from beside it on any machine. The leading `_` keeps them from
+ * loading as modules. A link that leads to a file that can be read stays as it is, wherever it leads (the owner's own
+ * checkout, say); a link to nowhere is made again. A file the owner made stays as it is. Where links cannot be made
+ * (Windows, or a file system that refuses them with `EPERM`), it is a copy instead, refreshed when the types change.
  */
 export function linkTypes(directory: string, types: string): void {
-    const link = join(directory, "_pocket.d.ts");
+    for (const name of ["_hadal.d.ts", "_pocket.d.ts"]) {
+        linkType(join(directory, name), types);
+    }
+}
+
+function linkType(link: string, types: string): void {
     let found: ReturnType<typeof lstatSync> | undefined;
 
     try {
@@ -317,7 +328,7 @@ export function linkTypes(directory: string, types: string): void {
 
         rmSync(link, { force: true });
     } else if (found !== undefined) {
-        if (found.isFile() && readFileSync(link, "utf8").startsWith(TYPES_COPY)) {
+        if (found.isFile() && isTypesCopy(readFileSync(link, "utf8"))) {
             copyTypes(link, types);
         }
 
@@ -378,7 +389,7 @@ function keepLink(link: string, target: string, type: "dir" | "file" | "junction
 
 export class ExtensionLoader {
     readonly #registry: Registry;
-    readonly #host: PocketHost;
+    readonly #host: HadalHost;
     readonly #builtIn: string;
     readonly #dropIn: string | undefined;
     readonly #choice: (file: string) => boolean | undefined;
@@ -415,7 +426,7 @@ export class ExtensionLoader {
      */
     constructor(
         registry: Registry,
-        host: PocketHost,
+        host: HadalHost,
         folders: { builtIn: string; dropIn?: string },
         choice: (file: string) => boolean | undefined = () => undefined,
         options: {
@@ -719,18 +730,18 @@ export class ExtensionLoader {
 
         const needs = loaded.pocketApi;
 
-        if (typeof needs === "number" && Number.isInteger(needs) && needs < OLDEST_POCKET_API) {
+        if (typeof needs === "number" && Number.isInteger(needs) && needs < OLDEST_HADAL_API) {
             throw new Error(
-                `the module was written for version ${String(needs)} of HADAL's extension API, and this HADAL loads ${OLDEST_POCKET_API} to ${POCKET_API}: update the module`,
+                `the module was written for version ${String(needs)} of HADAL's extension API, and this HADAL loads ${OLDEST_HADAL_API} to ${HADAL_API}: update the module`,
             );
         }
 
         if (
             needs !== undefined &&
-            (typeof needs !== "number" || !Number.isInteger(needs) || !(needs <= POCKET_API))
+            (typeof needs !== "number" || !Number.isInteger(needs) || !(needs <= HADAL_API))
         ) {
             throw new Error(
-                `the module needs version ${String(needs)} of HADAL's extension API, and this HADAL has ${POCKET_API}: update HADAL`,
+                `the module needs version ${String(needs)} of HADAL's extension API, and this HADAL has ${HADAL_API}: update HADAL`,
             );
         }
 

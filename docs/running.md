@@ -28,7 +28,7 @@ your user set as tailscaled's operator when the launcher is not root
 
 Other options: `--port` (8787), `--cwd`, `--data`, `--host`, and `-y` to reuse the last access choice.
 `npm start -- --help` lists them all. Environment variables use the `HADAL_` prefix (`HADAL_ACCESS`,
-`HADAL_PORT`, `HADAL_DIR`, `HADAL_HOST`, `HADAL_GUARD`); the older `PI_POCKET_` names are still read.
+`HADAL_PORT`, `HADAL_DIR`, `HADAL_HOST`, `HADAL_GUARD`). The older `PI_POCKET_` names are deprecated aliases for this release: HADAL reads both, and the `HADAL_` name wins when both are set.
 
 > [!WARNING]
 > Anyone who can steer a session can make the agent run commands on this machine, as you. That reaches your files,

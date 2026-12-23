@@ -5,7 +5,7 @@
 import { randomUUID } from "node:crypto";
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import type { ConversationId } from "@earendil-works/pi-durable";
-import type { PocketApp } from "./app.ts";
+import type { HadalApp } from "./app.ts";
 import type { User } from "./config.ts";
 import {
     AuthorsDoc,
@@ -73,9 +73,9 @@ export function addActivity(
 }
 
 export class Collab {
-    readonly #app: PocketApp;
+    readonly #app: HadalApp;
 
-    constructor(app: PocketApp) {
+    constructor(app: HadalApp) {
         this.#app = app;
     }
 

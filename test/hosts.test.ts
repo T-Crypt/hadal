@@ -1,5 +1,5 @@
 // SSH hosts in a running app: bash, read, write and edit take `host` once the owner has set a host up, and do their
-// work in that host's environment; without hosts the tools are exactly as they were. A fake `ssh` (`PI_POCKET_SSH`)
+// work in that host's environment; without hosts the tools are exactly as they were. A fake `ssh` (`HADAL_SSH`)
 // runs what it is given with `sh` in a folder that stands for the host, so no SSH server is needed. Read first still
 // guards a host's files, a host in `ask` mode waits for a person, and HADAL typing `ssh host` into bash is sent back to
 // the host argument.
@@ -131,7 +131,7 @@ before(async () => {
         '#!/bin/sh\nfor a; do last=$a; done\ncase " $* " in *" -O "*) exit 0;; esac\ncd "$FAKE_HOST_HOME" && exec sh -c "$last"\n',
     );
     chmodSync(fakeSsh, 0o755);
-    process.env.PI_POCKET_SSH = fakeSsh;
+    process.env.HADAL_SSH = fakeSsh;
     process.env.FAKE_HOST_HOME = remote;
     // A cloud model a lock forbids (its id names the maker): the faux provider answers it here, so nothing leaves.
     // A provider holds the models it is made with, so it is given at creation.
@@ -143,7 +143,7 @@ before(async () => {
 
 after(async () => {
     await app.close();
-    delete process.env.PI_POCKET_SSH;
+    delete process.env.HADAL_SSH;
     delete process.env.FAKE_HOST_HOME;
     cleanUp();
 });

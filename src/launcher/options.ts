@@ -31,7 +31,7 @@ Usage: hadal [options]
   -h, --help          Show this help
 
 Environment: HADAL_ACCESS, HADAL_PORT, HADAL_DIR, HADAL_HOST, HADAL_GUARD=off
-(the older PI_POCKET_ names still work)`;
+(the older PI_POCKET_ names still work as deprecated aliases)`;
 
 export interface Options {
     access: AccessMode | undefined;

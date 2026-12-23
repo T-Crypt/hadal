@@ -21,7 +21,7 @@ import {
 import { dirname, join } from "node:path";
 import { getBuiltinProviders } from "@earendil-works/pi-ai/providers/all";
 import { getAgentDir, ModelRuntime } from "@earendil-works/pi-coding-agent";
-import type { PocketApp } from "./app.ts";
+import type { HadalApp } from "./app.ts";
 import { describe, HttpError } from "./errors.ts";
 import { MODELS_JSON_REFUSED } from "./model-refresh.ts";
 
@@ -223,13 +223,13 @@ export function parseModelList(body: unknown): CustomModel[] {
 }
 
 export class CustomProviders {
-    readonly #app: PocketApp;
+    readonly #app: HadalApp;
     /** Changes, one after another: each reads the file the one before wrote. */
     #queue: Promise<unknown> = Promise.resolve();
     /** The file's text when the change in progress read it. */
     #seen: string | undefined;
 
-    constructor(app: PocketApp) {
+    constructor(app: HadalApp) {
         this.#app = app;
     }
 

@@ -6,7 +6,7 @@
 import type { Context } from "@earendil-works/chord/context";
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import type { ConversationId, TaskId } from "@earendil-works/pi-durable";
-import type { PocketApp } from "./app.ts";
+import type { HadalApp } from "./app.ts";
 import { type Goal, type GoalCheck, GoalDoc } from "./docs.ts";
 import { HttpError } from "./errors.ts";
 
@@ -27,9 +27,9 @@ const MAX_COMMAND = 2000;
 const COUNTED = 50;
 
 export class Goals {
-    readonly #app: PocketApp;
+    readonly #app: HadalApp;
 
-    constructor(app: PocketApp) {
+    constructor(app: HadalApp) {
         this.#app = app;
     }
 

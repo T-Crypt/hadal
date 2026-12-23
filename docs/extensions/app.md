@@ -13,7 +13,7 @@ The second argument of the default export, `web`, registers these parts while th
 - **Public pages** (since 0.22.0, experimental) for anyone with one of the module's links, with no sign-in. See [Public pages](public-pages.md).
 
 ```typescript
-import type { Host, Web } from "./_pocket.d.ts";
+import type { Host, Web } from "./_hadal.d.ts";
 
 export default function createUsage(_host: Host, web: Web) {
     web.route("GET", "usage", async ({ signal }) => fetchUsage(signal)); // GET /api/x/usage/usage

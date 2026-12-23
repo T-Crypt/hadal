@@ -4,9 +4,9 @@
  * module off gives the previous behavior, as before the sandbox existed.
  */
 import { defineExtension } from "@earendil-works/pi-durable";
-import type { ExtensionWeb, PocketHost } from "../host.ts";
+import type { ExtensionWeb, HadalHost } from "../host.ts";
 
-export default function createSandbox(host: PocketHost, web: ExtensionWeb) {
+export default function createSandbox(host: HadalHost, web: ExtensionWeb) {
     const sandbox = host.sandbox;
 
     if (sandbox === undefined) {

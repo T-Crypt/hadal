@@ -13,7 +13,7 @@ import {
     type TaskId,
     type UserInput,
 } from "@earendil-works/pi-durable";
-import type { PocketApp } from "../app.ts";
+import type { HadalApp } from "../app.ts";
 import type { User } from "../config.ts";
 import { InterruptsDoc, SubagentsDoc } from "../docs.ts";
 import { FROM_PREFIX, splitAttachments } from "../entry-format.ts";
@@ -25,7 +25,7 @@ import { discardReports } from "./held.ts";
 
 /** An Interrupt (`submit`, `moveQueued`): it stops the run it was made for, by that run's id. */
 export function createInterruptTask(
-    app: PocketApp,
+    app: HadalApp,
 ): Task<Interrupt, { phase: "send" }, null, object> {
     return interruptTask(async (run, context) => {
         const harness = app.harness;

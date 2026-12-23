@@ -76,7 +76,7 @@ function version(root: string): string {
 }
 
 function sandbox() {
-    const dir = mkdtempSync(join(tmpdir(), "pocket-npm-update-"));
+    const dir = mkdtempSync(join(tmpdir(), "hadal-npm-update-"));
     const prefix = join(dir, "global prefix");
     const root =
         process.platform === "win32"
@@ -111,13 +111,13 @@ function sandbox() {
     const pack = (name: string, release: string, fail = false) => {
         const source = join(dir, `${name.replace("/", "-")}-${release}${fail ? "-fail" : ""}`);
 
-        mkdirSync(join(source, "node_modules", "pocket-fixture-dep"), { recursive: true });
+        mkdirSync(join(source, "node_modules", "hadal-fixture-dep"), { recursive: true });
         writeFileSync(
-            join(source, "node_modules", "pocket-fixture-dep", "package.json"),
-            JSON.stringify({ name: "pocket-fixture-dep", version: "1.0.0", main: "index.js" }),
+            join(source, "node_modules", "hadal-fixture-dep", "package.json"),
+            JSON.stringify({ name: "hadal-fixture-dep", version: "1.0.0", main: "index.js" }),
         );
         writeFileSync(
-            join(source, "node_modules", "pocket-fixture-dep", "index.js"),
+            join(source, "node_modules", "hadal-fixture-dep", "index.js"),
             "module.exports = 42;\n",
         );
         writeFileSync(join(source, "bin.js"), "#!/usr/bin/env node\nconsole.log('fixture');\n");
@@ -127,8 +127,8 @@ function sandbox() {
                 name,
                 version: release,
                 bin: { [name.split("/").at(-1)!]: "bin.js" },
-                dependencies: { "pocket-fixture-dep": "1.0.0" },
-                bundledDependencies: ["pocket-fixture-dep"],
+                dependencies: { "hadal-fixture-dep": "1.0.0" },
+                bundledDependencies: ["hadal-fixture-dep"],
                 ...(fail ? { scripts: { install: 'node -e "process.exit(7)"' } } : {}),
             }),
         );
@@ -168,7 +168,7 @@ test("npm stages a real offline tarball, swaps whole packages, and rolls back wi
     assert.equal(readPending(root)?.phase, "switching");
     assert.equal(readPending(root)?.modules, true);
     assert.equal(
-        readFileSync(join(root, "node_modules", "pocket-fixture-dep", "index.js"), "utf8"),
+        readFileSync(join(root, "node_modules", "hadal-fixture-dep", "index.js"), "utf8"),
         "module.exports = 42;\n",
     );
     assert.equal(
@@ -230,7 +230,7 @@ test("npm ignores the dot sibling during ls, another global install, and uninsta
 
     t.after(() => rmSync(dir, { recursive: true, force: true }));
     const first = pack(PACKAGE, "1.0.0");
-    const other = pack("pocket-fixture-other", "1.0.0");
+    const other = pack("hadal-fixture-other", "1.0.0");
 
     npm(["install", "--global", "--prefix", prefix, first]);
     pending(root);
@@ -256,7 +256,7 @@ test("npm ignores the dot sibling during ls, another global install, and uninsta
 });
 
 test("npm state remembers a canonical global root without node_modules in its path", (t) => {
-    const dir = mkdtempSync(join(tmpdir(), "pocket-npm-alias-"));
+    const dir = mkdtempSync(join(tmpdir(), "hadal-npm-alias-"));
     const root = join(dir, "packages", "hadal");
 
     t.after(() => rmSync(dir, { recursive: true, force: true }));

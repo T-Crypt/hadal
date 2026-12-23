@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { APP_ROOT } from "./config.ts";
 
 /** HADAL's own package: its version, and the packages a drop-in can import by name. */
-export const pocketPackage: { version?: string; dependencies?: Record<string, string> } = (() => {
+export const hadalPackage: { version?: string; dependencies?: Record<string, string> } = (() => {
     try {
         return JSON.parse(readFileSync(join(APP_ROOT, "package.json"), "utf8")) as {
             version?: string;
@@ -16,14 +16,21 @@ export const pocketPackage: { version?: string; dependencies?: Record<string, st
 })();
 
 /** This HADAL's version, from its package. */
-export const pocketVersion = (): string => pocketPackage.version ?? "0.0.0";
+export const hadalVersion = (): string => hadalPackage.version ?? "0.0.0";
+
+/** @deprecated Use `hadalVersion`. Kept for code written before the rename. */
+export const pocketVersion = hadalVersion;
+/** @deprecated Use `hadalPackage`. Kept for code written before the rename. */
+export const pocketPackage = hadalPackage;
 
 /** A HADAL version: `0.14.0`. */
-export const POCKET_VERSION = /^(\d{1,4})\.(\d{1,4})\.(\d{1,4})$/;
+export const HADAL_VERSION = /^(\d{1,4})\.(\d{1,4})\.(\d{1,4})$/;
+/** @deprecated Use `HADAL_VERSION`. Kept for code written before the rename. */
+export const POCKET_VERSION = HADAL_VERSION;
 
 /** The parts of a HADAL version, `0.14.0`, or undefined. Pre-releases count as their release (`0.14.0-beta.3`). */
 export function versionParts(version: string): [number, number, number] | undefined {
-    const match = POCKET_VERSION.exec(version.replace(/[-+].*$/, ""));
+    const match = HADAL_VERSION.exec(version.replace(/[-+].*$/, ""));
 
     return match === null ? undefined : [Number(match[1]), Number(match[2]), Number(match[3])];
 }

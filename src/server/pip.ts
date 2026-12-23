@@ -1,5 +1,5 @@
 /**
- * Lantern, "HADAL in Pocket": the owner's assistant, which looks after their other sessions. Lantern is a conversation of its own,
+ * Lantern, the owner's assistant, which looks after their other sessions. Lantern is a conversation of its own,
  * kept out of the session list and shown in a small panel over whatever is open (`web/pip.js`). Its extension
  * (`extensions/pip.ts`) is selected there only, and gives it tools to list, read, start, message, stop, archive, and
  * schedule sessions, to see the calls waiting for approval and deny them (never allow: that stays a person's), and to
@@ -33,7 +33,7 @@ import {
     type TaskRuntime,
     type Tx,
 } from "@earendil-works/pi-durable";
-import type { PocketApp } from "./app.ts";
+import type { HadalApp } from "./app.ts";
 import type { User } from "./config.ts";
 import { AuthorsDoc, FollowsDoc, PipAskedDoc, SessionsDoc } from "./docs.ts";
 import { presentationOptions, presentationPip } from "./entry-presentation.ts";
@@ -210,7 +210,7 @@ export function ago(moment: number, now: number): string {
 }
 
 export class Pip {
-    readonly #app: PocketApp;
+    readonly #app: HadalApp;
     /** A Lantern being made, by person, so two tabs opening it at once make one. */
     readonly #creating = new Map<string, Promise<ConversationId>>();
     /** When each Lantern started its recent sessions, and made its recent messages and follows: for the hourly limits. */
@@ -228,7 +228,7 @@ export class Pip {
     /** How long a report waits before it looks again whether Lantern is back on (tests shorten it). */
     holdMs = 60_000;
 
-    constructor(app: PocketApp) {
+    constructor(app: HadalApp) {
         this.#app = app;
         this.task = defineTask<FollowInput, FollowState, null>({
             name: "pocket.pip-follow",

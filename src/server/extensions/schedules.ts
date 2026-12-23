@@ -7,14 +7,14 @@ import { StringEnum } from "@earendil-works/pi-ai";
 import { obj, opt, str } from "@earendil-works/pi-schema";
 import { defineExtension, defineTool, section } from "@earendil-works/pi-durable";
 import type { Schedule } from "../docs.ts";
-import type { ExtensionWeb, PocketHost } from "../host.ts";
+import type { ExtensionWeb, HadalHost } from "../host.ts";
 import type { Pip } from "../pip.ts";
 import { DEFAULT_SCHEDULE_LIMITS, SCHEDULED_PREFIX, SCHEDULES_EXTENSION } from "../schedules.ts";
 import { describeMoment, describeRepeat, WHEN_HELP } from "../when.ts";
 
 const GUIDE = `A message that starts with "${SCHEDULED_PREFIX.trim()}" was set up earlier. Nobody may be watching: do the work, then end with a short summary that stands on its own.`;
 
-export default function createSchedules(host: PocketHost, web: ExtensionWeb) {
+export default function createSchedules(host: HadalHost, web: ExtensionWeb) {
     const defaults = DEFAULT_SCHEDULE_LIMITS;
 
     web.settings([

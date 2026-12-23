@@ -1308,7 +1308,7 @@ test(
             assert.equal((await reload()).have, null, "another person's is not used");
 
             // The server keeps sessions out of devices: what was kept goes, and nothing is saved.
-            process.env.PI_POCKET_SESSION_CACHE = "off";
+            process.env.HADAL_SESSION_CACHE = "off";
             await reload();
             await shown("new since the reload");
             await until(async () => (await onDevice()).length === 0, "nothing on the device");
@@ -1316,7 +1316,7 @@ test(
             assert.deepEqual(await onDevice(), [], "nothing saved");
             assert.equal((await reload()).have, null, "nothing named");
         } finally {
-            delete process.env.PI_POCKET_SESSION_CACHE;
+            delete process.env.HADAL_SESSION_CACHE;
             app.attach = attach;
         }
     },

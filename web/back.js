@@ -6,7 +6,8 @@
 // above them stay in order. This module knows nothing of the app's state: store.js asks for routes and hears when back
 // changes one, and components register their layers with `useBack` (or `addLayer` and `removeLayer`).
 //
-// Each entry this module writes says how many layers it stands for (`history.state.pocket.layers`), and how many steps
+// Each entry this module writes says how many layers it stands for (`history.state.pocket.layers`, the key browsers
+// already hold across reloads), and how many steps
 // back the session list's entry is (`back`), when known. A home screen app keeps an entry of the list's under the list
 // itself: the system's swipe back there has no browser page to land on, and would otherwise leave the app blank.
 // The app is the truth and history follows it: a layer closed by a tap takes its entry back off; one opened adds an

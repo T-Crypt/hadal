@@ -155,9 +155,9 @@ before(async () => {
         return;
     }
 
-    const { PocketApp } = await import("../src/server/app.ts");
+    const { HadalApp } = await import("../src/server/app.ts");
 
-    app = await PocketApp.open({
+    app = await HadalApp.open({
         dataDir: mkdtempSync(join(root, "visible-models-ui-data-")),
         defaultCwd: work,
         supervised: false,

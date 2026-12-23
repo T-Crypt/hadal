@@ -1,4 +1,4 @@
-// Pocket's documents keep a short stored history: a cold read must not replay every change ever made.
+// HADAL's documents keep a short stored history: a cold read must not replay every change ever made.
 import { type App, cleanUp, context, openApp, root, scriptedModel } from "./helpers.ts";
 import assert from "node:assert/strict";
 import { join } from "node:path";

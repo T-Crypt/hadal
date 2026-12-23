@@ -10,7 +10,7 @@ import { basename, dirname, join, resolve, sep } from "node:path";
 import { getDocsPath, loadProjectContextFiles, type Skill } from "@earendil-works/pi-coding-agent";
 import { defineExtension, type PromptInput, section } from "@earendil-works/pi-durable";
 import { APP_ROOT } from "../config.ts";
-import type { PocketHost } from "../host.ts";
+import type { HadalHost } from "../host.ts";
 import { workspaceScheme } from "../paths.ts";
 
 const PREAMBLE = `You are HADAL, a coding agent in HADAL, a durable, multiplayer web app. People talk to you from a browser, often a phone, and several can share one conversation. When more than one person uses this server, each message starts with [from: Name].
@@ -105,7 +105,7 @@ type Resources = {
     skills: string | undefined;
 };
 
-export default function createPrompt(host: PocketHost) {
+export default function createPrompt(host: HadalHost) {
     // Context files and skills load once per directory, and again when the copy is older than STALE_MS, or HADAL's trust
     // store changed since: a project trusted now has skills it did not have, from the next request on. Only answers to
     // "trust this project?" show at once; other changes (a new skill, Pi's defaultProjectTrust) wait for STALE_MS, or
@@ -167,7 +167,7 @@ export default function createPrompt(host: PocketHost) {
         sections: [
             section("preamble", () => PREAMBLE, { tag: false }),
             section("guidelines", () => GUIDELINES),
-            section("pocket_docs", () => docs(host.dataDir)),
+            section("hadal_docs", () => docs(host.dataDir)),
             section("project_context", (input) =>
                 local(input) ? load(cwdOf(input)).context : undefined,
             ),

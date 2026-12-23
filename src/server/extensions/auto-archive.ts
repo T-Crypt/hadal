@@ -4,13 +4,13 @@
  * number of idle days, and 0 turns it off.
  */
 import { defineExtension } from "@earendil-works/pi-durable";
-import type { ExtensionWeb, PocketHost } from "../host.ts";
+import type { ExtensionWeb, HadalHost } from "../host.ts";
 
 const FIRST_RUN_MS = 2 * 60 * 1000;
 const EVERY_RUN_MS = 6 * 60 * 60 * 1000;
 
-export default function createAutoArchive(host: PocketHost, web: ExtensionWeb) {
-    const autoArchive = (host as Partial<PocketHost>).autoArchive;
+export default function createAutoArchive(host: HadalHost, web: ExtensionWeb) {
+    const autoArchive = (host as Partial<HadalHost>).autoArchive;
 
     if (autoArchive === undefined) {
         return defineExtension({ name: "pocket-auto-archive" });

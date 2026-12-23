@@ -4,7 +4,7 @@
  * the call in the app. The answer is stored in the call's memo, so a restart after the answer never asks twice.
  */
 import { AgentDoc, defineExtension, hook, ToolTask } from "@earendil-works/pi-durable";
-import type { ApprovalAnswer, PocketHost } from "../host.ts";
+import type { ApprovalAnswer, HadalHost } from "../host.ts";
 
 function oneLine(text: string, max = 200): string {
     const flat = text.trim().replace(/[\r\n]+/g, " ");
@@ -12,7 +12,7 @@ function oneLine(text: string, max = 200): string {
     return flat.length > max ? `${flat.slice(0, max - 1)}…` : flat;
 }
 
-export default function createGuard(host: PocketHost) {
+export default function createGuard(host: HadalHost) {
     return defineExtension({
         name: "pocket-guard",
         hooks: [

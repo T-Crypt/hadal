@@ -13,12 +13,12 @@ import { checkDesign } from "../src/server/design/lint.ts";
 import { designSystemTool } from "../src/server/design/system.ts";
 import { loadDesignSystem } from "../src/server/design/tokens.ts";
 import createArtifacts from "../src/server/extensions/artifacts.ts";
-import type { PocketHost } from "../src/server/host.ts";
+import type { HadalHost } from "../src/server/host.ts";
 import { createPublicFetch } from "../src/server/public-fetch.ts";
 
 let app: Awaited<ReturnType<typeof openApp>>;
 let conversation: ConversationId;
-const host = { fetchPublic: createPublicFetch() } as PocketHost;
+const host = { fetchPublic: createPublicFetch() } as HadalHost;
 const [artifact] = createArtifacts(host).tools!;
 const system = designSystemTool();
 const transcript: string[] = [];

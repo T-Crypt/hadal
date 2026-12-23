@@ -40,7 +40,7 @@ import {
     type Task,
     type TaskRuntime,
 } from "@earendil-works/pi-durable";
-import type { PocketApp } from "./app.ts";
+import type { HadalApp } from "./app.ts";
 import { BackgroundDoc, type BackgroundTask } from "./docs.ts";
 import { HttpError } from "./errors.ts";
 import { defang, quoted } from "./fence.ts";
@@ -56,7 +56,9 @@ export const BACKGROUND_EXTENSION = "pocket-background";
 /** How a background task's message to HADAL starts, so HADAL (and people reading along) know where it came from. */
 export const BACKGROUND_PREFIX = "[background] ";
 /** The environment variable that marks each process of a task: `<data folder>#<conversation>/<id>`. */
-export const BACKGROUND_MARKER = "PI_POCKET_BACKGROUND";
+export const BACKGROUND_MARKER = "HADAL_BACKGROUND";
+/** The marker's name before the rename: processes started by an earlier build still carry it. */
+export const LEGACY_BACKGROUND_MARKER = "PI_POCKET_BACKGROUND";
 
 /** What the owner can change in Extensions: how many tasks may run at once in one session. */
 export type BackgroundLimits = { running: number };
@@ -87,7 +89,7 @@ const ANSI = /\u001b\[[0-9;?]*[A-Za-z]/g;
  * signals the whole group, the wrapper too, so a stopped command leaves no exit code.
  */
 const WRAPPER =
-    'cmd=$PI_POCKET_BACKGROUND_COMMAND; out=$PI_POCKET_BACKGROUND_EXIT; log=$PI_POCKET_BACKGROUND_LOG; size=$PI_POCKET_BACKGROUND_SEGMENT; unset PI_POCKET_BACKGROUND_COMMAND PI_POCKET_BACKGROUND_EXIT PI_POCKET_BACKGROUND_LOG PI_POCKET_BACKGROUND_SEGMENT; bash -c "$cmd" 2>&1 | split -a 6 -b "$size" - "$log"; codes=("${PIPESTATUS[@]}"); printf "%s %s" "${codes[0]}" "${codes[1]}" > "$out"';
+    'cmd=${HADAL_BACKGROUND_COMMAND:-$PI_POCKET_BACKGROUND_COMMAND}; out=${HADAL_BACKGROUND_EXIT:-$PI_POCKET_BACKGROUND_EXIT}; log=${HADAL_BACKGROUND_LOG:-$PI_POCKET_BACKGROUND_LOG}; size=${HADAL_BACKGROUND_SEGMENT:-$PI_POCKET_BACKGROUND_SEGMENT}; unset HADAL_BACKGROUND_COMMAND HADAL_BACKGROUND_EXIT HADAL_BACKGROUND_LOG HADAL_BACKGROUND_SEGMENT PI_POCKET_BACKGROUND_COMMAND PI_POCKET_BACKGROUND_EXIT PI_POCKET_BACKGROUND_LOG PI_POCKET_BACKGROUND_SEGMENT; bash -c "$cmd" 2>&1 | split -a 6 -b "$size" - "$log"; codes=("${PIPESTATUS[@]}"); printf "%s %s" "${codes[0]}" "${codes[1]}" > "$out"';
 /** The size of a log's segments, unless a test sets another; each task keeps the size it started with. */
 const SEGMENT_BYTES = 4 * 1024 * 1024;
 /** How often a watch keeps its task's log short, whatever its looks at the processes. */
@@ -185,12 +187,20 @@ function processes(fresh = false): ProcInfo[] {
     return all;
 }
 
+/** Whether an environment carries a task's marker under either the current or the legacy variable name. */
+export function carriesMarker(environ: string, marker: string): boolean {
+    const entries = environ.split("\0");
+
+    return (
+        entries.includes(`${BACKGROUND_MARKER}=${marker}`) ||
+        entries.includes(`${LEGACY_BACKGROUND_MARKER}=${marker}`)
+    );
+}
+
 /** Whether a process carries a marker in its environment; false for a process not ours to read. */
 function marked(pid: number, marker: string): boolean {
     try {
-        return readFileSync(`${PROC}/${pid}/environ`, "utf8")
-            .split("\0")
-            .includes(`${BACKGROUND_MARKER}=${marker}`);
+        return carriesMarker(readFileSync(`${PROC}/${pid}/environ`, "utf8"), marker);
     } catch {
         return false;
     }
@@ -402,7 +412,7 @@ function sizeOf(path: string): number {
 // ─── Tasks ──────────────────────────────────────────────────────────────────
 
 export class BackgroundTasks {
-    readonly #app: PocketApp;
+    readonly #app: HadalApp;
     /** What the owner set in Extensions; the background extension writes it. */
     readonly limits: BackgroundLimits = { ...DEFAULT_BACKGROUND_LIMITS };
     /** How the watches and stops pace themselves, and how long logs grow; tests shorten them. */
@@ -427,7 +437,7 @@ export class BackgroundTasks {
     /** The durable task behind each background command; the background extension installs it. */
     readonly task: Task<WatchInput, WatchState, null, object>;
 
-    constructor(app: PocketApp) {
+    constructor(app: HadalApp) {
         this.#app = app;
         // From the start, whether or not any watch runs: a log keeps to its limit while its extension is off too.
         this.#sweeping();
@@ -1541,6 +1551,12 @@ export class BackgroundTasks {
                 ...process.env,
                 ...added,
                 [BACKGROUND_MARKER]: this.#marker(conversationId, item.id),
+                [LEGACY_BACKGROUND_MARKER]: this.#marker(conversationId, item.id),
+                HADAL_BACKGROUND_COMMAND: item.command,
+                HADAL_BACKGROUND_EXIT: this.#exitFile(conversationId, item.id),
+                HADAL_BACKGROUND_LOG: this.#logPrefix(conversationId, item.id),
+                HADAL_BACKGROUND_SEGMENT: String(item.segment ?? SEGMENT_BYTES),
+                // The old names too: a rollback can start a version from before the rename.
                 PI_POCKET_BACKGROUND_COMMAND: item.command,
                 PI_POCKET_BACKGROUND_EXIT: this.#exitFile(conversationId, item.id),
                 PI_POCKET_BACKGROUND_LOG: this.#logPrefix(conversationId, item.id),

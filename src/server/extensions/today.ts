@@ -8,12 +8,12 @@
  * request.
  */
 import { defineExtension, GenerationTask, hook, section } from "@earendil-works/pi-durable";
-import type { PocketHost } from "../host.ts";
+import type { HadalHost } from "../host.ts";
 import { stampMessages, todayText } from "../sent-at.ts";
 
 /** The profile's optional append-only tail note, after the date in the last section so nothing earlier moves. */
 function withProfileTail(
-    host: PocketHost,
+    host: HadalHost,
     input: { agent: { model?: { provider: string; modelId: string } } },
 ): string {
     const text = todayText(Date.now());
@@ -30,7 +30,7 @@ function withProfileTail(
         : text;
 }
 
-export default function createToday(host: PocketHost) {
+export default function createToday(host: HadalHost) {
     return defineExtension({
         name: "pocket-today",
         sections: [

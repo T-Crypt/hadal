@@ -4,7 +4,7 @@
  * subagents run on the models the router names, through the subagent tool.
  */
 import { defineExtension, hook, section, ToolTask } from "@earendil-works/pi-durable";
-import type { PocketHost } from "../host.ts";
+import type { HadalHost } from "../host.ts";
 import { promptOf } from "../routers.ts";
 
 /** What a dispatcher router may not call: its stages do the work. */
@@ -12,7 +12,7 @@ const DISPATCHER_BLOCKED = new Set(["bash", "edit", "write"]);
 /** A stage's instructions start so: a subagent is never the router, whatever its conversation holds. */
 const SUBAGENT = 'You are the subagent "';
 
-export default function createRouters(host: PocketHost) {
+export default function createRouters(host: HadalHost) {
     return defineExtension({
         name: "pocket-routers",
         sections: [

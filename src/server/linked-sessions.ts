@@ -14,7 +14,7 @@ import {
     type ModelRef,
     type Tx,
 } from "@earendil-works/pi-durable";
-import type { PocketApp } from "./app.ts";
+import type { HadalApp } from "./app.ts";
 import type { User } from "./config.ts";
 import type { HumanLinkedSessions, LinkedSession, LinkedSessionsApi } from "./host.ts";
 import type { RequestActor } from "./extension-request.ts";
@@ -96,9 +96,9 @@ export function callKey(source: ConversationId, key: string): string {
 }
 
 export class LinkedSessions implements LinkedSessionsApi {
-    readonly #app: PocketApp;
+    readonly #app: HadalApp;
 
-    constructor(app: PocketApp) {
+    constructor(app: HadalApp) {
         this.#app = app;
     }
 

@@ -10,7 +10,7 @@ import {
     type Task,
     type TaskRuntime,
 } from "@earendil-works/pi-durable";
-import type { PocketApp } from "../app.ts";
+import type { HadalApp } from "../app.ts";
 import type { User } from "../config.ts";
 import { STOPPED, SubagentsDoc, type SubagentRecord } from "../docs.ts";
 import { describe, HttpError } from "../errors.ts";
@@ -156,7 +156,7 @@ async function followed(
 }
 
 /** A person's message to a failed subagent, followed to its end in its parent's task (`followTask`). */
-export function createFollowTask(app: PocketApp): Task<Followed, { phase: "wait" }, null, object> {
+export function createFollowTask(app: HadalApp): Task<Followed, { phase: "wait" }, null, object> {
     return defineTask<Followed, { phase: "wait" }, null>({
         name: "pocket.follow-failure",
         version: 1,

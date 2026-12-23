@@ -13,7 +13,7 @@ import { prepareDropInFolder } from "../src/server/reload.ts";
 const ROOT = new URL("..", import.meta.url);
 
 test("HADAL's TypeScript runs from a node_modules folder with bin/strip-types.js", (t) => {
-    const temp = mkdtempSync(join(tmpdir(), "pocket-npm-"));
+    const temp = mkdtempSync(join(tmpdir(), "hadal-npm-"));
 
     t.after(() => rmSync(temp, { recursive: true, force: true }));
 
@@ -44,7 +44,7 @@ test("HADAL's TypeScript runs from a node_modules folder with bin/strip-types.js
 });
 
 test("modulesWith finds packages that npm put in a node_modules folder above HADAL", (t) => {
-    const temp = mkdtempSync(join(tmpdir(), "pocket-npm-"));
+    const temp = mkdtempSync(join(tmpdir(), "hadal-npm-"));
 
     t.after(() => rmSync(temp, { recursive: true, force: true }));
 
@@ -76,6 +76,7 @@ test("the npm package has what HADAL runs and reads, and not its tests", () => {
         "src/launcher/main.ts",
         "src/server/main.ts",
         "web/index.html",
+        "types/hadal.d.ts",
         "types/pocket.d.ts",
         "docs/index.md",
         "AGENTS.md",
@@ -91,7 +92,7 @@ test("the npm package has what HADAL runs and reads, and not its tests", () => {
 });
 
 test("drop-ins can import dependencies split between nested and hoisted folders", (t) => {
-    const temp = mkdtempSync(join(tmpdir(), "pocket-npm-"));
+    const temp = mkdtempSync(join(tmpdir(), "hadal-npm-"));
 
     t.after(() => rmSync(temp, { recursive: true, force: true }));
 

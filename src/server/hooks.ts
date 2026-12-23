@@ -12,7 +12,7 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import type { ConversationId } from "@earendil-works/pi-durable";
-import type { PocketApp } from "./app.ts";
+import type { HadalApp } from "./app.ts";
 import type { User } from "./config.ts";
 import { type Hook, HooksDoc } from "./docs.ts";
 import { HttpError } from "./errors.ts";
@@ -351,11 +351,11 @@ export function screen(
 }
 
 export class Hooks {
-    readonly #app: PocketApp;
+    readonly #app: HadalApp;
     /** When each hook's recent posts came, for the hourly limit. Memory only: a restart forgives. */
     readonly #posts = new Map<string, number[]>();
 
-    constructor(app: PocketApp) {
+    constructor(app: HadalApp) {
         this.#app = app;
     }
 

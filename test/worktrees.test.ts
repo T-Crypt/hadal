@@ -94,7 +94,7 @@ test("a session in its own worktree starts with the folder as it is, on a branch
     });
     const worktree = app.sessionMeta(id)!.worktree!;
 
-    assert.match(worktree.branch, /^pocket\/try-b-[0-9a-f]{6}$/);
+    assert.match(worktree.branch, /^hadal\/try-b-[0-9a-f]{6}$/);
     assert.equal(worktree.source, join(repo, "app"));
     assert.ok(worktree.path.startsWith(join(root, "data", "worktrees")));
     const cwd = app.cwdOf(id);

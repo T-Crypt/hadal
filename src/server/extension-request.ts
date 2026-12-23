@@ -2,7 +2,7 @@
 import type { Context } from "@earendil-works/chord/context";
 import { BACKGROUND_CONTEXT, withAbortSignal } from "@earendil-works/chord/context";
 import type { AgentState, ConversationId, DocumentReader, Tx } from "@earendil-works/pi-durable";
-import type { PocketApp } from "./app.ts";
+import type { HadalApp } from "./app.ts";
 import type { User } from "./config.ts";
 import { TurnsDoc } from "./docs.ts";
 import { HttpError } from "./errors.ts";
@@ -20,13 +20,13 @@ export interface RequestActor {
 export class ExtensionRequest implements RequestActor {
     readonly context: Context;
     readonly #stopped = new AbortController();
-    readonly #app: PocketApp;
+    readonly #app: HadalApp;
     readonly #by: string;
     readonly #access: WebAccess;
     readonly #source?: ConversationId;
     #settings: string | undefined;
 
-    constructor(app: PocketApp, by: string, access: WebAccess, source?: ConversationId) {
+    constructor(app: HadalApp, by: string, access: WebAccess, source?: ConversationId) {
         this.#app = app;
         this.#by = by;
         this.#access = access;

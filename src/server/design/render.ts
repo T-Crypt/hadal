@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Chromium, type Json } from "../browser/cdp.ts";
 import { findBrowser, profileFolder } from "../browser/discovery.ts";
-import type { PocketHost } from "../host.ts";
+import type { HadalHost } from "../host.ts";
 import type { DesignBundle } from "./bundle.ts";
 import { env } from "../env.ts";
 
@@ -304,7 +304,7 @@ export class DesignPage {
     readonly #browser: Chromium;
     readonly #session: string;
     readonly #url: string;
-    readonly #host: PocketHost;
+    readonly #host: HadalHost;
     readonly #signal: AbortSignal;
     #requests = 0;
     #pending = 0;
@@ -315,7 +315,7 @@ export class DesignPage {
         browser: Chromium,
         session: string,
         url: string,
-        host: PocketHost,
+        host: HadalHost,
         signal: AbortSignal,
     ) {
         this.#browser = browser;
@@ -466,7 +466,7 @@ export class DesignPage {
         const tree = await this.send("Page.getFrameTree");
         const world = await this.send("Page.createIsolatedWorld", {
             frameId: tree.frameTree.frame.id,
-            worldName: "pocket-check",
+            worldName: "hadal-check",
         });
         const result = await this.send("Runtime.evaluate", {
             expression,
@@ -702,7 +702,7 @@ export class DesignPage {
             const { width, height } = await this.slideSize();
 
             await this.evaluate(`(() => {
-                document.getElementById('pocket-render-slide')?.remove();
+                document.getElementById('hadal-render-slide')?.remove();
                 const slides = Array.from(document.querySelectorAll('section.slide'));
                 const displays = ${JSON.stringify(displays)};
                 document.body.replaceChildren(...slides);
@@ -824,21 +824,21 @@ export class DesignPage {
         const top = (viewport.height - size.height * scale) / 2;
 
         await this.evaluate(`(() => {
-            document.getElementById('pocket-render-slide')?.remove();
+            document.getElementById('hadal-render-slide')?.remove();
             const visibleDisplay = ${JSON.stringify(displays[slide - 1])};
             const style = document.createElement('style');
-            style.id = 'pocket-render-slide';
-            style.textContent = 'html,body{margin:0!important;padding:0!important;width:${viewport.width}px!important;height:${viewport.height}px!important;overflow:hidden!important}section.slide{display:none!important}section.slide[data-pocket-export]{display:' + visibleDisplay + '!important;position:fixed!important;inset:auto!important;left:${left}px!important;top:${top}px!important;width:${size.width}px!important;height:${size.height}px!important;min-width:0!important;max-width:none!important;min-height:0!important;max-height:none!important;margin:0!important;overflow:hidden!important;box-sizing:border-box!important;transform:scale(${scale})!important;transform-origin:top left!important;scale:1!important}';
+            style.id = 'hadal-render-slide';
+            style.textContent = 'html,body{margin:0!important;padding:0!important;width:${viewport.width}px!important;height:${viewport.height}px!important;overflow:hidden!important}section.slide{display:none!important}section.slide[data-hadal-export]{display:' + visibleDisplay + '!important;position:fixed!important;inset:auto!important;left:${left}px!important;top:${top}px!important;width:${size.width}px!important;height:${size.height}px!important;min-width:0!important;max-width:none!important;min-height:0!important;max-height:none!important;margin:0!important;overflow:hidden!important;box-sizing:border-box!important;transform:scale(${scale})!important;transform-origin:top left!important;scale:1!important}';
             document.head.append(style);
             const slides = Array.from(document.querySelectorAll('section.slide'));
-            slides.forEach((item, index) => item.toggleAttribute('data-pocket-export', index === ${slide - 1}));
+            slides.forEach((item, index) => item.toggleAttribute('data-hadal-export', index === ${slide - 1}));
         })()`);
     }
 }
 
 export async function withRender<T>(
     bundle: DesignBundle,
-    host: PocketHost,
+    host: HadalHost,
     signal: AbortSignal | undefined,
     run: (page: DesignPage) => Promise<T>,
 ): Promise<T> {
@@ -863,7 +863,7 @@ export async function withRender<T>(
 
     try {
         signal?.throwIfAborted();
-        folder = await mkdtemp(join(tmpdir(), "pocket-design-"));
+        folder = await mkdtemp(join(tmpdir(), "hadal-design-"));
 
         profile = profileFolder(executable, folder);
         server = await serveBundle(bundle);

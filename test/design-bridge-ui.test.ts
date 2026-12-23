@@ -24,7 +24,7 @@ import { Browsers } from "../src/server/browser.ts";
 import { findBrowser } from "../src/server/browser/discovery.ts";
 import type { BrowserPage } from "../src/server/browser/page.ts";
 import createArtifacts from "../src/server/extensions/artifacts.ts";
-import type { PocketHost } from "../src/server/host.ts";
+import type { HadalHost } from "../src/server/host.ts";
 import { createHandler } from "../src/server/http.ts";
 import { ARTIFACT_INSPECT, isDeckPage, withDeck } from "../src/server/http/artifact-inspect.ts";
 
@@ -179,7 +179,7 @@ async function inPage<T>(script: string): Promise<T> {
 }
 
 async function publish(id: string, content: string) {
-    await createArtifacts({} as PocketHost).tools![0]!.execute(
+    await createArtifacts({} as HadalHost).tools![0]!.execute(
         { id, title: id, content } as never,
         {
             conversationId: session,

@@ -158,6 +158,7 @@ Themes, layout, the sidebar, the launcher, the menu, and the keyboard.
 - **Close**, Escape, a tap outside, or Back closes the launcher.
 - Each opening starts with a fresh search and a focused input, even when it reopens during its fade-out.
 - On a phone it is a sheet from the bottom edge, like the app's other sheets: drag it down to close it.
+- The launcher's menu and help list `--socket PATH` for a reverse proxy on the same machine: it starts no tunnel and shows the sign-in path to open at the proxy's address ([running.md](../running.md#behind-a-reverse-proxy-on-a-unix-socket)).
 - On a touch screen it opens without the keyboard, so the results stay in sight.
 - A tap on its search brings the keyboard up.
 

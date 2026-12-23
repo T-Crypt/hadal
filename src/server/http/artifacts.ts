@@ -3,7 +3,7 @@
  * the page that runs HTML from a reply, once someone taps Run, in the same sandbox. A published artifact (`/pub/:token`,
  * `public.ts`) serves the same page, to anyone with its address.
  */
-import type { ServerResponse } from "node:http";
+import type { IncomingMessage, ServerResponse } from "node:http";
 import { marked } from "marked";
 import type { HadalApp } from "../app.ts";
 import { origin } from "../auth.ts";
@@ -212,6 +212,13 @@ export const RUN_FRAME = `<!doctype html><html><head><meta charset="utf-8"><meta
 </script></body></html>`;
 
 /**
+ * The app's address with no scheme, for a bundle's `<base>`: the page keeps the scheme it came by, as a proxy that
+ * ends TLS may not say it did, and an http asset in an https page is blocked.
+ */
+export const bundleOrigin = (request: IncomingMessage): string =>
+    origin(request).replace(/^https?:/, "");
+
+/**
  * An artifact's body as its page: SVG as an image, Markdown rendered in the artifact's own look, HTML as it was written.
  * `/a/…` and a published one (`/pub/:token`) serve the same pages, in the same sandbox.
  */
@@ -331,7 +338,7 @@ export async function artifact(
             id,
             found.version,
             name,
-            origin(response.req) + root + name.slice(0, name.lastIndexOf("/") + 1),
+            bundleOrigin(response.req) + root + name.slice(0, name.lastIndexOf("/") + 1),
         );
     }
 
@@ -342,6 +349,6 @@ export async function artifact(
         found,
         query,
         true,
-        Object.keys(manifest ?? {}).length > 0 ? origin(response.req) + root : undefined,
+        Object.keys(manifest ?? {}).length > 0 ? bundleOrigin(response.req) + root : undefined,
     );
 }

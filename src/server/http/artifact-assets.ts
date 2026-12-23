@@ -2,14 +2,13 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { User } from "../config.ts";
-import { origin } from "../auth.ts";
 import { conversationId } from "./io.ts";
 import { posix } from "node:path";
 import type { HadalApp } from "../app.ts";
 import type { ConversationId } from "@earendil-works/pi-durable";
 import { HttpError } from "../errors.ts";
 import { send } from "./io.ts";
-import { artifactResponse } from "./artifacts.ts";
+import { artifactResponse, bundleOrigin } from "./artifacts.ts";
 
 /** Artifacts must keep an opaque origin, including assets opened in their own tabs. */
 export const ARTIFACT_CSP =
@@ -148,7 +147,7 @@ export async function publicArtifactBundle(
         throw new HttpError(404, "No such page");
     }
 
-    const root = `${origin(request)}/pub/${encodeURIComponent(token!)}/`;
+    const root = `${bundleOrigin(request)}/pub/${encodeURIComponent(token!)}/`;
     const { found, share } = published;
 
     if (name !== "") {

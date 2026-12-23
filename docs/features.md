@@ -67,7 +67,7 @@ Each section links to the full page. For setup, read [Quick start](quick-start.m
 - Requests queue per model, so sessions on the same model share one load.
 - Tool search keeps a new session's prompt lean.
 - Provider limit waits and a prompt cache keeper keep runs going.
-- Subagents, background subagents, and Agent Teams work in their own conversations.
+- Subagents, background subagents, and Agent Teams work in their own conversations; `team read` reads a bounded slice of a linked worker's finished answer and flags output-limit replies.
 - Routers run a task through stages you configure, such as plan, implement, review, fix, and ship.
 - Lantern is an assistant for sessions and GitHub watches.
 

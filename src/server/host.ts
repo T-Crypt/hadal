@@ -106,6 +106,25 @@ export interface LinkedSessionsApi {
     ): Promise<{ archived: boolean; repeating: number }>;
     /** The sessions linked to `source`, at any distance, that the person HADAL works for there sees. */
     list(source: ConversationId): Promise<LinkedSession[]>;
+    /**
+     * Read a bounded slice of a linked peer's finished assistant answer, without waking it.
+     * Passing `report` (`r-<entryId>`) pins the read to that exact answer entry and flags `superseded`
+     * if a newer finished answer exists. Requires the requester and every viewer of `source` to see the target.
+     * `stopReason` is `"length"` when the selected answer hit the output limit, and omitted otherwise.
+     */
+    read?(
+        source: ConversationId,
+        request: { to: string; report?: string; from?: number; limit?: number },
+    ): Promise<{
+        report?: string;
+        stopReason?: "length";
+        text: string;
+        total: number;
+        from: number;
+        end: number;
+        more: boolean;
+        superseded?: boolean;
+    }>;
 }
 
 /**

@@ -3,7 +3,18 @@
  * calls as one line each, and a status line while the run works. The state that matters (entries, the run, approvals)
  * lives on the server; this file only remembers how much of it this terminal has already drawn.
  */
-import { dim, endLine, figures, oneLine, paint, say, showStatus, write } from "./render.ts";
+import {
+    dim,
+    endLine,
+    oneLine,
+    paint,
+    say,
+    showStatus,
+    statusLine,
+    statusWidth,
+    type StatusFields,
+    write,
+} from "./render.ts";
 
 type Block = {
     type: string;
@@ -33,6 +44,20 @@ type Entry = {
 
 type Approval = { id: string; tool: string; subject: string; reason?: string; form?: true };
 
+type ConversationInfo = {
+    id: number;
+    title?: string;
+    cwd?: string;
+    sealed?: boolean;
+    sealedPolicy?: { scope?: string };
+};
+
+type Stats = {
+    cost?: number;
+    contextTokens?: number;
+    contextEstimated?: boolean;
+};
+
 type Live = {
     busy: boolean;
     generation?: {
@@ -45,11 +70,16 @@ type Live = {
 };
 
 type View = {
-    conversation?: { id: number; title?: string; cwd?: string };
+    conversation?: ConversationInfo;
     entries?: Entry[];
     live?: Live;
     approvals?: Approval[];
-    agent?: { model?: { provider: string; modelId: string } | null; modelName?: string };
+    agent?: {
+        model?: { provider: string; modelId: string } | null;
+        modelName?: string;
+        contextWindow?: number;
+    };
+    stats?: Stats;
 };
 
 export class Printer {
@@ -71,8 +101,14 @@ export class Printer {
     #pending: Approval | undefined;
     #busySince: number | undefined;
     #busy = false;
-    /** What the status line says beside the seconds: the calls so far and the model, kept for each tick. */
-    #statusParts: string[] = [];
+    /** What the status line says besides the seconds: the newest view's model, context, cost, lock, and calls. */
+    #model: string | undefined;
+    #contextTokens: number | undefined;
+    #contextWindow: number | undefined;
+    #contextEstimated = false;
+    #cost: number | undefined;
+    #locked: string | true | undefined;
+    #tools = 0;
     #title: string | undefined;
 
     constructor(options: { thinking: boolean; verbose: boolean; session: number }) {
@@ -122,12 +158,45 @@ export class Printer {
         return approval;
     }
 
+    /** The status line as it stands, without colour, or undefined when no run is working. */
+    get status(): string | undefined {
+        if (!this.#busy || this.#busySince === undefined) {
+            return undefined;
+        }
+
+        const seconds = Math.round((Date.now() - this.#busySince) / 1000);
+
+        return statusLine(this.#statusFields(seconds), statusWidth());
+    }
+
     /** Draw what changed in a view: new entries, the answer being written, tool calls, approvals, the status line. */
     view(data: unknown): void {
         const view = data as View;
 
-        if (view.conversation?.title !== undefined) {
-            this.#title = view.conversation.title;
+        if (view.conversation !== undefined) {
+            if (view.conversation.title !== undefined) {
+                this.#title = view.conversation.title;
+            }
+
+            this.#locked =
+                view.conversation.sealed === true
+                    ? (view.conversation.sealedPolicy?.scope ?? true)
+                    : undefined;
+        }
+
+        if (view.agent !== undefined) {
+            this.#model =
+                view.agent.modelName ??
+                (view.agent.model === undefined || view.agent.model === null
+                    ? undefined
+                    : `${view.agent.model.provider}/${view.agent.model.modelId}`);
+            this.#contextWindow = view.agent.contextWindow;
+        }
+
+        if (view.stats !== undefined) {
+            this.#cost = view.stats.cost;
+            this.#contextTokens = view.stats.contextTokens;
+            this.#contextEstimated = view.stats.contextEstimated === true;
         }
 
         if (view.entries !== undefined) {
@@ -135,7 +204,7 @@ export class Printer {
         }
 
         if (view.live !== undefined) {
-            this.#live(view.live, view.agent?.modelName);
+            this.#live(view.live);
         }
 
         for (const approval of view.approvals ?? []) {
@@ -149,13 +218,11 @@ export class Printer {
 
     /** Redraw the status line's seconds. View events alone would leave the clock standing still. */
     tick(): void {
-        if (!this.#busy || this.#busySince === undefined) {
-            return;
+        const line = this.status;
+
+        if (line !== undefined) {
+            showStatus(line);
         }
-
-        const seconds = Math.round((Date.now() - this.#busySince) / 1000);
-
-        showStatus(`  ${[`working ${seconds}s`, ...this.#statusParts].join(" · ")}`);
     }
 
     /** The run is over: finish the answer's line, and stop the status line. */
@@ -166,7 +233,20 @@ export class Printer {
         }
 
         this.#busySince = undefined;
-        this.#statusParts = [];
+        this.#tools = 0;
+    }
+
+    #statusFields(seconds: number): StatusFields {
+        return {
+            seconds,
+            ...(this.#tools > 0 ? { calls: this.#tools } : {}),
+            ...(this.#model === undefined ? {} : { model: this.#model }),
+            ...(this.#contextTokens === undefined ? {} : { contextTokens: this.#contextTokens }),
+            ...(this.#contextWindow === undefined ? {} : { contextWindow: this.#contextWindow }),
+            ...(this.#contextEstimated ? { contextEstimated: true } : {}),
+            ...(this.#cost === undefined ? {} : { cost: this.#cost }),
+            ...(this.#locked === undefined ? {} : { locked: this.#locked }),
+        };
     }
 
     #entries(entries: Entry[]): void {
@@ -295,7 +375,7 @@ export class Printer {
         say(`  ${paint("⚙", "second")} ${block.name ?? "call"} ${dim(preview(block.args))}`);
     }
 
-    #live(live: Live, modelName: string | undefined): void {
+    #live(live: Live): void {
         this.#busy = live.busy;
 
         if (live.generation?.message !== undefined) {
@@ -334,22 +414,11 @@ export class Printer {
 
         if (live.busy) {
             this.#busySince ??= Date.now();
-            const tools = live.tools?.length ?? 0;
-
-            this.#statusParts = [];
-
-            if (tools > 0) {
-                this.#statusParts.push(`${figures(tools)} call${tools === 1 ? "" : "s"}`);
-            }
-
-            if (modelName !== undefined) {
-                this.#statusParts.push(modelName);
-            }
-
+            this.#tools = live.tools?.length ?? 0;
             this.tick();
         } else {
             this.#busySince = undefined;
-            this.#statusParts = [];
+            this.#tools = 0;
 
             if (this.#streamed !== "") {
                 endLine();

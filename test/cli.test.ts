@@ -4,7 +4,15 @@ import { cleanUp, openApp, owner, scriptedModel } from "./helpers.ts";
 import type { App } from "./helpers.ts";
 import { flags } from "../src/cli/client.ts";
 import { parseFrame } from "../src/cli/events.ts";
-import { figures, oneLine } from "../src/cli/render.ts";
+import {
+    contextLabel,
+    figures,
+    money,
+    oneLine,
+    shorten,
+    statusLine,
+    statusWidth,
+} from "../src/cli/render.ts";
 import { Printer } from "../src/cli/view.ts";
 
 let app: App;
@@ -73,6 +81,132 @@ test("oneLine cuts long text and keeps its first line", () => {
 test("figures shorten thousands for a status line", () => {
     assert.equal(figures(999), "999");
     assert.equal(figures(1234), "1.2k");
+});
+
+test("context and cost shorten for a status line", () => {
+    assert.equal(contextLabel(1234), "ctx 1.2k");
+    assert.equal(contextLabel(12000, 100000), "ctx 12%");
+    assert.equal(contextLabel(12000, 100000, true), "ctx ~12%");
+    assert.equal(money(0), "$0");
+    assert.equal(money(0.00042), "$0.0004");
+    assert.equal(money(0.0123), "$0.012");
+    assert.equal(money(0.42), "$0.42");
+    assert.equal(money(12.5), "$12.50");
+    assert.equal(money(123.4), "$123");
+    assert.equal(shorten("abcdef", 4), "abc…");
+    assert.equal(shorten("abc", 4), "abc");
+    assert.equal(shorten("abcdef", 1), "…");
+});
+
+test("a status line shows seconds, calls, model, context, cost and lock state", () => {
+    const line = statusLine({
+        seconds: 12,
+        calls: 3,
+        model: "faux/faux-1",
+        contextTokens: 12000,
+        contextWindow: 100000,
+        cost: 0.42,
+        locked: "local",
+    });
+
+    assert.equal(line, "  working 12s · 3 calls · faux/faux-1 · ctx 12% · $0.42 · locked local");
+    assert.ok(line.length <= 80);
+    assert.equal(
+        statusLine({ seconds: 1, calls: 1, locked: true }),
+        "  working 1s · 1 call · locked",
+    );
+    assert.equal(statusLine({ seconds: 1, locked: "anthropic" }), "  working 1s · locked claude");
+    assert.equal(statusLine({ seconds: 0 }), "  working 0s");
+});
+
+test("a long model shortens to keep every field within 80 columns", () => {
+    const line = statusLine({
+        seconds: 12,
+        calls: 3,
+        model: "Halocline-27B-UD-Q4_K_XL",
+        contextTokens: 45000,
+        contextWindow: 200000,
+        cost: 0.42,
+        locked: "local",
+    });
+
+    assert.equal(line.length, 80);
+    assert.equal(
+        line,
+        "  working 12s · 3 calls · Halocline-27B-UD-Q4_… · ctx 23% · $0.42 · locked local",
+    );
+});
+
+test("a narrow terminal keeps the most useful status fields", () => {
+    const fields = {
+        seconds: 12,
+        calls: 3,
+        model: "Halocline-27B-UD-Q4_K_XL",
+        contextTokens: 45000,
+        contextWindow: 200000,
+        cost: 0.42,
+        locked: "local",
+    };
+    const narrow = statusLine(fields, 48);
+
+    assert.equal(narrow.length, 48);
+    assert.equal(narrow, "  working 12s · Halocline-27B-UD… · locked local");
+    assert.match(narrow, /Halocline-27B-UD…/);
+    assert.match(narrow, /locked local/);
+    assert.doesNotMatch(narrow, /ctx|\$|calls/);
+
+    const narrowest = statusLine(fields, 30);
+
+    assert.equal(narrowest, "  working 12s · locked local");
+    assert.ok(narrowest.length <= 30);
+    assert.ok(statusLine(fields, 10).length <= 10);
+    assert.equal(statusLine(fields, 10), "  working…");
+});
+
+test("the status width stays within 80 columns and follows a narrower terminal", () => {
+    assert.equal(statusWidth(undefined), 80);
+    assert.equal(statusWidth(120), 80);
+    assert.equal(statusWidth(80), 79);
+    assert.equal(statusWidth(40), 39);
+    assert.equal(statusWidth(5), 20);
+});
+
+test("the printer takes the status fields from the newest view and clears a lock when it lifts", () => {
+    const printer = new Printer({ thinking: false, verbose: false, session: 1 });
+    const write = process.stdout.write.bind(process.stdout);
+
+    process.stdout.write = (() => true) as typeof process.stdout.write;
+
+    try {
+        printer.view({
+            conversation: { id: 1, sealed: true, sealedPolicy: { scope: "local" } },
+            agent: { modelName: "faux/faux-1", contextWindow: 100000 },
+            stats: { cost: 0.42, contextTokens: 12000 },
+            live: {
+                busy: true,
+                tools: [{ callId: "c1", name: "read", status: "running" }],
+            },
+        });
+        const status = printer.status;
+
+        assert.ok(status !== undefined);
+        assert.match(status, /^  working \d+s/);
+        assert.match(status, /1 call/);
+        assert.match(status, /faux\/faux-1/);
+        assert.match(status, /ctx 12%/);
+        assert.match(status, /\$0\.42/);
+        assert.match(status, /locked local/);
+        assert.ok(status.length <= 80);
+
+        printer.view({
+            conversation: { id: 1 },
+            live: { busy: true, tools: [] },
+        });
+        assert.doesNotMatch(printer.status ?? "", /locked/);
+        assert.doesNotMatch(printer.status ?? "", /call/);
+    } finally {
+        process.stdout.write = write;
+    }
 });
 
 // ─── What a view draws ──────────────────────────────────────────────────

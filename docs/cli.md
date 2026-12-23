@@ -57,8 +57,10 @@ The run lives on the server. Ctrl+C detaches and prints `hadal cli --session <id
   the error.
 - A failed run in red, with the model's error.
 - An approval as a card with `y` and `n`. An approval that needs typed fields says to answer it in the browser.
-- A status line on the terminal's last row while the run works: seconds, calls so far, and the model. It counts on its
-  own, once a second. No status line when the output is not a terminal, and `NO_COLOR` or `TERM=dumb` turns colour off.
+- A status line on the terminal's last row while the run works: seconds, calls so far, model, context used, cost so
+  far, and lock state when known. It counts on its own, once a second, and fits within 80 columns. When space is short
+  it shortens the model, then drops cost, context, calls, model, and lock state in that order. No status line when the
+  output is not a terminal, and `NO_COLOR` or `TERM=dumb` turns colour off.
 
 Keys and commands:
 

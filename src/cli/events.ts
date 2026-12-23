@@ -25,14 +25,17 @@ export async function followStream(options: {
     signal: AbortSignal;
     onEvent: (event: TabEvent) => void;
     onLost: (retryInMs: number) => void;
+    /** The tab protocol version to speak (default 1). 2 sends the whole live message without repeating fields. */
+    protocol?: number;
 }): Promise<void> {
     const tab = crypto.randomUUID();
+    const protocol = options.protocol ?? 1;
     let delay = FIRST_DELAY_MS;
 
     while (!options.signal.aborted) {
         try {
             const response = await fetch(
-                `${options.url}/api/events?c=${options.conversation}&p=1&tab=${tab}`,
+                `${options.url}/api/events?c=${options.conversation}&p=${protocol}&tab=${tab}`,
                 {
                     headers: {
                         Authorization: `Bearer ${options.token}`,

@@ -9,6 +9,7 @@ const HELP = `HADAL: a self-hosted agent harness, built for local models.
 Usage: hadal [options]
        hadal cli [options]         work in a session from this terminal (hadal cli --help)
        hadal run -p "text"         send one message, wait for the run, and exit
+       hadal acp [options]         serve the Agent Client Protocol for editors (hadal acp --help)
        hadal conformance [options] score a served model's tool calls (hadal conformance --help)
        hadal serve                 run the server without the app (the same as hadal)
 

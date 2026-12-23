@@ -9,6 +9,7 @@ export const SIDEBAR = [
             ["docs/phone.md", "On a phone"],
             ["docs/running.md", "Remote access and updates"],
             ["docs/cli.md", "The terminal client"],
+            ["docs/acp.md", "ACP for editors"],
             ["docs/performance.md", "Performance"],
             ["docs/docker.md", "Docker and Podman"],
             ["docs/systemd.md", "systemd service"],

@@ -62,6 +62,23 @@ The native extension loader registers one scoped resolve hook for drop-in import
 
 Extensions never see `PocketApp`. They get `PocketHost` (`host.ts`), whose functions call into the app lazily, and `web`, through which they add routes and a browser module to the app. `ExtensionWebs` (`extension-web.ts`) keeps what each module's version added, which the loader commits once the module installed and removes with it, running its cleanups. The HTTP layer parses a request, checks it, calls a part, and writes the answer; it holds no state of its own beyond invites and the event streams' pollers.
 
+## ACP and the terminal clients
+
+`bin/hadal.js` runs `src/launcher/main.ts` for a bare `hadal` or serve, `src/cli/main.ts` for `hadal cli`/`run`, and
+`src/acp/main.ts` for `hadal acp`. The CLI and ACP are clients of the running server, not server parts. Both reuse
+`reachServer`/`stopServer` (`src/cli/server.ts`) to start a detached launcher when none answers and stop a server they
+started unless told to leave it, and the same data-folder owner token or a supplied token.
+
+`src/acp/` speaks newline-delimited JSON-RPC 2.0 as a stable ACP v1 agent and adds no server state. It maps each ACP
+session id (`hadal-<conversation id>`) to an ordinary durable HADAL conversation created through `POST /api/sessions`
+with the editor's `cwd`, submits messages through `/api/c/:id/submit`, stops runs through `/api/c/:id/abort`, answers
+approvals through `/api/approvals/:id`, and reads live views from `/api/events?p=2` for that conversation. Prompt
+completion is derived from those views (a new user entry, the newest assistant entry, `live.busy`, and the session
+row's failure line when a failed run left no assistant entry), so the server stays the source of truth and a browser
+sees the same session and run. One prompt turn runs at a time per ACP session; separate ACP sessions run concurrently
+as separate HADAL sessions. On stdin EOF the adapter aborts active turns and detaches; the durable session and other
+runs stay. A server started by the adapter is stopped unless `--leave` is passed.
+
 ## Workspace execution providers
 
 `PocketApp` selects the execution environment by the session's working folder. Local folders keep the existing Node environment; URI workspaces use the last registered provider for their scheme. Removal restores the previous registration, and a missing provider fails closed. Resolution checks the provider identity and cancellation after awaited work. Only the owner can use a workspace URI. The provider's module, a drop-in outside the core package, owns host-key trust, connections, remote project context, and cleanup. Files/Git actions and managed worktrees remain local-only.

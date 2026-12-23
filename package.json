@@ -51,6 +51,7 @@
         "dev": "node bin/hadal.js --cwd .",
         "conformance": "node src/conformance/main.ts",
         "profiles": "node src/server/profiles/cli.ts",
+        "ledger": "node src/server/ledger/cli.ts",
         "check": "tsc --noEmit -p . && node test/types-file.ts && node docs-site/check-reference.mjs",
         "check:web": "node scripts/check-web.mjs",
         "test": "node --test --test-concurrency=4 test/*.test.ts",

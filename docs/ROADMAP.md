@@ -190,6 +190,12 @@ Goal: local models spend tokens on the work, not on the harness.
   repairs save.
 - **Speculative read-only prefetch (experimental).** While the model generates, run the reads the ledger predicts.
   Read-only tools only. Metric: hit rate, wall time per turn.
+- **Run ledger and metabolism (built 2026-12-23: `src/server/ledger/`, built-in `ledger` module, `hadal ledger`).**
+  `ledger.sqlite` records run outcomes, tokens/cost, task kinds, tool failures, repairs, retry/fix links, approvals, and
+  recall hits with redacted signatures and no prompt text; bounded retention, non-blocking queue, deterministic review,
+  optional local-only idle-gated model review, owner-approved proposals (memory lessons apply through Memory; profile
+  and skill notes stay recorded notes), weekly before/after metrics, owner-only `/api/x/ledger/` routes, and health.
+  Details: [ledger.md](ledger.md). Tests: `test/ledger.test.ts`.
 
 ## Track 5: many workstations
 
@@ -209,9 +215,9 @@ Goal: one server, several engines, each request to the engine that can serve it 
 
 Goal: a person sees what they spent, what they shipped, and how their models behave, in one place.
 
-- **Usage ledger.** Tokens in, out, cached, and written; cost; requests; failures; time to first token; tokens a
-  second. Recorded per request per session per model per person. Hourly and daily rollups so a year is cheap to
-  read.
+- **Usage ledger (foundation built 2026-12-23: `src/server/ledger/`).** Tokens in, out, cached, and written; cost;
+  runs; failures; and per-model/task-kind summaries are in `ledger.sqlite`; time to first token and per-request hourly
+  and daily rollups remain for this track.
 - **A contribution calendar in HADAL's style.** One square per day for 53 weeks, sized by commits, tokens, runs, or
   spend. Bell depths, with the signal colour for the best day.
 - **Commits.** Counts from the session's folder and worktrees, attributed by author, per day. A commit a HADAL

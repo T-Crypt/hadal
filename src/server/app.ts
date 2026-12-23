@@ -90,6 +90,7 @@ import {
 import { type GuardStatus, LancetGuard } from "./lancet.ts";
 import { takeLock } from "./lock.ts";
 import { Memory } from "./memory.ts";
+import { Ledger } from "./ledger/ledger.ts";
 import {
     findModel,
     isThinkingLevel,
@@ -340,6 +341,8 @@ export class HadalApp {
     readonly hooks = new Hooks(this);
     /** Lessons HADAL keeps across sessions, for a project or everywhere. */
     readonly memory = new Memory(this);
+    /** Durable run ledger and metabolism proposals (`ledger/`). */
+    readonly ledger = new Ledger({ app: this });
     /** Each person's favorite working folders, shared by their devices. */
     readonly folderFavorites = new FolderFavorites(this);
     /** Artifacts published to anyone with their address (`share.ts`), which needs no sign-in. */
@@ -376,6 +379,7 @@ export class HadalApp {
     #unsubscribeCommits: (() => void) | undefined;
     #unsubscribeRunEnds: (() => void) | undefined;
     #unsubscribeApprovals: (() => void) | undefined;
+    #unsubscribeApprovalAsked: (() => void) | undefined;
     #unsubscribeBrowsers: (() => void) | undefined;
     #lockFile: string;
     #releaseLock: (() => void) | undefined;
@@ -632,6 +636,7 @@ export class HadalApp {
             events: this.events,
             folderFavorites: this.folderFavorites,
             memory: this.memory,
+            ledger: this.ledger,
             harness: () => this.harness,
             scheduleSessions: () => this.#clients.scheduleSessions(),
             log: (line) => this.#log(line),
@@ -927,6 +932,7 @@ export class HadalApp {
             watches: this.watches,
             repoWatches: this.repoWatches,
             memory: this.memory,
+            ledger: this.ledger,
             readOnlyCalls: new Map(),
             reloadModule: async (file) => {
                 await this.loader.reload(file);
@@ -1074,6 +1080,9 @@ export class HadalApp {
 
         this.#unsubscribeCommits = () => commits.detach();
         this.#unsubscribeRunEnds = this.linkedSessions.watch();
+        this.#unsubscribeApprovalAsked = this.approvals.onAsked((request) => {
+            this.ledger.approvalRequested(request);
+        });
         this.#unsubscribeApprovals = this.approvals.subscribe((id) => {
             this.#rooms.with(id, (room) => room.schedule());
             const root = this.rootOf(id);
@@ -2049,6 +2058,8 @@ export class HadalApp {
             return false;
         }
 
+        this.ledger.approvalDecided(request, allow);
+
         const conversationId = request.conversationId;
 
         if (request.callId !== undefined) {
@@ -2906,6 +2917,7 @@ export class HadalApp {
             this.#unsubscribeCommits?.();
             this.#unsubscribeRunEnds?.();
             this.#unsubscribeApprovals?.();
+            this.#unsubscribeApprovalAsked?.();
             this.#unsubscribeBrowsers?.();
             this.guard.close();
 
@@ -2929,6 +2941,9 @@ export class HadalApp {
                 }),
             ]);
             clearTimeout(limit);
+
+            await this.ledger.close();
+
             let storageClosed = false;
 
             try {

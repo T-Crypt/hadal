@@ -374,6 +374,49 @@ export class Memory {
     }
 
     /**
+     * Save an owner-approved lesson from the run ledger's metabolism review. It is in force at once, for everywhere,
+     * and the key makes an approval retry find the same lesson instead of adding another.
+     */
+    async applyProposal(text: unknown, by: string, key: string): Promise<Lesson> {
+        if (!this.#isOwner(by)) {
+            throw new HttpError(403, "Only the owner can apply a ledger lesson.");
+        }
+
+        const lessonText = this.#text(text);
+        const app = this.#app;
+
+        return app.harness.commit(async (tx) => {
+            const doc = await tx.doc(MemoryDoc);
+            const same = Object.values(doc.items).find((item) => item.key === key);
+
+            if (same !== undefined) {
+                return copy(same);
+            }
+
+            this.#roomFor(doc, {});
+
+            let id = randomUUID().slice(0, 5);
+
+            while (Object.hasOwn(doc.items, id)) {
+                id = randomUUID().slice(0, 5);
+            }
+
+            const lesson: Lesson = {
+                id,
+                text: lessonText,
+                by,
+                byPi: false,
+                createdAt: app.now(),
+                ...(key === "" ? {} : { key }),
+            };
+
+            doc.items[id] = lesson;
+
+            return copy(lesson);
+        }, context);
+    }
+
+    /**
      * Change a lesson's text or forget it; approve or discard what waits. Only the owner, or whoever saved a lesson,
      * changes or forgets it; only the owner approves. A change from HADAL or a guest to a lesson in force is a proposal:
      * the lesson stays as it is until the owner approves it. One that waits anyway changes as it is.

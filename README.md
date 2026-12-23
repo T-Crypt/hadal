@@ -122,6 +122,7 @@ hadal cli --session 12        # join the session open at /s/12
 hadal run -p "run the tests"  # one message, wait for the run, exit 0, or 1 if it failed
 hadal acp                     # serve ACP on stdio for Zed, JetBrains, and Neovim
 hadal conformance --base-url http://127.0.0.1:9090/v1 --model <model> --min-score 90
+hadal ledger summary --json   # run outcomes, repeated errors, proposals, and metrics from ledger.sqlite
 ```
 
 Ctrl+C detaches and prints the command to return with. The run stays on the server.
@@ -135,7 +136,7 @@ sessions ([docs/acp.md](docs/acp.md)).
 - [Documentation site](https://t-crypt.github.io/hadal/docs/): every page, searchable, with archived docs for each stable release.
 - [Quick start](docs/quick-start.md) and [phone guide](docs/phone.md).
 - [Features](docs/features.md): what each feature does, in short bullets.
-- [The terminal client](docs/cli.md), [ACP for editors](docs/acp.md), [tool-call conformance](docs/conformance.md), and [performance](docs/performance.md).
+- [The terminal client](docs/cli.md), [ACP for editors](docs/acp.md), [tool-call conformance](docs/conformance.md), [the run ledger](docs/ledger.md), and [performance](docs/performance.md).
 - [Writing extensions](docs/extensions.md) and [the roadmap](docs/ROADMAP.md).
 
 ## Development

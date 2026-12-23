@@ -86,6 +86,7 @@ type Internal =
     | "pruner"
     | "readOnlyCalls"
     | "reloadModule"
+    | "refreshExtension"
     | "hosts"
     | "folderLockCall"
     | "toolNames";

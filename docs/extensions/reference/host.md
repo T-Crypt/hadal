@@ -813,3 +813,5 @@ The host has more members, for HADAL's built-in modules only. They are not in th
 - `pipCompaction`: Lantern's own summaries when its context is compacted.
 - `gallery`: the extension gallery, for its own routes.
 - `updates`: updates of HADAL itself, for the Updates module's routes. Its status says how the copy was installed (`installKind`: `git`, `npm-global`, `npm-local`, `npx`, or `unknown`) and what stands in the way of an update from the app.
+- `reloadModule(file)`: loads a built-in module again, as an edit does, for a module whose settings change its shape.
+- `refreshExtension(extension)`: publishes an extension whose module changed its tools or namespaces in place, such as MCP server tools; check that it is a function before calling it, for an older server.

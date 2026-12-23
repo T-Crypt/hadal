@@ -19,7 +19,7 @@ import { join } from "node:path";
 import { after, before, test } from "node:test";
 import { AgentDoc, type ConversationId, LiveDoc, UsageDoc } from "@earendil-works/pi-durable";
 import { SqliteStorage } from "@earendil-works/pi-durable/storage/sqlite";
-import { PocketApp } from "../src/server/app.ts";
+import { HadalApp } from "../src/server/app.ts";
 import {
     AuthorsDoc,
     ChatDoc,
@@ -229,7 +229,7 @@ async function seed(app: App, specs: Spec[]): Promise<ConversationId[]> {
 function openTracked(dataDir: string, log?: (line: string) => void): Promise<App> {
     const model = scriptedModel();
 
-    return PocketApp.open({
+    return HadalApp.open({
         dataDir,
         defaultCwd: work,
         supervised: false,

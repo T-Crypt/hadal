@@ -1,6 +1,6 @@
 # The public API and how it changes
 
-This page tells which interfaces of HADAL are for extensions, what HADAL promises about them, and how they change. [The reference](../reference/host.md) and the exact types in [types/pocket.d.ts](../../../types/pocket.d.ts) tell what each interface is, and the guides tell how to use it. This page does not repeat them.
+This page tells which interfaces of HADAL are for extensions, what HADAL promises about them, and how they change. [The reference](../reference/host.md) and the exact types in [types/hadal.d.ts](../../../types/hadal.d.ts) tell what each interface is, and the guides tell how to use it. This page does not repeat them.
 
 ## Terms
 
@@ -24,8 +24,8 @@ Each item below is public as the reference and the guides describe it: its names
 - The first sentence of the module's `/** … */` comment, which is its description.
 - Files that start with `_` or end in `.test.ts` are not modules.
 - Loading, reloading, and errors ([Modules, loading, and errors](../modules.md)), with the times in [Limits](../reference/limits.md#loading).
-- The types in [types/pocket.d.ts](../../../types/pocket.d.ts): `Module`, `Host`, `SafeText`, `LinkedSessions`, `LinkedSession`, `Web`, `WebRequest`, `ConversationWebRequest`, `HumanLinkedSessions`, `HumanLinkedSession`, `WebHandler`, `WebAccess`, `WebMethod`, `Command`, `CommandContext`, `CommandResult`, `BrowserModule`, `Pocket`, the specs and props of what a browser module adds, `Person`, `Role`, and `NoticeLevel`. Import them with `import type` from `./_pocket.d.ts` in the drop-in folder ([Types for your editor](../reference/types.md)): the import goes away at run time.
-- `src/server/host.ts` is internal. Its types (`PocketHost`, `ExtensionWeb`, and the others) are HADAL's own, and can change in any release. `test/public-types.ts` checks that they fit the public types.
+- The types in [types/hadal.d.ts](../../../types/hadal.d.ts): `Module`, `Host`, `SafeText`, `LinkedSessions`, `LinkedSession`, `Web`, `WebRequest`, `ConversationWebRequest`, `HumanLinkedSessions`, `HumanLinkedSession`, `WebHandler`, `WebAccess`, `WebMethod`, `Command`, `CommandContext`, `CommandResult`, `BrowserModule`, `Hadal` (and its deprecated alias `Pocket`), the specs and props of what a browser module adds, `Person`, `Role`, and `NoticeLevel`. Import them with `import type` from `./_hadal.d.ts` (or the legacy `./_pocket.d.ts`) in the drop-in folder ([Types for your editor](../reference/types.md)): the import goes away at run time.
+- `src/server/host.ts` is internal. Its types (`HadalHost`, `ExtensionWeb`, and the others) are HADAL's own, and can change in any release. `test/public-types.ts` checks that they fit the public types.
 
 ### 2. Names
 
@@ -113,7 +113,7 @@ The host's members do not change while modules reload. A new member comes only a
 
 ## What is internal
 
-- All files under `src/` and `web/`, and what they export, `src/server/host.ts` too. The public types are in `types/pocket.d.ts` ([The module](#1-the-module)).
+- All files under `src/` and `web/`, and what they export, `src/server/host.ts` too. The public types are in `types/hadal.d.ts` ([The module](#1-the-module)).
 - The app's HTTP API, other than a module's own routes under `/api/x/<module>/`.
 - The events between the server and its tabs, and the `pocket.*` keys in browser storage.
 - HADAL's document kinds (`pocket.*`), and the shapes of its documents, entries, and tasks. A module can read them with `api.snapshot`, but their fields can change.
@@ -141,7 +141,7 @@ All public interfaces are stable, unless the docs mark them experimental or depr
 
 ### Experimental
 
-- **A3. The docs mark an experimental member.** The reference writes "Since … · Experimental" under the member. In `types/pocket.d.ts`, its comment has `@experimental`. The docs build checks that the two agree.\
+- **A3. The docs mark an experimental member.** The reference writes "Since … · Experimental" under the member. In `types/hadal.d.ts`, its comment has `@experimental`. The docs build checks that the two agree.\
   _Reason:_ authors must know before they use it.
 - **A4. An experimental member can change or go in any minor release, with no deprecation, but never in a patch release (A14).** The release notes say so.\
   _Reason:_ a new interface must be able to change while its first users find its problems.
@@ -187,7 +187,7 @@ See [Deprecation](#deprecation).
 
 ### `pocketApi`
 
-- `POCKET_API` is one number for the whole public API, on the server and in the browser. `web.api` and `pocket.version` give it. It was 1 from HADAL 0.14.0. It is 2 from 0.19.0, because the Pi Durable 1.2 rename of `content` to `output` breaks a hook or a wrap that returns `content` (A2, A7). The oldest supported version is 1 (A9).
+- `HADAL_API` (exported also as the deprecated alias `POCKET_API`) is one number for the whole public API, on the server and in the browser. `web.api` and `pocket.version` give it. It was 1 from HADAL 0.14.0. It is 2 from 0.19.0, because the Pi Durable 1.2 rename of `content` to `output` breaks a hook or a wrap that returns `content` (A2, A7). The oldest supported version is 1 (A9).
 - **A7. `pocketApi` goes up by one in a release that has a breaking change to a stable member.** A release with many breaking changes adds one.\
   _Reason:_ one number tells if a module can work, with no need to compare release numbers.
 - **A8. Additions do not change `pocketApi`. Changes to experimental members do not change it.**\
@@ -264,7 +264,7 @@ These can change in any release: the words of errors and notices, timing that th
 ### How a member is deprecated
 
 1. The replacement ships first, or in the same release. If the feature goes with no replacement, the notes say so.
-2. In `types/pocket.d.ts`, the member gets `@deprecated` with what to use instead and when it goes: "Deprecated in 0.15.0. Use `web.example`. It goes in 0.17.0 or later, and not before 2027-02-01." Editors then show it.
+2. In `types/hadal.d.ts`, the member gets `@deprecated` with what to use instead and when it goes: "Deprecated in 0.15.0. Use `web.example`. It goes in 0.17.0 or later, and not before 2027-02-01." Editors then show it.
 3. Its page in the reference gets the line "Since 0.14.0 · Deprecated", with the same words under it. The docs build checks that the reference and the types file agree.
 4. The release notes list it under "Deprecated", in "For extension authors".
 

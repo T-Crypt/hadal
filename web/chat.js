@@ -157,7 +157,7 @@ function show(entryId, jump, quiet) {
     // A message above the rows the transcript shows: show from it down. The render runs before the next frame.
     revealEntry(entryId);
     // An answer of only tool calls is a mark in a group of HADAL's calls: the group opens (transcript.js).
-    document.dispatchEvent(new CustomEvent("pocket:reveal", { detail: entryId }));
+    document.dispatchEvent(new CustomEvent("hadal:reveal", { detail: entryId }));
 
     return new Promise((resolve) =>
         requestAnimationFrame(() => {

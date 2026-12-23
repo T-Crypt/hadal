@@ -14,7 +14,7 @@ import {
 } from "@earendil-works/pi-durable";
 import { CodingTools } from "@earendil-works/pi-durable/tools";
 import { applyAnchoredEdits, generateAnchoredDiff, hashLine } from "../anchored-edit.ts";
-import type { ExtensionWeb, PocketHost } from "../host.ts";
+import type { ExtensionWeb, HadalHost } from "../host.ts";
 import { repairToolArguments } from "../tool-repair.ts";
 
 export const ANCHORED_EDIT_MODULE = "anchored-edit";
@@ -375,7 +375,7 @@ function wrapAnchoredEdit(tool: ToolRegistration): ToolRegistration {
     };
 }
 
-export default function createAnchoredEdit(_host: PocketHost, web: ExtensionWeb) {
+export default function createAnchoredEdit(_host: HadalHost, web: ExtensionWeb) {
     web.settings([
         {
             name: EDIT_STYLE_SETTING,

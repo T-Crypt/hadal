@@ -31,7 +31,7 @@ const real = {
 const DESKTOP = { width: 1440, height: 900, scale: 1, mobile: false };
 const dataDir = join(root, "routers-ui-data");
 /** Where to leave screenshots, when set: for a person to look at the layout. */
-const shots = process.env.PI_POCKET_SHOTS;
+const shots = process.env.HADAL_SHOTS ?? process.env.PI_POCKET_SHOTS;
 
 let app: App;
 let server: Server;

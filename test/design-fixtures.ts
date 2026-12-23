@@ -2,7 +2,7 @@
 // deck, and a group of variations, written straight into a session's artifacts (as `publish` in `artifacts.ts` leaves them).
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import type { ConversationId, TaskId } from "@earendil-works/pi-durable";
-import type { PocketApp } from "../src/server/app.ts";
+import type { HadalApp } from "../src/server/app.ts";
 import { type ArtifactMeta, ArtifactBodyDoc, ArtifactsDoc } from "../src/server/docs.ts";
 
 const tweaks = (accent: string) =>
@@ -97,7 +97,7 @@ let calls = 0;
  * finds nothing to match). `group` and `kind` are the bundle fields of the index.
  */
 export async function publishDesign(
-    app: PocketApp,
+    app: HadalApp,
     session: ConversationId,
     design: { id: string; title: string; content: string; group?: string; kind?: "page" | "deck" },
 ): Promise<number> {
@@ -140,7 +140,7 @@ export async function publishDesign(
 }
 
 /** The whole set: `landing` in three versions, the `pitch` deck, and three `hero` variations. */
-export async function publishAll(app: PocketApp, session: ConversationId): Promise<void> {
+export async function publishAll(app: HadalApp, session: ConversationId): Promise<void> {
     await publishDesign(app, session, {
         id: "landing",
         title: "Coffee landing page",

@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import type { ModelThinkingLevel } from "@earendil-works/pi-ai";
 import { AgentDoc, type ConversationId, type ModelRef, type Tx } from "@earendil-works/pi-durable";
-import type { PocketApp } from "./app.ts";
+import type { HadalApp } from "./app.ts";
 import type { User } from "./config.ts";
 import { LinkedSessionCallsDoc } from "./docs.ts";
 import { HttpError } from "./errors.ts";
@@ -33,9 +33,9 @@ class AlreadyStarted extends Error {
 }
 
 export class ExtensionSessions implements SessionsApi {
-    readonly #app: PocketApp;
+    readonly #app: HadalApp;
 
-    constructor(app: PocketApp) {
+    constructor(app: HadalApp) {
         this.#app = app;
     }
 

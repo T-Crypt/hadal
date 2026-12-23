@@ -4,7 +4,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import type { User } from "../config.ts";
 import { conversationId } from "./io.ts";
 import { posix } from "node:path";
-import type { PocketApp } from "../app.ts";
+import type { HadalApp } from "../app.ts";
 import type { ConversationId } from "@earendil-works/pi-durable";
 import { HttpError } from "../errors.ts";
 import { send } from "./io.ts";
@@ -15,7 +15,7 @@ export const ARTIFACT_CSP =
     "sandbox allow-scripts allow-forms allow-modals allow-popups allow-popups-to-escape-sandbox allow-pointer-lock allow-downloads; frame-ancestors 'self'";
 
 function signature(
-    app: PocketApp,
+    app: HadalApp,
     conversation: string,
     artifact: string,
     version: string,
@@ -39,7 +39,7 @@ function signature(
 
 /** Opaque-origin subrequests have no SameSite cookie. This capability grants only one version's assets for 12 hours. */
 export function assetRoot(
-    app: PocketApp,
+    app: HadalApp,
     conversation: string,
     artifact: string,
     version: number,
@@ -53,7 +53,7 @@ export function assetRoot(
 
 /** Recheck the person's current access. Removing the person or rotating either token revokes this capability. */
 export function assetUser(
-    app: PocketApp,
+    app: HadalApp,
     conversation: string,
     artifact: string,
     signed: string,
@@ -128,7 +128,7 @@ export function assetType(name: string): string {
 
 /** A published bundle keeps its existing share token as the sole access capability. */
 export async function publicArtifactBundle(
-    app: PocketApp,
+    app: HadalApp,
     request: IncomingMessage,
     response: ServerResponse,
     token: string | undefined,
@@ -176,7 +176,7 @@ export async function publicArtifactBundle(
 
 /** Resolve an asset only through the chosen version's manifest, never directly by a global hash. */
 export async function artifactAssetResponse(
-    app: PocketApp,
+    app: HadalApp,
     response: ServerResponse,
     conversation: ConversationId,
     artifact: string,

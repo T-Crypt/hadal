@@ -12,7 +12,7 @@ const guard = join(root, "guard");
 mkdirSync(join(guard, "src"), { recursive: true });
 writeFileSync(join(guard, "src", "gate.ts"), 'throw new Error("broken guard");\n');
 // This file runs in its own process: point the guard and its settings file at the temp folder.
-process.env.PI_POCKET_LANCET_DIR = guard;
+process.env.HADAL_LANCET_DIR = guard;
 process.env.HOME = join(root, "home");
 // Windows finds the home folder through USERPROFILE.
 process.env.USERPROFILE = join(root, "home");
@@ -20,6 +20,7 @@ process.env.PI_CODING_AGENT_DIR = join(root, "agent");
 // HADAL reads its settings as HADAL_<name> first, so a guard switched off in the environment this test runs in
 // (a test run from inside HADAL carries its server's environment) would answer before the temp folder does.
 delete process.env[`${ENV_PREFIX}GUARD`];
+delete process.env.HADAL_GUARD;
 delete process.env.PI_POCKET_GUARD;
 mkdirSync(join(root, "home", ".pi"), { recursive: true });
 
@@ -58,10 +59,10 @@ test("a guard the person switched on but never installed blocks, and one that is
     const settings = join(root, "home", ".pi", "lancet-guard.json");
 
     // A folder with nothing in it: the guard is not installed, and only its settings say it should be.
-    process.env.PI_POCKET_LANCET_DIR = join(root, "nowhere");
+    process.env.HADAL_LANCET_DIR = join(root, "nowhere");
     const lancet = new LancetGuard();
 
-    delete process.env.PI_POCKET_LANCET_DIR;
+    delete process.env.HADAL_LANCET_DIR;
     assert.equal(lancet.directory, undefined, "nothing to load from");
 
     // Switched on: the same fail-closed reading as a guard that cannot load, since the person asked for a guard.

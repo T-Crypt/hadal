@@ -244,7 +244,7 @@ const textOf = (result: Awaited<ReturnType<typeof call>>) =>
 before(async () => {
     app = await openApp(scriptedModel());
     conversation = await newSession(app);
-    cwd = await mkdtemp(join(tmpdir(), "pocket-verify-"));
+    cwd = await mkdtemp(join(tmpdir(), "hadal-verify-"));
     await publish({
         id: "lint",
         title: "Lint",
@@ -695,7 +695,7 @@ async function realpath(path: string): Promise<string> {
 
 test("design_preview and design_export take a mode of the system", browser, async () => {
     const flagship = loadDesignSystem(
-        join(import.meta.dirname, "..", "docs", "examples", "design-system", "pocket"),
+        join(import.meta.dirname, "..", "docs", "examples", "design-system", "hadal"),
     )!;
 
     await publish({

@@ -20,9 +20,9 @@ import { after, before, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import type { FauxResponseStep } from "@earendil-works/pi-ai";
 import { AuthorsDoc } from "../src/server/docs.ts";
-import { POCKET_API } from "../src/server/extension-web.ts";
+import { HADAL_API } from "../src/server/extension-web.ts";
 import { parseIndex } from "../src/server/gallery/entry.ts";
-import { pocketVersion } from "../src/server/versions.ts";
+import { hadalVersion } from "../src/server/versions.ts";
 import { fauxAssistantMessage, fauxText, fauxToolCall } from "@earendil-works/pi-ai/providers/faux";
 
 const DOCS = fileURLToPath(new URL("../docs/", import.meta.url));
@@ -278,8 +278,8 @@ test("the example extensions load as drop-ins, off until the owner turns them on
 
         // The index HADAL ships lists each example with what it installs, as the module loads it here.
         const shipped = parseIndex(readFileSync(join(DOCS, "../site/gallery/index.json"), "utf8"), {
-            api: POCKET_API,
-            version: pocketVersion(),
+            api: HADAL_API,
+            version: hadalVersion(),
         });
         const modules = (await app.extensions(owner(app))).modules;
 

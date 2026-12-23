@@ -181,7 +181,7 @@ How HADAL keeps work, how a session changes, and how people share one.
 
 - A session of HADAL in the terminal can carry on here.
 - The owner picks it from **Continue a HADAL session** in the New session sheet (or the launcher): HADAL's sessions on this computer by folder, newest first, with a search through their titles, folders, and words, and for one its folder, model, and last messages.
-- **Continue in Pocket** makes a new session in its folder, with its model when that one is signed in here, and its whole conversation to read.
+- **Continue in HADAL** makes a new session in its folder, with its model when that one is signed in here, and its whole conversation to read.
 - HADAL gets the context HADAL itself builds from the file: what a compaction summarized, and HADAL's context edits, stay as HADAL had them.
 - HADAL's system prompt and extensions' state stay behind, and nothing HADAL did runs again: a tool call that never finished gets a result saying so.
 - The session's file is only read.

@@ -6,7 +6,7 @@ import { createServer, type Server } from "node:http";
 import { after, before, test } from "node:test";
 import type { ConversationId } from "@earendil-works/pi-durable";
 import createArtifacts from "../src/server/extensions/artifacts.ts";
-import type { PocketHost } from "../src/server/host.ts";
+import type { HadalHost } from "../src/server/host.ts";
 
 let app: App;
 let server: Server;
@@ -36,7 +36,7 @@ after(async () => {
 async function sessionWithArtifact(): Promise<ConversationId> {
     app.config.lastModel ??= { provider: "faux", modelId: "faux-1", thinkingLevel: "off" };
     const { id } = await app.commands.createSession(owner(app), { cwd: work });
-    const tool = createArtifacts({} as PocketHost).tools![0]!;
+    const tool = createArtifacts({} as HadalHost).tools![0]!;
 
     await tool.execute(
         { id: "calc", title: "Calculator", content: "<h1>calc</h1>" } as never,

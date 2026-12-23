@@ -101,17 +101,20 @@ test("drop-ins are off until the owner turns them on, and cannot replace a built
     assert.equal(seen.dropIns, undefined);
     assert.equal(seen.modules.find((each) => each.file === "shout.ts")?.path, undefined);
     assert.equal((await app.extensions(owner(app))).dropIns, dropIns);
+
     // HADAL's types beside the drop-ins: a link to them, never a module.
-    assert.equal(
-        realpathSync(join(dropIns, "_pocket.d.ts")),
-        realpathSync(new URL("../types/pocket.d.ts", import.meta.url)),
-    );
-    assert.deepEqual(module("_pocket.d.ts"), []);
+    for (const name of ["_hadal.d.ts", "_pocket.d.ts"]) {
+        assert.equal(
+            realpathSync(join(dropIns, name)),
+            realpathSync(new URL("../types/hadal.d.ts", import.meta.url)),
+        );
+        assert.deepEqual(module(name), []);
+    }
 });
 
-test("_pocket.d.ts: a link the owner pointed elsewhere stays, and only HADAL's own copy is refreshed", async () => {
+test("_hadal.d.ts and _pocket.d.ts: a link the owner pointed elsewhere stays, and only HADAL's own copy is refreshed", async () => {
     const { linkTypes } = await import("../src/server/reload.ts");
-    const types = realpathSync(new URL("../types/pocket.d.ts", import.meta.url));
+    const types = realpathSync(new URL("../types/hadal.d.ts", import.meta.url));
     const folder = join(root, "types-link");
     const elsewhere = join(root, "their-pocket.d.ts");
     const link = join(folder, "_pocket.d.ts");
@@ -125,7 +128,7 @@ test("_pocket.d.ts: a link the owner pointed elsewhere stays, and only HADAL's o
     // Where links cannot be made, HADAL keeps a copy: a stale one is refreshed, a file of the owner's is not.
     rmSync(link);
     const mark =
-        "// A copy of HADAL's types/pocket.d.ts: HADAL refreshes it at each start. Edits here are lost.\n";
+        "// A copy of HADAL's types/hadal.d.ts: HADAL refreshes it at each start. Edits here are lost.\n";
 
     writeFileSync(link, `${mark}export type Old = 1;\n`);
     linkTypes(folder, types);

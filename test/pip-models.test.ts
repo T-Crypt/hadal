@@ -76,12 +76,12 @@ const hub = {
     name: "Hub Copilot",
 };
 
-const { PocketApp } = await import("../src/server/app.ts");
+const { HadalApp } = await import("../src/server/app.ts");
 
 let app: App;
 
 before(async () => {
-    app = await PocketApp.open({
+    app = await HadalApp.open({
         dataDir: join(root, "pip-models-data"),
         defaultCwd: work,
         supervised: false,

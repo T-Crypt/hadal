@@ -31,11 +31,11 @@ import { after, before, test } from "node:test";
 import type {
     ConversationWebRequest,
     ExtensionWeb,
-    PocketHost,
+    HadalHost,
     WebRequest,
 } from "../src/server/host.ts";
 import { AgentDoc, defineDoc, type ConversationId } from "@earendil-works/pi-durable";
-import { pocketVersion } from "../src/server/versions.ts";
+import { hadalVersion } from "../src/server/versions.ts";
 import { ExtensionWebs } from "../src/server/extension-web.ts";
 import { PlanDoc, TurnsDoc } from "../src/server/docs.ts";
 import { createHandler } from "../src/server/http.ts";
@@ -49,7 +49,7 @@ const seen = globalThis as unknown as {
     panelWeb?: ExtensionWeb;
     panelGone?: number;
     workspaceRequest?: WebRequest | ConversationWebRequest;
-    workspaceHost?: PocketHost;
+    workspaceHost?: HadalHost;
     workspaceGate?: Promise<void>;
     workspaceWrite?: Promise<unknown>;
 };
@@ -714,14 +714,14 @@ test("bound routes use the clicking actor, keep receipts private, and expose aut
         (await call("owner", "/api/x/workspace/catalog", { method: "POST", body: {} })).status,
         200,
     );
-    assert.equal(seen.workspaceHost!.pocketVersion, pocketVersion());
+    assert.equal(seen.workspaceHost!.pocketVersion, hadalVersion());
     assert.deepEqual(seen.workspaceHost!.modelInfo("faux/faux-1")?.thinkingLevels, ["off"]);
     assert.equal(typeof seen.workspaceHost!.modelInfo("faux/faux-1")?.contextWindow, "number");
     assert.equal(seen.workspaceHost!.modelInfo("faux-1"), undefined);
     assert.equal(
         ((await call("owner", "/api/me")).data as { server: { pocketVersion: string } }).server
             .pocketVersion,
-        pocketVersion(),
+        hadalVersion(),
     );
 });
 

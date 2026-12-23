@@ -16,7 +16,7 @@ import { INVISIBLE_CLASS } from "../fence.ts";
 import { BUILT_IN_MODULES, BUILT_IN_TOOLS, RESERVED_EXTENSIONS } from "../reload.ts";
 import { assetType, THEME_API, THEME_ID, THEME_LIMITS } from "../themes/format.ts";
 import { reservedThemeIds } from "../themes/reserved.ts";
-import { atLeast, POCKET_VERSION, versionParts } from "../versions.ts";
+import { atLeast, HADAL_VERSION, versionParts } from "../versions.ts";
 
 // Where they always were: the index repository's checks import them from here.
 export { atLeast, versionParts };
@@ -88,7 +88,7 @@ export interface Entry {
     /** A GitHub repository (`owner/name`), the commit the files are pinned to, and the folder in it they are in. */
     source: { repo: string; commit: string; path: string };
     files: EntryFile[];
-    /** The extension API version it needs (`POCKET_API`). */
+    /** The extension API version it needs (`HADAL_API`). */
     pocketApi: number;
     /** The oldest HADAL it works with: `0.14.0`. */
     minPocket: string;
@@ -451,7 +451,7 @@ function common(shape: Shape) {
         },
         version: text(shape.version, "version", 32, VERSION),
         source: { repo, commit: text(source.commit, "source.commit", 40, COMMIT), path },
-        minPocket: text(shape.minPocket, "minPocket", 14, POCKET_VERSION),
+        minPocket: text(shape.minPocket, "minPocket", 14, HADAL_VERSION),
         revoked: revocations(shape.revoked),
     };
 }

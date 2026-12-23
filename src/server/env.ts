@@ -1,7 +1,7 @@
 /**
- * HADAL's environment and data folder, with the names it had as Pi Pocket still honoured. A setting is read as
- * `HADAL_<NAME>` first and `PI_POCKET_<NAME>` after, so an install's existing unit files and shell profiles keep
- * working. The data folder moved from `~/.pi-pocket` to `~/.hadal`: `migrateDataDir` renames it once and leaves
+ * HADAL's environment and data folder, with the names it had as Pi Pocket still honoured as deprecated aliases for
+ * one release. A setting is read as `HADAL_<NAME>` first and `PI_POCKET_<NAME>` after, so an install's existing
+ * unit files and shell profiles keep working. The data folder moved from `~/.pi-pocket` to `~/.hadal`: `migrateDataDir` renames it once and leaves
  * a link at the old path, so scripts and drop-ins that still name `~/.pi-pocket` find the same files.
  */
 import { existsSync, lstatSync, renameSync, symlinkSync } from "node:fs";
@@ -11,7 +11,7 @@ import { join } from "node:path";
 export const ENV_PREFIX = "HADAL_";
 const LEGACY_PREFIX = "PI_POCKET_";
 
-/** A setting from the environment: `HADAL_<name>`, else `PI_POCKET_<name>`. An empty value counts as set. */
+/** A setting from the environment: `HADAL_<name>`, else the deprecated `PI_POCKET_<name>`. An empty value counts as set. */
 export function env(name: string, from: NodeJS.ProcessEnv = process.env): string | undefined {
     return from[ENV_PREFIX + name] ?? from[LEGACY_PREFIX + name];
 }

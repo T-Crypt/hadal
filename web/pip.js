@@ -1,4 +1,4 @@
-// Lantern, "HADAL in Pocket": the owner's assistant, in a small window over whatever is open, or (Appearance → Lantern → Board)
+// Lantern, the owner's assistant, in a small window over whatever is open, or (Appearance → Lantern → Board)
 // opened as a conversation in the session's place, with its top bar, menu, and every step. It stays out of the way until
 // called: Alt+A, the rail's Lantern button, the places, the launcher, or `/pip`; and a small mark in the corner shows only
 // while Lantern works, or has something new. The panel watches Lantern's conversation through a view of its own (`pipview`
@@ -265,7 +265,7 @@ store.subscribe((state) => {
 
 // A Lantern notification tapped while a window is open: the worker asks that window for the panel (`sw.js`).
 navigator.serviceWorker?.addEventListener("message", (event) => {
-    if (event.data?.type === "pocket.pip") {
+    if (event.data?.type === "hadal.pip") {
         openPip();
     }
 });

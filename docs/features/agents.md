@@ -66,7 +66,7 @@ Subagents, Agent Teams, routers, and Lantern.
 
 ## Lantern
 
-- The owner's assistant, "HADAL in Pocket", over every screen.
+- The owner's assistant, Lantern, over every screen.
 - It stays out of the way until called: Alt+A, the rail's orb, the Lantern tile in the places, the launcher, or `/pip` (`/pip what needs me?` asks at once).
 - A small mark shows in the corner only while it works or has something new.
 - It opens as a rounded, shadowed window anchored 16px from the bottom right corner on wide screens (on a short screen it is shorter, never over a session's top bar; on a screen narrower than about 1600 px it covers the right end of a session's message box until it closes) and a sheet from the bottom on phones, over whatever is open, which stays as it was.

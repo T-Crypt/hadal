@@ -17,7 +17,7 @@ import { fileURLToPath } from "node:url";
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const SOURCE = "docs/examples";
 const AUTHOR = { name: "T-Crypt", github: "T-Crypt" };
-const MIN_POCKET = "0.29.0";
+const MIN_HADAL = "0.29.0";
 
 /** One entry, with the files and what the module declares (test/docs-examples.test.ts proves both). */
 const ENTRIES = [
@@ -196,7 +196,7 @@ const entries = ENTRIES.map((entry) => {
         source: { repo: "T-Crypt/hadal", commit, path: SOURCE },
         files,
         pocketApi: entry.pocketApi ?? 2,
-        minPocket: MIN_POCKET,
+        minPocket: MIN_HADAL,
         declares: entry.declares,
     };
 });

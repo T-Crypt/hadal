@@ -6,7 +6,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { loadDesignSystem } from "../src/server/design/tokens.ts";
 
-const FLAGSHIP = fileURLToPath(new URL("../docs/examples/design-system/pocket", import.meta.url));
+const FLAGSHIP = fileURLToPath(new URL("../docs/examples/design-system/hadal", import.meta.url));
 
 const EXPECTED: Record<string, string> = {
     "tokens.css": "5b59f307bddf",

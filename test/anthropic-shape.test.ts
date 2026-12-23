@@ -25,8 +25,11 @@ test("a request gains one Claude Code billing header ahead of its system blocks"
 });
 
 test("the billing header names the Claude Code version that pi-ai's user-agent reports", (t) => {
-    if (process.env.PI_POCKET_ANTHROPIC_CC_VERSION !== undefined) {
-        t.skip("PI_POCKET_ANTHROPIC_CC_VERSION overrides the version");
+    if (
+        (process.env.HADAL_ANTHROPIC_CC_VERSION ?? process.env.PI_POCKET_ANTHROPIC_CC_VERSION) !==
+        undefined
+    ) {
+        t.skip("HADAL_ANTHROPIC_CC_VERSION overrides the version");
 
         return;
     }

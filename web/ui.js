@@ -154,7 +154,7 @@ const FENCE_NAME = /^[\w+#.-]{1,24}$/;
 let mathMarkers = null;
 
 function mathMarker(text, display) {
-    const marker = `pocket-math-${[...crypto.getRandomValues(new Uint32Array(4))].join("-")}`;
+    const marker = `hadal-math-${[...crypto.getRandomValues(new Uint32Array(4))].join("-")}`;
 
     mathMarkers?.set(marker, { text, display });
 
@@ -164,7 +164,7 @@ function mathMarker(text, display) {
 marked.use({
     extensions: [
         {
-            name: "pocketBlockMath",
+            name: "hadalBlockMath",
             level: "block",
             // Only `$$` at the start of a line: marked cuts the paragraph there, and joins its parts with a line break.
             start: (src) => {
@@ -175,18 +175,18 @@ marked.use({
             tokenizer(src) {
                 const found = mathOn() && blockMath(src);
 
-                return found ? { type: "pocketBlockMath", ...found } : undefined;
+                return found ? { type: "hadalBlockMath", ...found } : undefined;
             },
             renderer: (token) => `<p>${mathMarker(token.text, true)}</p>`,
         },
         {
-            name: "pocketInlineMath",
+            name: "hadalInlineMath",
             level: "inline",
             start: (src) => (mathOn() ? src.indexOf("$") : undefined),
             tokenizer(src) {
                 const found = mathOn() && inlineMath(src);
 
-                return found ? { type: "pocketInlineMath", ...found } : undefined;
+                return found ? { type: "hadalInlineMath", ...found } : undefined;
             },
             renderer: (token) => mathMarker(token.text, token.display),
         },
@@ -1551,7 +1551,7 @@ export function useSlide(ref, selector, axis = "y", key = undefined) {
         const again = () => measure();
 
         host.addEventListener("transitionend", settle);
-        document.addEventListener("pocket:theme", again);
+        document.addEventListener("hadal:theme", again);
         const observer =
             typeof ResizeObserver === "function" ? new ResizeObserver(() => measure()) : null;
 
@@ -1559,7 +1559,7 @@ export function useSlide(ref, selector, axis = "y", key = undefined) {
 
         return () => {
             host.removeEventListener("transitionend", settle);
-            document.removeEventListener("pocket:theme", again);
+            document.removeEventListener("hadal:theme", again);
             observer?.disconnect();
         };
     }, [ref.current]);
@@ -1594,7 +1594,7 @@ export function Slide({ box, axis = "y" }) {
 /**
  * Which side of the screen an element stands on, `left` or `right`, as it is laid out now: a theme may move the sidebar
  * or the drawer to the right, and what is dragged by its edge must follow. Looked at again as the window resizes and
- * when a theme's stylesheets load (`pocket:theme`, from `theme.js`). `of` gives the element from the ref's.
+ * when a theme's stylesheets load (`hadal:theme`, from `theme.js`). `of` gives the element from the ref's.
  */
 export function useSide(ref, of = (element) => element) {
     const [side, setSide] = useState("left");
@@ -1635,11 +1635,11 @@ export function useSide(ref, of = (element) => element) {
         const again = () => look.current();
 
         addEventListener("resize", again);
-        document.addEventListener("pocket:theme", again);
+        document.addEventListener("hadal:theme", again);
 
         return () => {
             removeEventListener("resize", again);
-            document.removeEventListener("pocket:theme", again);
+            document.removeEventListener("hadal:theme", again);
             watcher.current?.disconnect();
         };
     }, []);

@@ -55,9 +55,11 @@ import {
  * The version of `pocket`. It goes up only when something extensions use changes in a way that breaks them; additions
  * keep it. The server's `web.api` is the same number: 2 since 0.19.0 (`extension-web.ts`).
  */
-export const POCKET_API = 2;
+export const HADAL_API = 2;
+/** @deprecated Use `HADAL_API`. */
+export const POCKET_API = HADAL_API;
 /** The oldest version that browser modules can still be written for: they load. */
-const OLDEST_POCKET_API = 1;
+const OLDEST_HADAL_API = 1;
 
 /** What a browser module can add, each kept by its id. */
 const KINDS = [
@@ -84,7 +86,7 @@ const FENCE_LANG = /^[\w+#.-]{1,24}$/;
 /** What a rail button, menu row, launcher action, or status item can open: one of the module's own. */
 const OPENS = ["page", "sheet", "panel"];
 /** The event core sends a module's tabs when the owner changes its settings (`app.setExtensionSettings`). */
-const SETTINGS_EVENT = "pocket:settings";
+const SETTINGS_EVENT = "hadal:settings";
 /** The most text `pocket.insertText` puts into the message box at once, and `pocket.pip.ask` gives Lantern. */
 const INSERT_MAX = 100_000;
 /** The most of a message's text `pocket.messages` gives, and the most messages in a page. */
@@ -516,7 +518,7 @@ async function load(entry) {
         spent: spending(),
     };
 
-    record.pocket = pocketFor(record);
+    record.api = hadalFor(record);
     modules.set(entry.module, record);
     redraw();
 
@@ -534,14 +536,14 @@ async function load(entry) {
             !(
                 typeof needs === "number" &&
                 Number.isInteger(needs) &&
-                needs >= OLDEST_POCKET_API &&
-                needs <= POCKET_API
+                needs >= OLDEST_HADAL_API &&
+                needs <= HADAL_API
             )
         ) {
             throw new Error(
-                typeof needs === "number" && needs < OLDEST_POCKET_API
-                    ? `it was written for version ${needs} of the app's extension API, and this app loads ${OLDEST_POCKET_API} to ${POCKET_API}`
-                    : `it needs version ${needs} of the app's extension API, and this app has ${POCKET_API}`,
+                typeof needs === "number" && needs < OLDEST_HADAL_API
+                    ? `it was written for version ${needs} of the app's extension API, and this app loads ${OLDEST_HADAL_API} to ${HADAL_API}`
+                    : `it needs version ${needs} of the app's extension API, and this app has ${HADAL_API}`,
             );
         }
 
@@ -549,7 +551,7 @@ async function load(entry) {
             throw new Error("it has no default export function");
         }
 
-        const dispose = await loaded.default(record.pocket);
+        const dispose = await loaded.default(record.api);
 
         if (typeof dispose === "function") {
             record.disposers.push(dispose);
@@ -894,7 +896,7 @@ function routeOf(module, path) {
     return `x/${module}/${relative}`;
 }
 
-function pocketFor(record) {
+function hadalFor(record) {
     const live = () => liveRecord(record);
 
     // A page or sheet opened or closed shows at once: it counts toward bounds of its own.
@@ -982,7 +984,7 @@ function pocketFor(record) {
     const folder = () => new URL(".", new URL(record.url, location.href));
 
     return Object.freeze({
-        version: POCKET_API,
+        version: HADAL_API,
         get pocketVersion() {
             return store.state.server?.pocketVersion;
         },
@@ -2710,7 +2712,7 @@ function Body({ record, spec, title, props, close }) {
     return html`<${Guard} key=${`${record.url}#${componentId(spec.component)}`} name=${title}>
         <${Drawn}
             component=${spec.component}
-            props=${{ ...props, pocket: record.pocket, close }}
+            props=${{ ...props, pocket: record.api, close }}
         />
     <//>`;
 }

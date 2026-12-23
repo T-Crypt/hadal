@@ -1,6 +1,6 @@
 /** The pages outside the app: signing in with a link, joining with an invite, and a share that arrived too early. */
 import type { IncomingMessage, ServerResponse } from "node:http";
-import type { PocketApp } from "../app.ts";
+import type { HadalApp } from "../app.ts";
 import { type Auth, quickTunnelHost, setAuthCookie } from "../auth.ts";
 import { HttpError } from "../errors.ts";
 import { conversationId, escapeHtml, readBody, send } from "./io.ts";
@@ -78,7 +78,7 @@ export async function login(
 
 /** `/join/:code`: what an invite grants, and redeeming it with a name (or, for an owner invite, signing in as the owner). */
 export async function join(
-    app: PocketApp,
+    app: HadalApp,
     auth: Auth,
     request: IncomingMessage,
     response: ServerResponse,

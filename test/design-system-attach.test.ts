@@ -7,13 +7,13 @@ import type { ConversationId } from "@earendil-works/pi-durable";
 import { readBundle } from "../src/server/design/bundle.ts";
 import { loadDesignSystem, writeDesignSystem } from "../src/server/design/tokens.ts";
 import createArtifacts from "../src/server/extensions/artifacts.ts";
-import type { PocketHost } from "../src/server/host.ts";
+import type { HadalHost } from "../src/server/host.ts";
 import { createPublicFetch } from "../src/server/public-fetch.ts";
 
 let app: Awaited<ReturnType<typeof openApp>>;
 let conversation: ConversationId;
 let calls = 0;
-const host = { fetchPublic: createPublicFetch() } as PocketHost;
+const host = { fetchPublic: createPublicFetch() } as HadalHost;
 const [artifact] = createArtifacts(host).tools!;
 
 const page = (links: string) =>

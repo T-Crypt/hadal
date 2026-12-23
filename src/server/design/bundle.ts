@@ -2,7 +2,7 @@
 import type { Context } from "@earendil-works/chord/context";
 import type { ConversationId, DocumentReader } from "@earendil-works/pi-durable";
 import { ArtifactAssetDoc, ArtifactBodyDoc, ArtifactsDoc, type ArtifactMeta } from "../docs.ts";
-import type { PocketHost } from "../host.ts";
+import type { HadalHost } from "../host.ts";
 
 export type DesignBundle = {
     meta: ArtifactMeta;
@@ -12,7 +12,7 @@ export type DesignBundle = {
 };
 
 export async function readBundle(
-    _host: PocketHost,
+    _host: HadalHost,
     snapshot: DocumentReader["snapshot"],
     conversation: ConversationId,
     id: string,
@@ -27,7 +27,7 @@ export async function readBundle(
         throw new Error("Version must be a positive integer.");
     }
 
-    // The same documents `PocketApp.artifactBundle` reads: the index, the version's body, and its assets by hash.
+    // The same documents `HadalApp.artifactBundle` reads: the index, the version's body, and its assets by hash.
     const index = await snapshot(ArtifactsDoc, conversation, context);
     const meta =
         index !== undefined && Object.hasOwn(index.items, id) ? index.items[id] : undefined;

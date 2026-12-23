@@ -25,7 +25,7 @@ import { findBrowser } from "../src/server/browser/discovery.ts";
 import type { BrowserPage } from "../src/server/browser/page.ts";
 import { ArtifactStateDoc } from "../src/server/docs.ts";
 import createArtifacts from "../src/server/extensions/artifacts.ts";
-import type { PocketHost } from "../src/server/host.ts";
+import type { HadalHost } from "../src/server/host.ts";
 import { createHandler } from "../src/server/http.ts";
 
 const chromium = findBrowser();
@@ -263,7 +263,7 @@ const savedFor = async (artifact: string) =>
     ]?.value;
 
 async function publish(id: string, content: string, type?: string) {
-    await createArtifacts({} as PocketHost).tools![0]!.execute(
+    await createArtifacts({} as HadalHost).tools![0]!.execute(
         { id, title: id === "calc" ? "Calculator" : id, content, type } as never,
         {
             conversationId: session,

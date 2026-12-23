@@ -442,7 +442,7 @@ function loadSheets(urls) {
     if (urls.length === 0) {
         document.head.append(next);
         old();
-        requestAnimationFrame(() => document.dispatchEvent(new Event("pocket:theme")));
+        requestAnimationFrame(() => document.dispatchEvent(new Event("hadal:theme")));
         sheetsLoaded = Promise.resolve();
 
         return sheetsLoaded;
@@ -456,7 +456,7 @@ function loadSheets(urls) {
     }).then(() => {
         old();
         // What reads where things are laid out (`useSide`) looks again.
-        document.dispatchEvent(new Event("pocket:theme"));
+        document.dispatchEvent(new Event("hadal:theme"));
     });
     document.head.append(next);
 

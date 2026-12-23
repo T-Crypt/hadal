@@ -206,12 +206,12 @@ test(
             const diagramHasText = (text: string) =>
                 inPage<boolean>(
                     page,
-                    `return JSON.stringify(document.querySelector("#diagrams-test-root .pocket-diagrams-output svg")?.textContent.includes(${JSON.stringify(text)}) ?? false);`,
+                    `return JSON.stringify(document.querySelector("#diagrams-test-root .hadal-diagrams-output svg")?.textContent.includes(${JSON.stringify(text)}) ?? false);`,
                 );
 
             await mountFence("mermaid", "x".repeat(50_001));
             await until(
-                () => hasInPage("#diagrams-test-root .pocket-diagrams-error"),
+                () => hasInPage("#diagrams-test-root .hadal-diagrams-error"),
                 "the long diagram fallback",
             );
             assert.equal((await sourceInPage()).length, 50_001);
@@ -226,7 +226,7 @@ test(
 
             await mountFence("mermaid", diagram);
             await until(
-                () => hasInPage("#diagrams-test-root .pocket-diagrams-output svg"),
+                () => hasInPage("#diagrams-test-root .hadal-diagrams-output svg"),
                 "the diagram SVG",
             );
 
@@ -287,14 +287,14 @@ test(
 
             await mountFence("mermaid", invalidDiagram, true, "diagrams-test-root", 350);
             assert.equal(await diagramHasText("Latest"), true);
-            assert.equal(await hasInPage("#diagrams-test-root .pocket-diagrams-error"), false);
+            assert.equal(await hasInPage("#diagrams-test-root .hadal-diagrams-error"), false);
 
             await mountFence("mermaid", invalidDiagram, false, "diagrams-test-root", 50);
             assert.equal(await diagramHasText("Latest"), true);
 
             await mountFence("mermaid", invalidDiagram, false, "diagrams-no-valid-root", 50);
             await until(
-                () => hasInPage("#diagrams-no-valid-root .pocket-diagrams-error"),
+                () => hasInPage("#diagrams-no-valid-root .hadal-diagrams-error"),
                 "source fallback when no diagram renders",
             );
             assert.equal(await sourceInPage("diagrams-no-valid-root"), invalidDiagram);
@@ -309,7 +309,7 @@ test(
 
             await mountFence("math", "x".repeat(20_001));
             await until(
-                () => hasInPage("#diagrams-test-root .pocket-diagrams-error"),
+                () => hasInPage("#diagrams-test-root .hadal-diagrams-error"),
                 "the long math fallback",
             );
             assert.equal((await sourceInPage()).length, 20_001);
@@ -321,7 +321,7 @@ test(
 
             await mountFence("tex", "x^2");
             await until(
-                () => hasInPage("#diagrams-test-root .pocket-diagrams-math-fence .katex"),
+                () => hasInPage("#diagrams-test-root .hadal-diagrams-math-fence .katex"),
                 "the math fence",
             );
             assert.ok((await resources()).some((path) => path.endsWith("/vendor/katex.mjs")));
@@ -331,7 +331,7 @@ test(
 
             await mountFence("latex", invalidMath);
             await until(
-                () => hasInPage("#diagrams-test-root .pocket-diagrams-error"),
+                () => hasInPage("#diagrams-test-root .hadal-diagrams-error"),
                 "the invalid math fallback",
             );
             assert.equal(await sourceInPage(), invalidMath);

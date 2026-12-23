@@ -17,7 +17,7 @@ import {
 import { basename, dirname, join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { after, test } from "node:test";
-import { PocketApp } from "../src/server/app.ts";
+import { HadalApp } from "../src/server/app.ts";
 import {
     BACKUP_DIR,
     backupSqliteDatabase,
@@ -154,7 +154,7 @@ function tempDir(prefix: string): string {
 function openOn(dataDir: string, logs: string[]): Promise<App> {
     const model = scriptedModel();
 
-    return PocketApp.open({
+    return HadalApp.open({
         dataDir,
         defaultCwd: work,
         supervised: false,

@@ -39,7 +39,7 @@ export async function writeExport(cwd: string, path: string, bytes: Buffer): Pro
         }
     }
 
-    const temporary = join(parent, `.pocket-export-${randomBytes(12).toString("hex")}`);
+    const temporary = join(parent, `.hadal-export-${randomBytes(12).toString("hex")}`);
     const handle = await open(
         temporary,
         constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL,

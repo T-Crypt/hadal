@@ -13,7 +13,7 @@ import {
 import { CodemodeStoreDoc } from "../src/server/docs.ts";
 import createCodemode from "../src/server/extensions/codemode.ts";
 import createGuard from "../src/server/extensions/guard.ts";
-import { Approvals, type PocketHost } from "../src/server/host.ts";
+import { Approvals, type HadalHost } from "../src/server/host.ts";
 
 const context = BACKGROUND_CONTEXT;
 
@@ -81,7 +81,7 @@ function fakeApi(tools: ToolRegistration[], extensions: ReturnType<typeof define
     };
 }
 
-const host = { approvals: new Approvals(() => undefined) } as unknown as PocketHost;
+const host = { approvals: new Approvals(() => undefined) } as unknown as HadalHost;
 const codemodeTool = createCodemode(host).tools![0]!;
 
 const run = async (fake: Fake, code: string) => {
@@ -179,7 +179,7 @@ test("with Lancet Guard asking, each nested call waits for its own answer, even 
                 decision: { action: "ask", source: "test", reason: "risky" },
             }),
         },
-    } as unknown as PocketHost;
+    } as unknown as HadalHost;
     const guard = createGuard(guardHost);
     const fake = fakeApi([shell], [guard]);
     const running = run(

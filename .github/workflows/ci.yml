@@ -20,7 +20,7 @@ jobs:
             # A path that is not a file makes findBrowser() return undefined, so the tests that need a browser
             # skip themselves and say why; the browser job below runs them with the Playwright image's Chromium.
             # The other tests, and the checks above, still fail the job.
-            PI_POCKET_BROWSER: /nonexistent-browser-on-ci
+            HADAL_BROWSER: /nonexistent-browser-on-ci
         steps:
             - uses: actions/checkout@v7
             - uses: actions/setup-node@v7
@@ -60,7 +60,7 @@ jobs:
                       echo "::error::No Chromium executable in the Playwright image."
                       exit 1
                   fi
-                  echo "PI_POCKET_BROWSER=$chrome" >> "$GITHUB_ENV"
+                  echo "HADAL_BROWSER=$chrome" >> "$GITHUB_ENV"
                   echo "Chromium: $chrome"
             - name: Check the browser is found
               run: |

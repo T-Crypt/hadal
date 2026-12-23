@@ -4,7 +4,7 @@
 //
 // - `repoDocsLoader` is Astro's glob loader on the repository root. A page's title is its `# H1`, its description
 //   its first paragraph. Each build also checks every relative link and anchor of every page (`checkLinks`), and
-//   that the reference says what types/pocket.d.ts says (`checkReference`), and that docs/ has no links in it. It fails
+//   that the reference says what types/hadal.d.ts says (`checkReference`), and that docs/ has no links in it. It fails
 //   with the whole list.
 // - `repoMarkdown` is a Sätteri mdast plugin for the pages: it drops the H1 (Starlight draws the title), rewrites
 //   relative links (a page to its address on the site, anything else to GitHub), and draws a reference member's

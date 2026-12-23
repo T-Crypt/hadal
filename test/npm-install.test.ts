@@ -182,7 +182,7 @@ test("npm latest chooses the version; GitHub supplies that tag's notes, or an un
 });
 
 test("an update state folder that the server cannot write stops an npm update before it starts", async (t) => {
-    const dir = mkdtempSync(join(tmpdir(), "pocket-npm-writable-"));
+    const dir = mkdtempSync(join(tmpdir(), "hadal-npm-writable-"));
     const root = join(dir, "lib", "node_modules", "hadal");
     const state = join(dir, "lib", "node_modules", ".hadal-update");
 

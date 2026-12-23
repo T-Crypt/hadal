@@ -80,7 +80,7 @@ async function openUrl(url) {
     // Lantern's notifications open its panel over whatever the window shows, rather than take the window elsewhere.
     if (open && new URL(url).searchParams.has("pip")) {
         await open.focus();
-        open.postMessage({ type: "pocket.pip" });
+        open.postMessage({ type: "hadal.pip" });
 
         return;
     }

@@ -49,7 +49,7 @@ A drop-in extension stays when HADAL updates, and the owner can turn it off in t
 - [customizing.md](customizing.md): how to change how HADAL works, without code.
 - [extensions.md](extensions.md): how to write extensions: tools, prompt sections, hooks, and pages, buttons, and routes in the app. It is an index: read it, then the guides in [extensions/](extensions/) that your task needs.
     - The members of `host`, `web`, and `pocket` are in [extensions/reference/](extensions/reference/host.md).
-    - The exact types are in [types/pocket.d.ts](../types/pocket.d.ts).
+    - The exact types are in [types/hadal.d.ts](../types/hadal.d.ts).
     - Working examples are in [examples/](examples/).
 - [extensions/themes.md](extensions/themes.md): how to make a theme, which changes how the app looks and is laid out. Every token and part is in [extensions/reference/theme-surface.md](extensions/reference/theme-surface.md).
 - [extensions/policies/](extensions/policies/index.md): the rules for extensions and changes to HADAL: what belongs in core, the public API and how it changes, the security model for authors, and the gallery's review.

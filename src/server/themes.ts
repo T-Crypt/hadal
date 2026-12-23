@@ -30,7 +30,7 @@ import { desktopTheme } from "./omarchy.ts";
 import { watchTree } from "./reload.ts";
 import { cssReferences, themeFile, tokenize } from "./themes/css.ts";
 import { reservedThemeIds } from "./themes/reserved.ts";
-import { pocketVersion } from "./versions.ts";
+import { hadalVersion } from "./versions.ts";
 import {
     assetType,
     colorsToml,
@@ -293,7 +293,7 @@ export class Themes {
     #listKey = "";
 
     constructor(options: ThemesOptions) {
-        this.#options = { ...options, version: options.version ?? pocketVersion() };
+        this.#options = { ...options, version: options.version ?? hadalVersion() };
         this.builtInDir = options.builtIn;
         this.dir = join(options.dataDir, "themes");
     }
@@ -980,7 +980,7 @@ export function readTheme(
     dir: string,
     id: string,
     builtIn: boolean,
-    pocketVersion: string,
+    hadalVersion: string,
 ): Version {
     const files = walk(dir);
     const hash = createHash("sha256");
@@ -995,7 +995,7 @@ export function readTheme(
     if (manifestFile !== undefined) {
         const text = readListed(manifestFile, THEME_LIMITS.small, "theme.json");
 
-        manifest = parseManifest(text, pocketVersion);
+        manifest = parseManifest(text, hadalVersion);
         hash.update(`theme.json\0${text}\0`);
     }
 

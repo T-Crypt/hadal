@@ -1,5 +1,5 @@
 // Isolate first: this file imports the app's modules directly, and a run from inside HADAL carries its server's
-// environment, where HADAL_BROWSER_ARGS would outrank the PI_POCKET_BROWSER_ARGS a test below sets.
+// environment, where HADAL_BROWSER_ARGS could be set by a developer or the runner.
 import "./isolate.ts";
 import assert from "node:assert/strict";
 import { mkdtemp, readFile, rm, symlink } from "node:fs/promises";
@@ -20,7 +20,7 @@ import {
     viewportOf,
     withRender,
 } from "../src/server/design/render.ts";
-import type { ExtensionWeb, PocketHost } from "../src/server/host.ts";
+import type { ExtensionWeb, HadalHost } from "../src/server/host.ts";
 import { createPublicFetch } from "../src/server/public-fetch.ts";
 
 const bundle: DesignBundle = {
@@ -38,7 +38,7 @@ const bundle: DesignBundle = {
         },
     ],
 };
-const host = { fetchPublic: createPublicFetch() } as PocketHost;
+const host = { fetchPublic: createPublicFetch() } as HadalHost;
 const browser = findBrowser();
 
 test("design viewport validation is bounded", () => {
@@ -125,7 +125,7 @@ test("HTML export includes the main page and binary assets", async () => {
         host,
     );
 
-    assert.ok(collision.includes(Buffer.from("pocket-design.html")));
+    assert.ok(collision.includes(Buffer.from("hadal-design.html")));
     assert.ok(collision.includes(Buffer.from("index.html")));
 });
 
@@ -237,7 +237,7 @@ test(
                     headers: { "content-type": "image/svg+xml" },
                 });
             },
-        } as unknown as PocketHost;
+        } as unknown as HadalHost;
         const content =
             '<img id="secure" src="https://cdn.example/test.svg"><img src="http://cdn.example/insecure.svg">';
 
@@ -447,7 +447,7 @@ test(
 
                 return new Response('<iframe src="https://second.example/child"></iframe>');
             },
-        } as unknown as PocketHost;
+        } as unknown as HadalHost;
         const content =
             '<!doctype html><script>setTimeout(() => { location.href = "https://first.example/escape"; }, 0)</script>';
 
@@ -529,7 +529,7 @@ test(
 );
 
 test(
-    "PI_POCKET_BROWSER_ARGS reaches the design render's Chromium",
+    "HADAL_BROWSER_ARGS reaches the design render's Chromium",
     { skip: browser === undefined },
     async () => {
         const realLaunch = Chromium.launch;
@@ -550,13 +550,13 @@ test(
             return fake;
         };
 
-        process.env.PI_POCKET_BROWSER_ARGS = "--no-sandbox --design-flag";
+        process.env.HADAL_BROWSER_ARGS = "--no-sandbox --design-flag";
 
         try {
             await withRender(bundle, host, undefined, async () => true);
         } finally {
             Chromium.launch = realLaunch;
-            delete process.env.PI_POCKET_BROWSER_ARGS;
+            delete process.env.HADAL_BROWSER_ARGS;
         }
 
         assert.ok(launched?.includes("--no-sandbox"), "the env flag reaches Chromium");

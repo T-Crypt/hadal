@@ -51,7 +51,7 @@ export type PushMessage = {
 export type Urgency = "very-low" | "low" | "normal" | "high";
 /**
  * A notification as an embedder gets it over its live connection (`embedder-notify`,
- * `PocketApp.notifyEmbedders`): the push message, its urgency, and for an approval the whole call
+ * `HadalApp.notifyEmbedders`): the push message, its urgency, and for an approval the whole call
  * and whether this person may allow it, so that the embedder decides how much of it to show and whether
  * to offer Allow (docs/embedders.md).
  */

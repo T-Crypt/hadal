@@ -13,7 +13,7 @@ import {
     wrapTool,
 } from "@earendil-works/pi-durable";
 import { CodingTools } from "@earendil-works/pi-durable/tools";
-import type { ApprovalAnswer, PocketHost } from "../host.ts";
+import type { ApprovalAnswer, HadalHost } from "../host.ts";
 import type { HostEntry } from "../hosts.ts";
 import { posix } from "node:path";
 
@@ -127,7 +127,7 @@ function guide(hosts: readonly HostEntry[]): string {
     ].join("\n");
 }
 
-export default function createHosts(host: PocketHost) {
+export default function createHosts(host: HadalHost) {
     const registry = host.hosts;
     const hosts = registry === undefined ? [] : registry.usable();
 

@@ -118,8 +118,8 @@ npm run profiles -- --model llama-swap/Qwen4 --context-window 262144
 
 It prints JSON with the selected `profile`, `source` (`override`, `architecture`, or `default`), `reason`, the
 `facts` and where each came from, the profile settings, and any `warnings` from the current table load. Built-in
-extensions also see the same data through `PocketHost.profileFor(spec)` and
-`PocketHost.profileForConversation(conversationId)`, and `PocketApp.profileFor(spec)`.
+extensions also see the same data through `HadalHost.profileFor(spec)` and
+`HadalHost.profileForConversation(conversationId)`, and `HadalApp.profileFor(spec)`.
 
 ## Conformance and role thresholds
 

@@ -7,7 +7,7 @@ import { StringEnum } from "@earendil-works/pi-ai";
 import { obj, opt, str } from "@earendil-works/pi-schema";
 import { defineExtension, defineTool, section } from "@earendil-works/pi-durable";
 import type { Lesson } from "../docs.ts";
-import type { PocketHost } from "../host.ts";
+import type { HadalHost } from "../host.ts";
 import { flat, MAX_LESSON, MEMORY_EXTENSION, type Project } from "../memory.ts";
 
 /** A reply naming the lesson it is about, so the app can offer approving it right under the call. */
@@ -41,9 +41,9 @@ function render(project: Project | undefined, lessons: Lesson[]): string | undef
     return `${head} Follow them unless someone here says otherwise:\n${lessons.map((lesson) => `- [${lesson.id}] (${where(lesson)}) ${flat(lesson.text)}`).join("\n")}`;
 }
 
-export default function createMemory(host: PocketHost) {
+export default function createMemory(host: HadalHost) {
     // A server started before memory has no `host.memory`: the module installs nothing until it restarts.
-    const memory = (host as Partial<PocketHost>).memory;
+    const memory = (host as Partial<HadalHost>).memory;
 
     if (memory === undefined) {
         return defineExtension({ name: MEMORY_EXTENSION });

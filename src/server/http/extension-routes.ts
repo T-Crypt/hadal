@@ -3,7 +3,7 @@
  * sign-in, and with the `X-Pocket` header on every method), and `/x/:module/:rev/…`, the files of its browser module.
  */
 import type { IncomingMessage, ServerResponse } from "node:http";
-import type { PocketApp } from "../app.ts";
+import type { HadalApp } from "../app.ts";
 import type { User } from "../config.ts";
 import { describe, HttpError } from "../errors.ts";
 import { exposedError, MAX_FILE_BYTES } from "../extension-web.ts";
@@ -198,7 +198,7 @@ function failed(response: ServerResponse, error: unknown, file: string, user: Us
 
 /** A file of a module's browser module: `parts` is the path after `/x/`, its version first and then the file's path. */
 export function extensionFile(
-    app: PocketApp,
+    app: HadalApp,
     request: IncomingMessage,
     response: ServerResponse,
     parts: string[],

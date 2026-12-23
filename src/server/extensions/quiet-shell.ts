@@ -8,7 +8,7 @@ import type { ToolRegistration } from "@earendil-works/pi-durable";
 import type { ExecutionEnv } from "@earendil-works/pi-durable/env";
 import { CodingTools } from "@earendil-works/pi-durable/tools";
 import { defineExtension, wrapTool } from "@earendil-works/pi-durable";
-import type { PocketHost } from "../host.ts";
+import type { HadalHost } from "../host.ts";
 
 /** What every command the model runs gets in its environment. */
 export const QUIET_ENV: Readonly<Record<string, string>> = {
@@ -44,7 +44,7 @@ export function quietEnv(env: ExecutionEnv): ExecutionEnv {
     });
 }
 
-export default function createQuietShell(_host: PocketHost) {
+export default function createQuietShell(_host: HadalHost) {
     const bash = (CodingTools.tools ?? []).find((tool) => tool.name === "bash") as
         ToolRegistration | undefined;
 

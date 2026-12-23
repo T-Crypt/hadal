@@ -13,7 +13,30 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { findBrowser } from "../src/server/browser/discovery.ts";
 import { env, migrateDatabase, migrateDataDir, resolveDataDir } from "../src/server/env.ts";
+
+const ENV_NAMES = [
+    "DIR",
+    "GUARD",
+    "PORT",
+    "HOST",
+    "ACCESS",
+    "SSH",
+    "SESSION_CACHE",
+    "LANCET_DIR",
+    "BROWSER_ARGS",
+    "GPU_LANE",
+    "BASH_TIMEOUT",
+    "KEEPALIVE_SECONDS",
+    "ANTHROPIC_CC_VERSION",
+    "LAUNCHER",
+    "SUPERVISED",
+    "ROLLBACK",
+    "NPM_ROLLBACK",
+    "CACHE_KEEPER",
+    "UPDATES_REPO",
+];
 
 const home = () => mkdtempSync(join(tmpdir(), "hadal-home-"));
 
@@ -22,6 +45,33 @@ test("a HADAL_ setting wins over its PI_POCKET_ name, which still counts alone",
     assert.equal(env("PORT", { PI_POCKET_PORT: "2" }), "2");
     assert.equal(env("PORT", {}), undefined);
     assert.equal(env("GUARD", { HADAL_GUARD: "", PI_POCKET_GUARD: "off" }), "");
+});
+
+test("every HADAL_ setting honours its PI_POCKET_ alias, and the new name wins when both are set", () => {
+    for (const name of ENV_NAMES) {
+        assert.equal(env(name, { [`PI_POCKET_${name}`]: "legacy" }), "legacy", name);
+        assert.equal(
+            env(name, {
+                [`HADAL_${name}`]: "new",
+                [`PI_POCKET_${name}`]: "legacy",
+            }),
+            "new",
+            name,
+        );
+    }
+});
+
+test("HADAL_BROWSER wins over PI_POCKET_BROWSER, which still finds a browser alone", () => {
+    const dir = mkdtempSync(join(tmpdir(), "hadal-browser-env-"));
+    const current = join(dir, "new-browser");
+    const legacy = join(dir, "legacy-browser");
+
+    writeFileSync(current, "");
+    writeFileSync(legacy, "");
+    assert.equal(findBrowser({ HADAL_BROWSER: current }), current);
+    assert.equal(findBrowser({ PI_POCKET_BROWSER: legacy }), legacy);
+    assert.equal(findBrowser({ HADAL_BROWSER: current, PI_POCKET_BROWSER: legacy }), current);
+    rmSync(dir, { recursive: true, force: true });
 });
 
 test("the data folder named in the environment is used as it is and never moved", () => {

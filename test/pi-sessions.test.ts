@@ -165,7 +165,7 @@ function piContext(path: string): Message[] {
 }
 
 /** What this session sends the model before HADAL's own prompt joins it. */
-async function pocketContext(id: ConversationId): Promise<Message[]> {
+async function hadalContext(id: ConversationId): Promise<Message[]> {
     const view = await (await app.harness.conversation(id, context))!.context(context);
 
     return (view.messages as Message[]).filter((message) => message.role !== "system");
@@ -189,7 +189,7 @@ test("HADAL gets the context HADAL builds from the file; people get the whole co
     const expected = piContext(path);
 
     assert.ok(expected.length > 4, "the session has something to compare");
-    assert.deepEqual(await pocketContext(id), expected);
+    assert.deepEqual(await hadalContext(id), expected);
 
     const entries = await shown(id);
     const texts = JSON.stringify(entries.map((entry) => entry.model ?? []));
@@ -206,7 +206,7 @@ test("HADAL gets the context HADAL builds from the file; people get the whole co
     // The same after a restart.
     await app.close();
     app = await openApp(scriptedModel(route), join(root, "pi-sessions-data"));
-    assert.deepEqual(await pocketContext(id), expected);
+    assert.deepEqual(await hadalContext(id), expected);
 });
 
 test("it continues with the session's model and folder, and HADAL answers with the history", async () => {
@@ -237,7 +237,7 @@ test("a tool call that never finished does not run: it gets a result saying so",
         ),
     );
     const { id } = await app.commands.continuePiSession(owner(app), save(manager, "open"));
-    const results = (await pocketContext(id)).filter((message) => message.role === "toolResult");
+    const results = (await hadalContext(id)).filter((message) => message.role === "toolResult");
 
     assert.equal(results.length, 1);
     assert.equal(results[0]!.isError, true);
@@ -257,7 +257,7 @@ test("HADAL's files are only read: one cut off mid-line stays as it is", async (
     const { id } = await app.commands.continuePiSession(owner(app), path);
 
     assert.equal(readFileSync(path, "utf8"), cut);
-    assert.deepEqual(await pocketContext(id), piContext(path));
+    assert.deepEqual(await hadalContext(id), piContext(path));
 });
 
 test("a session larger than one commit (images make big ones) continues whole", async () => {
@@ -281,7 +281,7 @@ test("a session larger than one commit (images make big ones) continues whole", 
     assert.ok(statSync(path).size > 32 * 1024 * 1024, "more than the old limit");
     const { id } = await app.commands.continuePiSession(owner(app), path);
 
-    assert.deepEqual(await pocketContext(id), piContext(path));
+    assert.deepEqual(await hadalContext(id), piContext(path));
     assert.equal(app.sessionMeta(id)?.fromPi?.count, 18);
 });
 
@@ -394,9 +394,9 @@ test("two compactions, the second keeping messages from before the first: HADAL'
     const path = save(manager, "two-compactions");
     const { id } = await app.commands.continuePiSession(owner(app), path);
 
-    assert.deepEqual(await pocketContext(id), piContext(path));
-    assert.match(JSON.stringify(await pocketContext(id)), /Second summary/);
-    assert.doesNotMatch(JSON.stringify(await pocketContext(id)), /First summary/);
+    assert.deepEqual(await hadalContext(id), piContext(path));
+    assert.match(JSON.stringify(await hadalContext(id)), /Second summary/);
+    assert.doesNotMatch(JSON.stringify(await hadalContext(id)), /First summary/);
 });
 
 test("a file whose entries lead in a circle says it is damaged, at once", () => {
@@ -451,5 +451,5 @@ test("a tool result without its call: HADAL would send it, providers refuse it, 
     const without = piContext(path).filter((message) => message.role !== "toolResult");
 
     assert.ok(piContext(path).some((message) => message.role === "toolResult"));
-    assert.deepEqual(await pocketContext(id), without);
+    assert.deepEqual(await hadalContext(id), without);
 });

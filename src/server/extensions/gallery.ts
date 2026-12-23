@@ -6,7 +6,7 @@
  */
 import { defineExtension } from "@earendil-works/pi-durable";
 import { HttpError } from "../errors.ts";
-import type { ExtensionWeb, PocketHost, WebHandler, WebRequest } from "../host.ts";
+import type { ExtensionWeb, HadalHost, WebHandler, WebRequest } from "../host.ts";
 
 /**
  * An extension's name in the index, as a route's `:name` (`NAME` in `gallery/entry.ts`). Kept here rather than imported:
@@ -22,8 +22,8 @@ const FILE = /^[A-Za-z0-9_][A-Za-z0-9._-]{0,99}\.ts$/;
 /** How often the index is read again while extensions from it are installed, so a revoked one is told soon. */
 const CHECK_MS = 12 * 60 * 60 * 1000;
 
-export default function createGallery(host: PocketHost, web: ExtensionWeb) {
-    const gallery = (host as Partial<PocketHost>).gallery;
+export default function createGallery(host: HadalHost, web: ExtensionWeb) {
+    const gallery = (host as Partial<HadalHost>).gallery;
 
     if (gallery === undefined) {
         // A server from before the gallery: its next start has it.

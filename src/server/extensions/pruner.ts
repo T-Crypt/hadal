@@ -6,15 +6,15 @@
  * false` in HADAL's settings.
  */
 import { CompactionTask, defineExtension, hook } from "@earendil-works/pi-durable";
-import type { PocketHost } from "../host.ts";
+import type { HadalHost } from "../host.ts";
 
-export default function createPruner(host: PocketHost) {
+export default function createPruner(host: HadalHost) {
     return defineExtension({
         name: "pocket-pruner",
         hooks: [
             hook(CompactionTask, {
                 beforeCompact: (compaction, api, context) =>
-                    (host as Partial<PocketHost>).pruner === undefined
+                    (host as Partial<HadalHost>).pruner === undefined
                         ? undefined
                         : host.pruner.summarize(compaction, api, context),
             }),

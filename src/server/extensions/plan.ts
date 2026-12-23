@@ -15,7 +15,7 @@ import {
     ToolTask,
 } from "@earendil-works/pi-durable";
 import { PlanDoc } from "../docs.ts";
-import type { PocketHost } from "../host.ts";
+import type { HadalHost } from "../host.ts";
 import { BUILT_IN_TOOLS } from "../reload.ts";
 
 const PLANNING = `Plan mode is on. Read and explore, then propose a plan; change nothing yet. You can use read, artifact, the browser to look at pages (not to click, type, or run scripts in them), and bash for simple read-only commands such as ls, cat, grep, find, and git status/log/diff/show/branch (also with -C <folder>), without redirects other than to /dev/null, globs, variables, or command substitution, and tools marked read-only (listing or reading a board, say). Subagents inherit plan mode and can explore under the same restrictions. Writing, editing, and other commands are blocked until a person approves the plan. End your answer with the plan as a short numbered list.`;
@@ -296,7 +296,7 @@ export function readOnlyCommand(command: string): boolean {
 
 /**
  * Why a call may not run in plan mode, or undefined when it may. `reads`: tools from extensions that say which of their
- * calls only read (`PocketHost.readOnlyCalls`). `readOnly`: the tool's extension marks it read-only
+ * calls only read (`HadalHost.readOnlyCalls`). `readOnly`: the tool's extension marks it read-only
  * (`annotations: { readOnlyHint: true }`, as in the terminal app's tool definitions).
  */
 export function blockedInPlanMode(
@@ -342,7 +342,7 @@ export function blockedInPlanMode(
     return `Plan mode is on: ${what}, so it is blocked. Keep exploring with read and read-only commands, then propose your plan; a person approves it before anything changes.`;
 }
 
-export default function createPlan(host: PocketHost) {
+export default function createPlan(host: HadalHost) {
     return defineExtension({
         name: "pocket-plan",
         sections: [

@@ -1,6 +1,6 @@
 /** Mermaid diagrams and inline math render with local browser libraries. */
-import type { ExtensionWeb, PocketHost } from "../host.ts";
+import type { ExtensionWeb, HadalHost } from "../host.ts";
 
-export default function (_host: PocketHost, web: ExtensionWeb): void {
+export default function (_host: HadalHost, web: ExtensionWeb): void {
     web.client("diagrams", { access: "view" });
 }

@@ -8,7 +8,7 @@
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import type { Usage } from "@earendil-works/pi-ai";
 import { type ConversationId, ProviderDoc, UsageDoc } from "@earendil-works/pi-durable";
-import type { PocketApp } from "./app.ts";
+import type { HadalApp } from "./app.ts";
 import { SessionsDoc } from "./docs.ts";
 import { describe } from "./errors.ts";
 import { noWait } from "./limit-gate.ts";
@@ -86,7 +86,7 @@ function addUsage(total: Usage, usage: Usage): void {
  * place.
  */
 export async function writeTitle(
-    app: PocketApp,
+    app: HadalApp,
     id: ConversationId,
     text: string,
     provisional: string,

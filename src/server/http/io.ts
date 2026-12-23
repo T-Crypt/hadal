@@ -2,7 +2,7 @@
 import { closeSync, constants, fstatSync, openSync, readFileSync, readlinkSync } from "node:fs";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { ConversationId } from "@earendil-works/pi-durable";
-import type { PocketApp } from "../app.ts";
+import type { HadalApp } from "../app.ts";
 import type { User } from "../config.ts";
 import { HttpError } from "../errors.ts";
 import { accepted, compressed, compressible, MIN_COMPRESS_BYTES } from "./compress.ts";
@@ -13,7 +13,7 @@ const MAX_JSON = 1_000_000;
 export const SVG_CSP = "sandbox; default-src 'none'; style-src 'unsafe-inline'";
 
 export interface HttpOptions {
-    app: PocketApp;
+    app: HadalApp;
     /**
      * Where the server listens: a TCP address, to offer reachable invite links when the browser uses a loopback address,
      * or a Unix socket behind a reverse proxy, which has no address of its own to offer.
@@ -25,7 +25,7 @@ export interface HttpOptions {
 
 /** A signed-in API request, as each group of routes gets it. */
 export interface ApiRequest {
-    readonly app: PocketApp;
+    readonly app: HadalApp;
     readonly request: IncomingMessage;
     readonly response: ServerResponse;
     readonly url: URL;

@@ -43,7 +43,7 @@ sudo cp contrib/systemd/hadal@.service /etc/systemd/system/
 
 Edit the copy in `/etc/systemd/system/` when your paths differ:
 
-- `POCKET_HOME` is the checkout, `/opt/hadal` in the unit. It must contain `bin/hadal.js`.
+- `HADAL_HOME` is the checkout, `/opt/hadal` in the unit. It must contain `bin/hadal.js`.
 - `HOME` and `--data` are `/var/lib/hadal`: HADAL's config, sign-ins, database, uploads, and extensions live there.
 - `WorkingDirectory` and `--cwd` are `/srv/hadal`: new sessions start there, and it must be writable by the service user.
 

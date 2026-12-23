@@ -8,7 +8,7 @@
 import type { ToolRegistration } from "@earendil-works/pi-durable";
 import { CodingTools } from "@earendil-works/pi-durable/tools";
 import { defineExtension, wrapTool } from "@earendil-works/pi-durable";
-import type { PocketHost } from "../host.ts";
+import type { HadalHost } from "../host.ts";
 import { env } from "../env.ts";
 
 /** Seconds a command may run when the model did not say how long: `HADAL_BASH_TIMEOUT`, or five minutes. */
@@ -21,7 +21,7 @@ export function defaultBashTimeout(): number {
 const stopped = (seconds: number) =>
     `It had no timeout, so it was stopped after the default ${seconds} seconds. If it waited for input, run it with its non-interactive flag (--noconfirm, -y, ssh -o BatchMode=yes). If it is long work or a server, start it in the background with its output in a file (nohup CMD > /tmp/NAME.log 2>&1 &) and read the file, or pass a longer timeout.`;
 
-export default function createBashTimeout(_host: PocketHost) {
+export default function createBashTimeout(_host: HadalHost) {
     const bash = (CodingTools.tools ?? []).find((tool) => tool.name === "bash") as
         ToolRegistration | undefined;
 

@@ -22,7 +22,7 @@ import {
     type Task,
     type TaskRuntime,
 } from "@earendil-works/pi-durable";
-import type { PocketApp } from "./app.ts";
+import type { HadalApp } from "./app.ts";
 import type { User } from "./config.ts";
 import { type RepoEvent, type RepoWatch, RepoWatchesDoc } from "./docs.ts";
 import { describe, HttpError } from "./errors.ts";
@@ -180,7 +180,7 @@ function keepSeen(seen: readonly string[]): string[] {
 }
 
 export class RepoWatches {
-    readonly #app: PocketApp;
+    readonly #app: HadalApp;
     timing = { poll: POLL_MS, soon: SOON_MS, retry: RETRY_MS };
     /** When each watch's recent messages went, for the hourly limit. Memory only: a restart forgives. */
     readonly #sent = new Map<string, number[]>();
@@ -188,7 +188,7 @@ export class RepoWatches {
     readonly #viewers = new Map<string, { login: string; at: number }>();
     readonly task: Task<WatchInput, WatchState, null, object>;
 
-    constructor(app: PocketApp) {
+    constructor(app: HadalApp) {
         this.#app = app;
         this.task = defineTask<WatchInput, WatchState, null>({
             name: "pocket.repo-watch",

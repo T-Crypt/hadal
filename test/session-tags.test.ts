@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { after, before, test } from "node:test";
 import type { ConversationId } from "@earendil-works/pi-durable";
 import createSessionTags from "../src/server/extensions/session-tags.ts";
-import type { ExtensionWeb, PocketHost } from "../src/server/host.ts";
+import type { ExtensionWeb, HadalHost } from "../src/server/host.ts";
 import { createHandler } from "../src/server/http.ts";
 
 const dataDir = join(root, "data");
@@ -202,8 +202,8 @@ test("a server older than 0.20.0, which loads the file as its checkout changes, 
         { get: (_target, name) => () => void calls.push(String(name)) },
     ) as unknown as ExtensionWeb;
 
-    createSessionTags({ pocketVersion: "0.19.0" } as PocketHost, web);
+    createSessionTags({ pocketVersion: "0.19.0" } as HadalHost, web);
     assert.equal(calls.length, 0);
-    createSessionTags({ pocketVersion: "0.20.0" } as PocketHost, web);
+    createSessionTags({ pocketVersion: "0.20.0" } as HadalHost, web);
     assert.ok(calls.includes("client") && calls.includes("route"));
 });

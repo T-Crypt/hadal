@@ -16,12 +16,12 @@ import {
 } from "@earendil-works/pi-durable";
 import { CodingTools } from "@earendil-works/pi-durable/tools";
 import { repairToolArguments } from "../tool-repair.ts";
-import type { PocketHost } from "../host.ts";
+import type { HadalHost } from "../host.ts";
 
 /** Tool schemas the repair reads; raw calls are kept only between the response and their tool task. */
 const RAW_CALLS_MAX = 2000;
 
-export default function createToolRepair(host: PocketHost) {
+export default function createToolRepair(host: HadalHost) {
     const tools = CodingTools.tools ?? [];
     const schemas = new Map(tools.map((tool) => [tool.name, tool.parameters]));
     const rawCalls = new Map<string, unknown>();

@@ -4,7 +4,7 @@
  * now: the version is there so a changed theme gets a new address.
  */
 import type { IncomingMessage, ServerResponse } from "node:http";
-import type { PocketApp } from "../app.ts";
+import type { HadalApp } from "../app.ts";
 import type { User } from "../config.ts";
 import { HttpError } from "../errors.ts";
 import { THEME_LIMITS } from "../themes/format.ts";
@@ -12,7 +12,7 @@ import { sniffImage } from "./assets.ts";
 import { readChecked, send, SVG_CSP } from "./io.ts";
 
 export function themeFile(
-    app: PocketApp,
+    app: HadalApp,
     request: IncomingMessage,
     response: ServerResponse,
     parts: string[],

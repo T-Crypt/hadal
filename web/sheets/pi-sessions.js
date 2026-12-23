@@ -31,7 +31,7 @@ function byFolder(sessions) {
 }
 
 function SessionRow({ session }) {
-    const pocket = session.pocket;
+    const hadal = session.hadal;
 
     return html`<button
         class="pi-session"
@@ -44,9 +44,9 @@ function SessionRow({ session }) {
             </span>
         </span>
         ${
-            pocket &&
-            html`<span class=${`pi-tag ${pocket.behind ? "behind" : ""}`}>
-                ${pocket.behind ? "HADAL went on" : "in Pocket"}
+            hadal &&
+            html`<span class=${`pi-tag ${hadal.behind ? "behind" : ""}`}>
+                ${hadal.behind ? "HADAL went on" : "in HADAL"}
             </span>`
         }
         <${Icon} name="chevron" size=${14} />
@@ -233,12 +233,12 @@ export function PiSessionSheet({ path }) {
             html`<p class="muted small">It continues with HADAL's usual model.</p>`
         }
         ${
-            info.pocket &&
+            info.hadal &&
             html`<div class="pi-note">
                 <span>
-                    ${info.pocket.behind ? "Continued here before HADAL went on in the terminal." : "Already continued here."}
+                    ${info.hadal.behind ? "Continued here before HADAL went on in the terminal." : "Already continued here."}
                 </span>
-                <button class="link" onClick=${() => open(info.pocket.id)}>Open it</button>
+                <button class="link" onClick=${() => open(info.hadal.id)}>Open it</button>
             </div>`
         }
         ${
@@ -254,7 +254,7 @@ export function PiSessionSheet({ path }) {
         }
         <div class="pi-continue">
             <button class="button primary wide" disabled=${busy || !info.cwdExists} onClick=${go}>
-                ${info.pocket ? "Continue it here again" : "Continue in Pocket"}
+                ${info.hadal ? "Continue it here again" : "Continue in HADAL"}
             </button>
             <p class="muted small">
                 HADAL gets the conversation as HADAL left it, with HADAL's instructions and tools. Nothing HADAL did runs again, and the session's file stays as it is.

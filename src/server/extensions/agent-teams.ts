@@ -4,7 +4,7 @@ import { bool, num, obj, opt, str, union } from "@earendil-works/pi-schema";
 import { defineExtension, defineTool, section } from "@earendil-works/pi-durable";
 // At run time this module uses nothing of HADAL's but the host and web, and pure helpers: model facts and defang.
 import { defang } from "../fence.ts";
-import type { ExtensionWeb, PocketHost } from "../host.ts";
+import type { ExtensionWeb, HadalHost } from "../host.ts";
 import { modelLine } from "../model-facts.ts";
 import { literal } from "../tool-schema.ts";
 
@@ -18,7 +18,7 @@ const GUIDE = `Use the team tool for work that needs a session of its own: a lon
  * on a line with the facts that help choose.
  */
 function models(
-    host: PocketHost,
+    host: HadalHost,
     own: { provider: string; modelId: string } | undefined,
     shown: boolean,
 ): string {
@@ -52,13 +52,13 @@ function models(
     return `A linked session runs only on ${listing}${shown ? ". " : ""}Match the model to the work: a fast, cheap one for mechanical work, a strong one for review, design, or hard reasoning. ${left} Never name one off the list: models are the user's to list. If a listed model fails or cannot be used, stop and tell the user; never start the work again on another model.`;
 }
 
-export default function createAgentTeams(host: PocketHost, web?: ExtensionWeb) {
+export default function createAgentTeams(host: HadalHost, web?: ExtensionWeb) {
     // How its calls show in transcripts, for everyone who reads every session (`agent-teams.js`).
     web?.client("agent-teams.js", { access: "view" });
 
-    const linked = host.linkedSessions as PocketHost["linkedSessions"] | undefined;
-    const text = host.text as PocketHost["text"] | undefined;
-    const levels = host.thinkingLevels as PocketHost["thinkingLevels"] | undefined;
+    const linked = host.linkedSessions as HadalHost["linkedSessions"] | undefined;
+    const text = host.text as HadalHost["text"] | undefined;
+    const levels = host.thinkingLevels as HadalHost["thinkingLevels"] | undefined;
 
     // Modules reload into the running server before its host changes: until a restart, the tool says so.
     if (linked === undefined || text === undefined || levels === undefined) {

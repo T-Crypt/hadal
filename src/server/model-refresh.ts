@@ -1,6 +1,6 @@
 /** Manual model-list refresh: local configuration first, then independent, bounded provider catalogs. */
 import { ModelRuntime } from "@earendil-works/pi-coding-agent";
-import type { PocketApp } from "./app.ts";
+import type { HadalApp } from "./app.ts";
 
 export interface ModelRefreshResult {
     added: number;
@@ -18,7 +18,7 @@ type Bounded<T> = { value: T } | { problem: "timed out" | "failed" | "interrupte
 
 /** A refresh is shared by all tabs; it never changes a session's chosen model or waits for its run. */
 export class ModelRefresh {
-    readonly #app: PocketApp;
+    readonly #app: HadalApp;
     readonly #timeoutMs: number;
     #pending: Promise<ModelRefreshResult> | undefined;
     #closed = false;
@@ -26,7 +26,7 @@ export class ModelRefresh {
     #refreshRuntime: ModelRuntime["refresh"] | undefined;
     readonly #controllers = new Set<AbortController>();
 
-    constructor(app: PocketApp, timeoutMs = 8_000) {
+    constructor(app: HadalApp, timeoutMs = 8_000) {
         this.#app = app;
         this.#timeoutMs = timeoutMs;
     }
@@ -169,7 +169,7 @@ export class ModelRefresh {
                                 continue;
                             }
 
-                            // A sign-in fixed in HADAL outside Pocket can leave an old needs-sign-in mark in Pocket.
+                            // A sign-in fixed outside this view can leave an old needs-sign-in mark on it.
                             if (this.#app.providers.needsSignIn(provider.id) !== undefined) {
                                 await this.#app.providers.check(provider.id);
                             }

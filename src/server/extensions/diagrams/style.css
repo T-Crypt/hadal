@@ -1,9 +1,9 @@
-.pocket-diagrams-output {
+.hadal-diagrams-output {
     max-width: 100%;
     overflow-x: auto;
 }
 
-.pocket-diagrams-output > svg {
+.hadal-diagrams-output > svg {
     --pele-bg: var(--bg);
     --pele-fg: var(--text);
     --pele-muted: var(--muted);
@@ -18,13 +18,13 @@
     max-width: 100%;
 }
 
-.pocket-diagrams-source,
-.pocket-diagrams-error {
+.hadal-diagrams-source,
+.hadal-diagrams-error {
     max-width: 100%;
     overflow-x: auto;
 }
 
-.md code.pocket-diagrams-math {
+.md code.hadal-diagrams-math {
     background: transparent;
     border: 0;
     color: inherit;
@@ -33,8 +33,8 @@
     white-space: normal;
 }
 
-.md code.pocket-diagrams-math-display,
-.pocket-diagrams-math-fence {
+.md code.hadal-diagrams-math-display,
+.hadal-diagrams-math-fence {
     display: block;
     max-width: 100%;
     overflow-x: auto;

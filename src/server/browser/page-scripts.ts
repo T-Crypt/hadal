@@ -59,7 +59,7 @@ export const SNAPSHOT_SCRIPT = String.raw`(() => {
 	};
 	scan(document);
 	const refs = new Map();
-	window.__piPocketRefs = refs;
+	window.__hadalRefs = refs;
 	let count = 0;
 	// The same controls as data, for extensions (host.browser): never a password value, whatever it holds.
 	const items = [];
@@ -182,7 +182,7 @@ export const LOCATE_SCRIPT = String.raw`(async (target) => {${DEEP}	const clip =
 	};
 	let el = null;
 	if (target.ref) {
-		el = window.__piPocketRefs?.get(target.ref)?.deref() ?? null;
+		el = window.__hadalRefs?.get(target.ref)?.deref() ?? null;
 		if (!el || !el.isConnected) throw new Error("No element " + target.ref + " on the page now: take a new snapshot.");
 	} else if (target.selector) {
 		el = document.querySelector(target.selector);
@@ -202,7 +202,7 @@ export const LOCATE_SCRIPT = String.raw`(async (target) => {${DEEP}	const clip =
 		if (el.tagName === "LABEL" && el.control) el = el.control;
 	}
 	// What was found last, so a fill can check that the focus reached it (FOCUSED_SCRIPT).
-	window.__piPocketLocated = new WeakRef(el);
+	window.__hadalLocated = new WeakRef(el);
 	el.scrollIntoView({ block: "center", inline: "center", behavior: "instant" });
 	await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
 	const box = el.getBoundingClientRect();
@@ -222,7 +222,7 @@ export const LOCATE_SCRIPT = String.raw`(async (target) => {${DEEP}	const clip =
  * holds it, for a part of an editable element (a span in a rich text editor).
  */
 export const FOCUSED_SCRIPT = String.raw`(() => {${DEEP}
-	const el = window.__piPocketLocated?.deref();
+	const el = window.__hadalLocated?.deref();
 	const active = deepActive();
 	return Boolean(el && active && (within(el, active) || (active.isContentEditable && within(active, el))));
 })()`;
@@ -258,7 +258,7 @@ export const SELECT_ALL_SCRIPT = String.raw`(() => {${DEEP}
 
 /** Picks an option of a select element by its value or text. */
 export const SELECT_OPTION_SCRIPT = String.raw`((target, wanted) => {
-	const el = target.ref ? window.__piPocketRefs?.get(target.ref)?.deref() : target.selector ? document.querySelector(target.selector) : document.activeElement;
+	const el = target.ref ? window.__hadalRefs?.get(target.ref)?.deref() : target.selector ? document.querySelector(target.selector) : document.activeElement;
 	if (!el) throw new Error("No such element: take a new snapshot.");
 	if (el.tagName !== "SELECT") throw new Error("That is a " + el.tagName.toLowerCase() + ", not a select element: click it instead.");
 	const want = String(wanted).trim().toLowerCase();

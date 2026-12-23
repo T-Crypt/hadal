@@ -349,7 +349,7 @@ body { margin: 0; padding: 24px; background: ${hex("color.bg.canvas")}; font: 16
     const rich = mkdtempSync(join(root, "rich-"));
 
     cpSync(
-        new URL("../docs/examples/design-system/pocket/.pi", import.meta.url),
+        new URL("../docs/examples/design-system/hadal/.pi", import.meta.url),
         join(rich, ".pi"),
         {
             recursive: true,

@@ -26,7 +26,7 @@ import {
     fauxText,
     fauxToolCall,
 } from "@earendil-works/pi-ai/providers/faux";
-import { PocketApp } from "../src/server/app.ts";
+import { HadalApp } from "../src/server/app.ts";
 import { Browsers } from "../src/server/browser.ts";
 import { createHandler } from "../src/server/http.ts";
 import { root } from "../test/helpers.ts";
@@ -93,7 +93,7 @@ const seedStep: FauxResponseStep = (request) => {
 
 seed.setResponses(Array.from({ length: 2 * Math.max(1, history) * sessions + 10 }, () => seedStep));
 
-const app = await PocketApp.open({
+const app = await HadalApp.open({
     dataDir: join(root, "data"),
     defaultCwd: work,
     supervised: false,

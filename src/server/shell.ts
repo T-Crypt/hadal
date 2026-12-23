@@ -16,7 +16,7 @@ import {
     type TaskId,
 } from "@earendil-works/pi-durable";
 import type { ExecutionEnv } from "@earendil-works/pi-durable/env";
-import type { PocketApp } from "./app.ts";
+import type { HadalApp } from "./app.ts";
 import type { User } from "./config.ts";
 import { ShellRequestsDoc } from "./docs.ts";
 import { SHELL_ENTRY, type ShellData } from "./entry-format.ts";
@@ -71,12 +71,12 @@ function shellMessage(data: ShellData, speaker: (text: string) => string): strin
 const KEEP_REQUESTS = 100;
 
 export class Shell {
-    readonly #app: PocketApp;
+    readonly #app: HadalApp;
     readonly task: Task<ShellInput, { phase: "run" }, null, object>;
     /** What each running command printed so far, so a stopped one keeps it. Lost with a restart, as the command is. */
     readonly #tails = new Map<number, { output: string; clipped: boolean }>();
 
-    constructor(app: PocketApp) {
+    constructor(app: HadalApp) {
         this.#app = app;
         this.task = defineTask<ShellInput, { phase: "run" }, null>({
             name: TASK,

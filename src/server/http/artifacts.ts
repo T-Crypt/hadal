@@ -5,7 +5,7 @@
  */
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { marked } from "marked";
-import type { PocketApp } from "../app.ts";
+import type { HadalApp } from "../app.ts";
 import { origin } from "../auth.ts";
 import type { User } from "../config.ts";
 import type { ArtifactType } from "../docs.ts";
@@ -277,7 +277,7 @@ export async function artifactResponse(
 }
 
 export async function artifact(
-    app: PocketApp,
+    app: HadalApp,
     response: ServerResponse,
     parts: string[],
     user: User | undefined,

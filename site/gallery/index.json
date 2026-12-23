@@ -15,14 +15,14 @@
             "version": "1.0.0",
             "source": {
                 "repo": "T-Crypt/hadal",
-                "commit": "b6eea00a3058491f185c0bcc76ac550caa54e098",
+                "commit": "104ee97aa3388e7fda20fd2938e91b73aa111c28",
                 "path": "docs/examples"
             },
             "files": [
                 {
                     "name": "clock.ts",
-                    "sha256": "4e52b4c28776f72c4d57dcf1b7792fc4bcb19c09bbfe32f823ff5e0e3724592e",
-                    "size": 3673
+                    "sha256": "17ffe70412e9d9663404302b84c750fd8f2d9e341996dbd233e8e5b433a5092b",
+                    "size": 3671
                 }
             ],
             "pocketApi": 2,
@@ -52,14 +52,14 @@
             "version": "1.0.0",
             "source": {
                 "repo": "T-Crypt/hadal",
-                "commit": "b6eea00a3058491f185c0bcc76ac550caa54e098",
+                "commit": "104ee97aa3388e7fda20fd2938e91b73aa111c28",
                 "path": "docs/examples"
             },
             "files": [
                 {
                     "name": "my-words.ts",
-                    "sha256": "6dd66d22b6435aefa664daa02037220f7248a63e893e7e760fce6dd5e00f63fe",
-                    "size": 1371
+                    "sha256": "c92ed818ef4762349581eb7b566892fba26b19b8baae21c2fc627c2a7a96b3ca",
+                    "size": 1370
                 }
             ],
             "pocketApi": 2,
@@ -89,14 +89,14 @@
             "version": "1.0.0",
             "source": {
                 "repo": "T-Crypt/hadal",
-                "commit": "b6eea00a3058491f185c0bcc76ac550caa54e098",
+                "commit": "104ee97aa3388e7fda20fd2938e91b73aa111c28",
                 "path": "docs/examples"
             },
             "files": [
                 {
                     "name": "read-page.ts",
-                    "sha256": "ad6cc9647ab2011d068938f78a8b67b5522b9049e0a4cbacfce2f12132180f3f",
-                    "size": 3372
+                    "sha256": "789e1e28bc996bc7cbe98bafc3980965b90bbb33726a517ad9d5ab86c992b9fb",
+                    "size": 3371
                 }
             ],
             "pocketApi": 2,
@@ -125,14 +125,14 @@
             "version": "1.0.0",
             "source": {
                 "repo": "T-Crypt/hadal",
-                "commit": "b6eea00a3058491f185c0bcc76ac550caa54e098",
+                "commit": "104ee97aa3388e7fda20fd2938e91b73aa111c28",
                 "path": "docs/examples"
             },
             "files": [
                 {
                     "name": "quiet-note.ts",
-                    "sha256": "7963767a14c51872923b3b307ed586cd08d3ed3ccc17b3c3adf437788a5889be",
-                    "size": 2674
+                    "sha256": "5368f21614f475c0ea227c3fa9e84ae121b9833d695978a77be3d10dace831d5",
+                    "size": 2672
                 },
                 {
                     "name": "quiet-note.js",
@@ -166,14 +166,14 @@
             "version": "1.0.0",
             "source": {
                 "repo": "T-Crypt/hadal",
-                "commit": "b6eea00a3058491f185c0bcc76ac550caa54e098",
+                "commit": "104ee97aa3388e7fda20fd2938e91b73aa111c28",
                 "path": "docs/examples"
             },
             "files": [
                 {
                     "name": "server-status.ts",
-                    "sha256": "f3d4fcd45b551b29ec63fb31564b673d90cdf773de10aac13e73d553172855d3",
-                    "size": 1536
+                    "sha256": "086d420d6fac6745b63f84d22a207b0c4714b026b84f1b2800d1d0b372c89cc6",
+                    "size": 1534
                 },
                 {
                     "name": "server-status.js",
@@ -207,7 +207,7 @@
             "version": "1.0.0",
             "source": {
                 "repo": "T-Crypt/hadal",
-                "commit": "b6eea00a3058491f185c0bcc76ac550caa54e098",
+                "commit": "104ee97aa3388e7fda20fd2938e91b73aa111c28",
                 "path": "docs/examples"
             },
             "files": [

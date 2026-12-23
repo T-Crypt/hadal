@@ -755,7 +755,7 @@ export class FolderLocks {
         this.#log(`folder lock: session ${conversationId} sealed to ${describePolicy(next)}`);
     }
 
-    /** Lock a folder. Its sessions are sealed by the app (`PocketApp.lockFolder`). */
+    /** Lock a folder. Its sessions are sealed by the app (`HadalApp.lockFolder`). */
     lock(
         path: string,
         hide: readonly string[] = [],

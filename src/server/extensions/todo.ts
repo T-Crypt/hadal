@@ -8,7 +8,7 @@ import { StringEnum } from "@earendil-works/pi-ai";
 import { arr, obj, opt, str } from "@earendil-works/pi-schema";
 import { defineExtension, defineTool } from "@earendil-works/pi-durable";
 import { type TodoItem, TodoDoc } from "../docs.ts";
-import type { PocketHost } from "../host.ts";
+import type { HadalHost } from "../host.ts";
 
 const MAX_ITEMS = 20;
 const MAX_TEXT = 200;
@@ -30,7 +30,7 @@ export function renderTodo(items: readonly TodoItem[]): string {
     ].join("\n");
 }
 
-export default function createTodo(_host: PocketHost) {
+export default function createTodo(_host: HadalHost) {
     const todo = defineTool({
         name: "todo",
         description:

@@ -438,10 +438,9 @@ export class Room {
             }
         });
         const harness = this.#app.harness;
+        const authorsDoc = await harness.snapshot(AuthorsDoc, this.id, context);
 
-        this.authors = {
-            ...((await harness.snapshot(AuthorsDoc, this.id, context))?.entries ?? {}),
-        };
+        this.authors = { ...(authorsDoc?.entries ?? {}) };
         this.artifacts = {
             ...((await harness.snapshot(ArtifactsDoc, this.id, context))?.items ?? {}),
         } as Record<string, ArtifactMeta>;
@@ -450,9 +449,9 @@ export class Room {
         this.subagents = { ...(subagents?.agents ?? {}) } as Record<string, SubagentRecord>;
         this.#reporting = reportingOf(subagents);
         this.#held = subagents?.held;
-        this.chat = [
-            ...((await harness.snapshot(ChatDoc, this.id, context))?.messages ?? []),
-        ] as ChatMessage[];
+        const chatDoc = await harness.snapshot(ChatDoc, this.id, context);
+
+        this.chat = [...(chatDoc?.messages ?? [])] as ChatMessage[];
         this.reactions = {
             ...((await harness.snapshot(ReactionsDoc, this.id, context))?.entries ?? {}),
         };
@@ -498,6 +497,14 @@ export class Room {
                 title: await this.#app.conversationTitle(owner.conversationId),
             };
         }
+
+        // A cold archived session's heavy documents load when its room opens. The documents this room already read
+        // go along, so they are not read again.
+        await this.#app.roomOpened(this.id, {
+            authors: authorsDoc,
+            chat: chatDoc,
+            subagents,
+        });
 
         // Every update reads the branch; this catches a switch made in a terminal while nothing else changes. Started
         // last, so a room that failed to open leaves no timer behind.

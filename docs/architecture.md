@@ -6,7 +6,7 @@ How HADAL's parts depend on each other, and the orderings the code relies on. [m
 
 Pi Durable owns the lasting state of conversations: conversations, entries, tasks, and HADAL's documents (`docs.ts`), in `hadal.sqlite`. People and settings, push subscriptions, uploads, and worktrees are files beside it ([map.md](map.md#data-hadal-or-hadal_dir)). What `PocketApp` keeps in memory about conversations is read back from storage:
 
-- At startup, `#recover` reads each conversation's run, agent, chat, subagents, and who HADAL works for in it.
+- At startup, `#recover` reads every conversation's run and every catalogue session's activity. It reads the heavy documents (agent, chat, authors, subagents, background, and the failure line) only for active sessions or busy archived sessions; an idle archived session's heavy documents load once when its room opens, or when a request, scheduled message, background task, or extension first uses it.
 - After that, every stored commit goes through `#committed`, which keeps the memory up to date.
 
 Pi Durable 1.4.0 migrates SQLite storage to schema version 2 when it opens. Older Durable versions cannot open that database. Back up the complete data folder with the server stopped before upgrading to HADAL 0.21.0.
@@ -153,10 +153,15 @@ Lessons HADAL keeps across sessions are one document for the whole app, `MemoryD
 2. Load the models, and register the core tasks and every extension module that is on.
 3. Open the storage and the harness.
 4. `#recover`:
-    - read the session list;
-    - for each conversation, in turn: its run, agent, chat, who HADAL works for (`attribution.recover`), and its subagents;
-    - then write back, in one commit, the authors that a crash kept out of the authors documents (`attribution.repair`).
-5. Load spend.
+    - read the session list and the conversations' creator edges;
+    - read every conversation's run and compaction state, and every catalogue session's activity;
+    - for each active conversation, or any conversation in a busy archived session, read its heavy documents: agent,
+      chat, who HADAL works for (`attribution.recover`), subagents, background commands, and its failure line;
+    - write back, in one commit, the authors that a crash kept out of the authors documents (`attribution.repair`). An
+      idle archived session keeps its heavy documents unread until its room opens (or a request, schedule, background
+      task, or extension first uses it), when `ensureLoaded` reads them once.
+5. Load spend: read `UsageDoc` for active or busy conversations, use `SpendDoc.counted` for cold ones, then check at
+   most `RECONCILE_LIMIT` cold conversations for uncounted usage and log what was found.
 6. Subscribe to commits, approvals, and browser pages.
 7. Warm Lancet Guard.
 8. Resume the work the last process left unfinished.

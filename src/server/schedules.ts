@@ -195,6 +195,8 @@ export class Schedules {
             }, context);
         }
 
+        // A cold archived session loads its room state before a scheduled message starts work there.
+        await this.#app.ensureLoaded(conversationId);
         const requestId = sendingRequest(schedule, schedule.runs);
         const stopped = this.#stopped(conversationId, schedule);
         // Its last message, not yet in the transcript: the session has not taken it, so another would only wait too.

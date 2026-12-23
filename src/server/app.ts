@@ -387,6 +387,23 @@ type SubagentsValue = {
 
 type SubagentsOf = { agents: Record<string, SubagentRecord>; reporting: Set<string> };
 
+/** The room documents already read for a cold conversation when it opens, so its lazy load does not read them again. */
+type RoomSeed = {
+    authors?: { entries: Record<string, string>; requesters?: Record<string, string> };
+    chat?: { messages: ChatMessage[] };
+    subagents?: SubagentsValue | null;
+};
+
+/** What startup recovered, for the bounded cold-spend reconciliation that follows it. */
+type Recovery = {
+    /** Every conversation's id. */
+    conversations: ConversationId[];
+    /** Idle archived conversations whose heavy documents were left unread until their room opens. */
+    cold: Set<ConversationId>;
+    /** Cold conversations to check for uncounted spend, most recently active session first. */
+    reconcile: ConversationId[];
+};
+
 /** How many sessions the artifacts overview reads at once. */
 const OVERVIEW_BATCH = 8;
 
@@ -675,6 +692,16 @@ export class PocketApp {
     readonly #parents = new Map<ConversationId, ConversationId>();
     /** Each conversation's subagents, and those with a report on its way to it: for the board and the session list. */
     readonly #subagents = new Map<ConversationId, SubagentsOf>();
+    /** Conversations whose heavy documents are loaded: warm at startup, or cold loaded on demand. */
+    readonly #hydrated = new Set<ConversationId>();
+    /** Loads in progress, by conversation, so a cold conversation's heavy documents are read once. */
+    readonly #hydrating = new Map<ConversationId, Promise<Missing[]>>();
+    /** Session roots whose whole tree (root and subagents) is loaded. */
+    readonly #hydratedTrees = new Set<ConversationId>();
+    /** Tree loads in progress, by session root. */
+    readonly #hydratingTrees = new Map<ConversationId, Promise<void>>();
+    /** Pi Durable's storage, kept for lazy loads after startup (`#failureOf`, `attribution.recover`). */
+    #storage: Storage | undefined;
     #sessions: Record<string, SessionMeta> = {};
     /** Each catalogue session's activity time, read at startup and kept from activity commits. */
     readonly #activity = new Map<string, number>();
@@ -1233,6 +1260,7 @@ export class PocketApp {
         const storage = await openNodeSqliteStorage(join(this.dataDir, DATABASE));
 
         this.#openingStorage = storage;
+        this.#storage = storage;
         this.harness = await Harness.open(
             storage,
             {
@@ -1254,9 +1282,12 @@ export class PocketApp {
         );
 
         this.#openingStorage = undefined;
-        const conversations = await this.#recover(storage);
+        const recovered = await this.#recover(storage);
 
-        await this.spend.load(conversations);
+        await this.spend.load(recovered.conversations, {
+            cold: recovered.cold,
+            reconcile: recovered.reconcile,
+        });
 
         // An observer that throws is detached for good: one commit's error must not stop the app hearing of the rest.
         const commits = this.harness.observeCommits({
@@ -1314,14 +1345,16 @@ export class PocketApp {
     }
 
     /**
-     * What this process keeps in memory about every conversation, read back from storage at startup: which are busy,
-     * their agents, chat, subagents, and who HADAL works for in each. Authors a crash kept out of the authors documents are
-     * written back, in one commit. Returns every conversation's id.
+     * What this process keeps in memory about every conversation, read back from storage at startup: every live run,
+     * every catalogue session's activity, and the heavy documents (agent, chat, authors, subagents, background, and the
+     * failure line) only for active sessions or busy archived sessions. An idle archived session's heavy documents load
+     * when its room opens. Authors a crash kept out of the authors documents are written back, in one commit. Returns
+     * every conversation's id, and the cold archived conversations for the bounded spend reconciliation.
      */
-    async #recover(storage: Storage): Promise<ConversationId[]> {
+    async #recover(storage: Storage): Promise<Recovery> {
         this.#sessions = { ...((await this.harness.snapshot(SessionsDoc, context))?.items ?? {}) };
         const conversations: ConversationId[] = [];
-        const unrecorded = new Map<ConversationId, Missing[]>();
+        const records: { id: ConversationId; owner?: ConversationId }[] = [];
         let cursor: Cursor | undefined;
 
         do {
@@ -1330,62 +1363,338 @@ export class PocketApp {
                 context,
             );
 
-            for (const { id } of page.items) {
-                conversations.push(id);
-                const live = await this.harness.snapshot(LiveDoc, id, context);
-
-                if (live?.run !== undefined) {
-                    this.#busy.add(id);
-                }
-
-                const catalogue = this.#sessions[String(id)];
-
-                if (catalogue !== undefined) {
-                    const activity = await this.harness.snapshot(SessionActivityDoc, id, context);
-
-                    this.#activity.set(String(id), activity?.at ?? catalogue.updatedAt);
-
-                    // The settled submission is what lasted. The failure line is written after it, so a crash can leave
-                    // that line missing or stale: this puts it back, or clears it when a run is still going.
-                    const failure = await this.#failureOf(storage, id, live);
-
-                    if (failure !== undefined) {
-                        this.#failed.set(id, failure);
-                    }
-                }
-
-                // A compaction that resumes asks the model too: it may wait for a limit.
-                if ((live?.compactions?.length ?? 0) > 0) {
-                    this.#compacting.add(id);
-                }
-
-                const agent = await this.harness.snapshot(AgentDoc, id, context);
-
-                if (agent !== undefined) {
-                    this.#agents.set(id, agent as AgentState);
-                }
-
-                this.#noteChat(id, (await this.harness.snapshot(ChatDoc, id, context))?.messages);
-                const missing = await this.attribution.recover(
-                    storage,
-                    id,
-                    await this.harness.snapshot(AuthorsDoc, id, context),
-                );
-
-                if (missing.length > 0) {
-                    unrecorded.set(id, missing);
-                }
-
-                this.#noteSubagents(id, await this.harness.snapshot(SubagentsDoc, id, context));
-                this.#noteBackground(id, await this.harness.snapshot(BackgroundDoc, id, context));
+            for (const record of page.items) {
+                conversations.push(record.id);
+                records.push({
+                    id: record.id,
+                    ...(record.owner === undefined ? {} : { owner: record.owner.conversationId }),
+                });
             }
 
             cursor = page.next;
         } while (cursor !== undefined);
 
+        // A conversation's creator task names its parent before any subagents document is read, so a cold archived
+        // session's subagents stay with it.
+        for (const { id, owner } of records) {
+            if (owner !== undefined) {
+                this.#parents.set(id, owner);
+            }
+        }
+
+        // Every conversation's live run is read: a busy archived session still needs its run state.
+        const warmRoots = new Set<ConversationId>();
+
+        for (const { id } of records) {
+            const live = await this.harness.snapshot(LiveDoc, id, context);
+
+            if (live?.run !== undefined) {
+                this.#busy.add(id);
+            }
+
+            // A compaction that resumes asks the model too: it may wait for a limit.
+            if ((live?.compactions?.length ?? 0) > 0) {
+                this.#compacting.add(id);
+            }
+
+            if (live?.run !== undefined || (live?.compactions?.length ?? 0) > 0) {
+                warmRoots.add(this.rootOf(id));
+            }
+        }
+
+        const coldRoots = new Set<ConversationId>();
+
+        for (const { id } of records) {
+            const root = this.rootOf(id);
+            const meta = this.#sessions[String(root)];
+
+            if (meta?.archived === true && !warmRoots.has(root)) {
+                coldRoots.add(root);
+            }
+        }
+
+        const cold = new Set<ConversationId>();
+        const coldMembers = new Map<ConversationId, ConversationId[]>();
+        const unrecorded = new Map<ConversationId, Missing[]>();
+
+        for (const { id } of records) {
+            const catalogue = this.#sessions[String(id)];
+
+            if (catalogue !== undefined) {
+                const activity = await this.harness.snapshot(SessionActivityDoc, id, context);
+
+                this.#activity.set(String(id), activity?.at ?? catalogue.updatedAt);
+            }
+
+            const root = this.rootOf(id);
+
+            if (coldRoots.has(root)) {
+                cold.add(id);
+                const members = coldMembers.get(root) ?? [];
+
+                members.push(id);
+                coldMembers.set(root, members);
+
+                continue;
+            }
+
+            const missing = await this.#loadConversationState(id, undefined, false);
+
+            if (missing.length > 0) {
+                unrecorded.set(id, missing);
+            }
+        }
+
         await this.attribution.repair(unrecorded);
 
-        return conversations;
+        for (const id of conversations) {
+            if (this.#hydrated.has(id)) {
+                const root = this.rootOf(id);
+
+                if (!coldRoots.has(root)) {
+                    this.#hydratedTrees.add(root);
+                }
+            }
+        }
+
+        const effective = (root: ConversationId) => {
+            const meta = this.#sessions[String(root)];
+
+            return meta === undefined
+                ? 0
+                : Math.max(meta.updatedAt, this.#activity.get(String(root)) ?? 0);
+        };
+
+        const roots = [...coldRoots].sort(
+            (a, b) => effective(b) - effective(a) || Number(a) - Number(b),
+        );
+        const reconcile: ConversationId[] = [];
+
+        for (const root of roots) {
+            const members = (coldMembers.get(root) ?? []).sort((a, b) => Number(a) - Number(b));
+
+            reconcile.push(root, ...members.filter((id) => id !== root));
+        }
+
+        return { conversations, cold, reconcile };
+    }
+
+    /**
+     * Load the heavy documents of the session conversation `id` belongs to, once: when a room opens, or when a
+     * request, a scheduled message, or an extension asks for a cold archived session.
+     */
+    async ensureLoaded(id: ConversationId): Promise<void> {
+        const root = this.rootOf(id);
+        const sessionRoot = this.#sessions[String(root)] === undefined ? id : root;
+
+        if (this.#hydratedTrees.has(sessionRoot)) {
+            return;
+        }
+
+        await this.#hydrateTree(sessionRoot);
+    }
+
+    /** Read one cold conversation's authors and recover who HADAL works for, for spend reconciliation. */
+    async ensureAttribution(id: ConversationId): Promise<void> {
+        const storage = this.#storage;
+
+        if (storage === undefined) {
+            return;
+        }
+
+        const root = this.rootOf(id);
+        const unrecorded = new Map<ConversationId, Missing[]>();
+
+        for (const each of new Set<ConversationId>([id, root])) {
+            if ((await this.harness.conversation(each, context)) === undefined) {
+                continue;
+            }
+
+            const missing = await this.attribution.recover(
+                storage,
+                each,
+                await this.harness.snapshot(AuthorsDoc, each, context),
+            );
+
+            if (missing.length > 0) {
+                unrecorded.set(each, missing);
+            }
+        }
+
+        await this.attribution.repair(unrecorded);
+    }
+
+    /** A room read its documents for `id`: load the session's heavy state, reusing room documents already read. */
+    async roomOpened(id: ConversationId, seed: RoomSeed): Promise<void> {
+        const root = this.rootOf(id);
+        const sessionRoot = this.#sessions[String(root)] === undefined ? id : root;
+
+        if (this.#hydratedTrees.has(sessionRoot)) {
+            return;
+        }
+
+        await this.#hydrateTree(sessionRoot, { id, seed });
+    }
+
+    async #hydrateTree(
+        root: ConversationId,
+        preloaded?: { id: ConversationId; seed: RoomSeed },
+    ): Promise<void> {
+        const existing = this.#hydratingTrees.get(root);
+
+        if (existing !== undefined) {
+            await existing;
+
+            return;
+        }
+
+        const pending = (async () => {
+            const visited = new Set<ConversationId>();
+
+            const load = async (id: ConversationId): Promise<void> => {
+                if (visited.has(id)) {
+                    return;
+                }
+
+                visited.add(id);
+                await this.#loadConversationState(
+                    id,
+                    preloaded?.id === id ? preloaded.seed : undefined,
+                    true,
+                );
+                const children = Object.values(this.#subagents.get(id)?.agents ?? {}).map(
+                    (record) => record.conversationId,
+                );
+
+                for (const child of children) {
+                    await load(child);
+                }
+            };
+
+            await load(root);
+            this.#hydratedTrees.add(root);
+        })();
+
+        this.#hydratingTrees.set(root, pending);
+        void pending.then(
+            () => this.#hydratingTrees.delete(root),
+            () => this.#hydratingTrees.delete(root),
+        );
+        await pending;
+    }
+
+    /**
+     * Read one conversation's heavy documents into memory: its agent, chat, authors, subagents, background commands,
+     * and, for a session, its failure line. Returns the messages whose author a crash kept out of the authors document.
+     */
+    #loadConversationState(
+        id: ConversationId,
+        seed: RoomSeed | undefined,
+        repair: boolean,
+    ): Promise<Missing[]> {
+        if (this.#hydrated.has(id)) {
+            return Promise.resolve([]);
+        }
+
+        const existing = this.#hydrating.get(id);
+
+        if (existing !== undefined) {
+            return existing;
+        }
+
+        const pending = this.#readConversationState(id, seed, repair).then((missing) => {
+            this.#hydrated.add(id);
+
+            return missing;
+        });
+
+        this.#hydrating.set(id, pending);
+        void pending.then(
+            () => this.#hydrating.delete(id),
+            () => this.#hydrating.delete(id),
+        );
+
+        return pending;
+    }
+
+    async #readConversationState(
+        id: ConversationId,
+        seed: RoomSeed | undefined,
+        repair: boolean,
+    ): Promise<Missing[]> {
+        const storage = this.#storage;
+
+        if (storage === undefined) {
+            throw new Error("Storage is not open");
+        }
+
+        if ((await this.harness.conversation(id, context)) === undefined) {
+            return [];
+        }
+
+        const catalogue = this.#sessions[String(id)];
+        let changed = false;
+
+        if (catalogue !== undefined) {
+            // The settled submission is what lasted. The failure line is written after it, so a crash can leave that
+            // line missing or stale: this puts it back, or clears it when a run is still going.
+            const failure = await this.#failureOf(storage, id, {
+                run: this.#busy.has(id) ? {} : undefined,
+            });
+
+            if (failure !== undefined) {
+                changed ||= this.#failed.get(id) !== failure;
+                this.#failed.set(id, failure);
+            } else if (this.#failed.delete(id)) {
+                changed = true;
+            }
+        }
+
+        const agent = await this.harness.snapshot(AgentDoc, id, context);
+
+        if (agent === undefined) {
+            this.#agents.delete(id);
+        } else {
+            this.#agents.set(id, agent as AgentState);
+        }
+
+        const chat =
+            seed !== undefined ? seed.chat : await this.harness.snapshot(ChatDoc, id, context);
+
+        if (this.#noteChat(id, chat?.messages)) {
+            changed = true;
+        }
+
+        const authors =
+            seed !== undefined
+                ? seed.authors
+                : await this.harness.snapshot(AuthorsDoc, id, context);
+        const missing = await this.attribution.recover(storage, id, authors);
+
+        if (missing.length > 0 && repair) {
+            await this.attribution.repair(new Map([[id, missing]]));
+        }
+
+        const subagents =
+            seed !== undefined
+                ? seed.subagents
+                : await this.harness.snapshot(SubagentsDoc, id, context);
+
+        this.#noteSubagents(id, subagents as SubagentsValue | null | undefined);
+
+        if (this.#noteBackground(id, await this.harness.snapshot(BackgroundDoc, id, context))) {
+            changed = true;
+        }
+
+        if (seed !== undefined) {
+            changed = true;
+        }
+
+        if (changed && this.#clients.size > 0) {
+            this.#scheduleSessions();
+        }
+
+        return missing;
     }
 
     /** Every commit, as Pi Durable publishes it: what the app keeps in memory follows it, and so do the open views. */
@@ -3650,6 +3959,22 @@ export class PocketApp {
         return this.#sessionRow(entry, user, this.#sessionContext());
     }
 
+    /**
+     * One session's row after loading a cold archived session's room documents, for opening it by address. Access is
+     * checked first, so an unseen session loads nothing.
+     */
+    async sessionSummaryLoaded(user: User, id: ConversationId): Promise<SessionRow | undefined> {
+        const row = this.sessionSummary(user, id);
+
+        if (row === undefined) {
+            return undefined;
+        }
+
+        await this.ensureLoaded(id);
+
+        return this.sessionSummary(user, id) ?? row;
+    }
+
     /** Whether an archived session matches `q` on the server: title, folder, or model. */
     #sessionMatchesQuery(entry: SessionEntry, needle: string): boolean {
         const meta = entry.meta;
@@ -3924,6 +4249,8 @@ export class PocketApp {
     }
 
     async agentState(id: ConversationId): Promise<AgentState | undefined> {
+        await this.ensureLoaded(id);
+
         return (
             this.#agents.get(id) ??
             ((await this.harness.snapshot(AgentDoc, id, context)) as AgentState | undefined)
@@ -3973,6 +4300,7 @@ export class PocketApp {
     }
 
     async conversation(id: ConversationId): Promise<Conversation> {
+        await this.ensureLoaded(id);
         const conversation = await this.harness.conversation(id, context);
 
         if (conversation === undefined) {

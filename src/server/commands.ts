@@ -740,6 +740,11 @@ export class Commands {
 
         const before = app.sessionMeta(id);
 
+        if (patch.archived === false && before?.archived === true) {
+            // A session coming back from the archive is active again: load its room state now.
+            await app.ensureLoaded(id);
+        }
+
         await app.harness.commit(async (tx) => {
             const sessions = await tx.doc(SessionsDoc);
             const meta = sessions.items[String(id)];

@@ -656,7 +656,7 @@ export function createApi(options: HttpOptions, auth: Auth) {
 
         // One session's row, for a tab opening an archived session by address when its list does not carry it.
         if (first === "sessions" && second !== undefined && method === "GET") {
-            const session = app.sessionSummary(user, conversationId(second));
+            const session = await app.sessionSummaryLoaded(user, conversationId(second));
 
             if (session === undefined) {
                 throw new HttpError(404, "No such session");

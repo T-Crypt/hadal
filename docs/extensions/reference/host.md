@@ -812,6 +812,7 @@ The host has more members, for HADAL's built-in modules only. They are not in th
 - `sandbox`: the general OS sandbox (`sandbox.ts`), `set({ mode, network })` returning a disposer; the built-in Sandbox module applies its settings through it. Internal: drop-ins cannot rely on it.
 - `pip`: what the tools of Lantern, the owner's assistant, do.
 - `pipCompaction`: Lantern's own summaries when its context is compacted.
+- `linkedSessions.read`: for `team read`. It returns a bounded slice of a linked peer's newest finished assistant answer without waking it, checks the requester and audience visibility before reading and again after its final wait, and accepts a report reference from a clipped report.
 - `gallery`: the extension gallery, for its own routes.
 - `updates`: updates of HADAL itself, for the Updates module's routes. Its status says how the copy was installed (`installKind`: `git`, `npm-global`, `npm-local`, `npx`, or `unknown`) and what stands in the way of an update from the app.
 - `reloadModule(file)`: loads a built-in module again, as an edit does, for a module whose settings change its shape.

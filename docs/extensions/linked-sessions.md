@@ -48,9 +48,20 @@ Check for `web.conversationRoute` at runtime and set gallery `minPocket: "0.16.0
 
 ## A session's final answer comes back by itself
 
-Since 0.28.0, when a linked session's run ends, HADAL sends the session that started it one message from the linked session's address: its final answer, up to 6,000 characters (more says how much is in the session), or why it failed, or that it was stopped. It lands at the lead's next pause, once for each run, through the same path as `send`, so the same checks apply there: a lead that cannot take it (plan mode, a spend limit, someone else's turn) gets a notice instead, and nothing waits in silence. An archived lead gets nothing.
+Since 0.28.0, when a linked session's run ends, HADAL sends the session that started it one message from the linked session's address: its final answer, up to 6,000 characters, or why it failed, or that it was stopped. A clipped report keeps the first 3,000 and last 3,000 characters, names the omitted offsets, and gives the report reference to read the rest with `team read`. When the answer hit the model's output limit, the report keeps the reply text and adds `Output limit reached. This reply may be incomplete.` It lands at the lead's next pause, once for each run, through the same path as `send`, so the same checks apply there: a lead that cannot take it (plan mode, a spend limit, someone else's turn) gets a notice instead, and nothing waits in silence. An archived lead gets nothing.
 
 So a tool that starts linked sessions need not ask them to report, and need not poll: the lead ends its turn, and the answers wake it. The report's fence shows as a linked session's card, like a message. Only the session that started one hears its end of run: a linked session that asks its lead, or a sibling, gets an answer only when that session sends one, and the message tells it to.
+
+## Read a finished answer
+
+`read(source, { to, report?, from?, limit? })` returns a bounded slice of the linked session's newest finished assistant answer, without waking it. It is read-only and checks access again after its last wait, so a permission change during the read cannot return another session's private text.
+
+- `to` is an address from `list`. `report` pins the read to a report reference such as `r-123` from a clipped report notice. Without it, the read uses the newest answer that ended normally (`stop`) or at the output limit (`length`).
+- `from` is a character offset (0 by default). `limit` is the page size (12,000 characters at most), and `more` says another slice follows.
+- The result carries `text`, `total`, `from`, `end`, and `more`. A pinned read carries `report`, and `superseded: true` when a newer finished answer exists. `stopReason: "length"` marks an answer that ended at the output limit.
+- It needs the requester to see both sessions, to still be the same requester, and every viewer of the source to see the target. The check runs before reading and again after the final wait.
+
+The `team` tool's `read` action uses this call. It fences and defangs the answer text, adds the output-limit notice when `stopReason` is `"length"`, and passes a report reference for the next slice when `more` is true.
 
 ## Stop a run
 

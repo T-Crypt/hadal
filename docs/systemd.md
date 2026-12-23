@@ -8,6 +8,8 @@ sudo systemctl enable --now hadal@lan
 
 The modes are `local`, `lan`, `cloudflare`, `tailscale`, and `tailscale-serve`. [Remote access](running.md#remote-access) explains who can connect in each one.
 
+A server behind a reverse proxy on a Unix socket uses `--socket PATH` (or `HADAL_SOCKET`) instead of an access mode. The template unit passes `--access %i`, so run it with a separate unit or override that sets `HADAL_SOCKET=/run/hadal/hadal.sock` and drops `--access`. [Unix socket](running.md#behind-a-reverse-proxy-on-a-unix-socket) covers the folder owner and mode rules.
+
 Enable one instance at a time. Every instance uses the same port and data folder, and a second launcher on that folder now refuses to start (it names the pid that holds it) rather than adopting the first one's Tailscale Serve mount.
 
 ## Before you start

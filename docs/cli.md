@@ -31,6 +31,10 @@ Use a browser sign-in token for a limited role, or the owner token for the owner
 is visible to other processes on that machine; the environment is not much better, so use a machine you trust, or a
 sign-in token that you can revoke.
 
+The CLI connects over HTTP to the server's TCP port. A server started with `--socket` listens only on a Unix socket,
+so point `--server` at the address of its reverse proxy instead (for example `https://host.tailnet.ts.net`). See
+[running.md](running.md#behind-a-reverse-proxy-on-a-unix-socket).
+
 ## What it does with the server
 
 - With nothing answering on the port, it starts the launcher, waits until it answers (90 seconds at most), and stops

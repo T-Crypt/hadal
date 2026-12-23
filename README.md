@@ -104,6 +104,10 @@ hadal
 The launcher asks how your devices should connect, then prints a sign-in link and a QR code. Keep the link private.
 Add a provider in the app, or run `npx pi` and `/login` first.
 
+Behind a reverse proxy on the same machine (Caddy or nginx), `hadal --socket PATH` listens on a Unix socket instead
+of a TCP port and starts no tunnel. Its folder owns access; see
+[docs/running.md](docs/running.md#behind-a-reverse-proxy-on-a-unix-socket).
+
 - Remote access, updates, and backups: [docs/running.md](docs/running.md).
 - Phone setup and one-hand use: [docs/phone.md](docs/phone.md).
 - Docker and Podman: [docs/docker.md](docs/docker.md). systemd: [docs/systemd.md](docs/systemd.md).

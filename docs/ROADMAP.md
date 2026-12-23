@@ -350,3 +350,25 @@ Each ends in a check a reviewer can run.
 - Turning on code, widening permissions, or changing prompts without a person's yes.
 - A hosted service or an account system beyond the local one.
 - Copying another product's dashboard. The figures are HADAL's own, in HADAL's look.
+
+## Upstream follow-ups (2026-12-23)
+
+HADAL's fork base is Pi Pocket 0.28.2. The 2026-12-23 port took the small security and correctness fixes that fit
+this codebase:
+
+- Linked-session answer reads (`LinkedSessions.read`, `team read`): requester, family, and audience authorization is
+  rechecked after the final wait; reports keep head and tail with pinned report references; output-limit replies keep
+  their text and carry a notice; `read` accepts length-stopped answers (upstream dda43cc2 / merge 8510cf52, f1cc4dd4 /
+  84428f6f, 60d1dfc7).
+- Markdown file links with fragments and line suffixes open the local file (upstream PR #652, head bbf35008).
+- `--socket PATH` / `HADAL_SOCKET`: a Unix socket listener for a reverse proxy, with folder ownership and mode checks,
+  stale-socket replacement, cleanup on stop, clear errors for missing and overlong paths, and no TCP fallback
+  (upstream PR #339, head 9342e6ca, plus b706d641 and 20a46a34).
+- Artifact bundles inject a scheme-less `<base>` so assets still load behind a TLS-terminating proxy (upstream PR
+  #554, 3b7c8714 / 411264e8).
+
+Still upstream-only and not ported, tracked as feature work rather than one-for-one fixes: Relay chat bridges
+(Discord, Telegram, Slack, Matrix, HTTP JSON, RSS), Pocket Surfaces, Gondolin micro-VM sandboxes, Hush and local
+voice, Antigravity subagent runs, Total Recall (`transcript_search` / `transcript_read`), session cleanup and purge
+tools, the worktree rewrite, and core secrets. Pi 1.10 migration remains its own step; the port keeps HADAL's
+existing extensions and behavior.

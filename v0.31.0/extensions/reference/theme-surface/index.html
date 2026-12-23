@@ -1,0 +1,982 @@
+<!DOCTYPE html><html lang="en" dir="ltr" data-theme="dark" data-has-toc data-has-sidebar class="astro-g5ptsecz"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>The theme surface | HADAL docs</title><link rel="canonical" href="https://t-crypt.github.io/hadal/docs/v0.31.0/extensions/reference/theme-surface/"/><link rel="sitemap" href="/hadal/docs/v0.31.0/sitemap-index.xml"/><link rel="shortcut icon" href="/hadal/docs/v0.31.0/icon.svg" type="image/svg+xml"/><meta name="generator" content="Astro v7.4.0"/><meta name="generator" content="Starlight v0.42.6"/><meta property="og:title" content="The theme surface"/><meta property="og:type" content="article"/><meta property="og:url" content="https://t-crypt.github.io/hadal/docs/v0.31.0/extensions/reference/theme-surface/"/><meta property="og:locale" content="en"/><meta property="og:description" content="What a theme may rely on, at theme API version 1: the tokens (CSS variables), the parts (data-part names), their states, and the page's own attributes.…"/><meta property="og:site_name" content="HADAL docs"/><meta name="twitter:card" content="summary_large_image"/><meta name="description" content="What a theme may rely on, at theme API version 1: the tokens (CSS variables), the parts (data-part names), their states, and the page's own attributes.…"/><meta property="og:image" content="https://t-crypt.github.io/hadal/og.png"/><meta name="twitter:image" content="https://t-crypt.github.io/hadal/og.png"/><meta name="theme-color" content="#0a1014" media="(prefers-color-scheme: dark)"/><meta name="theme-color" content="#eef1f4" media="(prefers-color-scheme: light)"/><script>
+	window.StarlightThemeProvider = (() => {
+		const storedTheme =
+			typeof localStorage !== 'undefined' && localStorage.getItem('starlight-theme');
+		const theme =
+			storedTheme ||
+			(window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+		document.documentElement.dataset.theme = theme === 'light' ? 'light' : 'dark';
+		return {
+			updatePickers(theme = storedTheme || 'auto') {
+				document.querySelectorAll('starlight-theme-select').forEach((picker) => {
+					const select = picker.querySelector('select');
+					if (select) select.value = theme;
+					/** @type {HTMLTemplateElement | null} */
+					const tmpl = document.querySelector(`#theme-icons`);
+					const newIcon = tmpl && tmpl.content.querySelector('.' + theme);
+					if (newIcon) {
+						const oldIcon = picker.querySelector('svg.label-icon');
+						if (oldIcon) {
+							oldIcon.replaceChildren(...newIcon.cloneNode(true).childNodes);
+						}
+					}
+				});
+			},
+		};
+	})();
+</script><template id="theme-icons"><svg aria-hidden="true" class="light astro-hkc32dio" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M5 12a1 1 0 0 0-1-1H3a1 1 0 0 0 0 2h1a1 1 0 0 0 1-1Zm.64 5-.71.71a1 1 0 0 0 0 1.41 1 1 0 0 0 1.41 0l.71-.71A1 1 0 0 0 5.64 17ZM12 5a1 1 0 0 0 1-1V3a1 1 0 0 0-2 0v1a1 1 0 0 0 1 1Zm5.66 2.34a1 1 0 0 0 .7-.29l.71-.71a1 1 0 1 0-1.41-1.41l-.66.71a1 1 0 0 0 0 1.41 1 1 0 0 0 .66.29Zm-12-.29a1 1 0 0 0 1.41 0 1 1 0 0 0 0-1.41l-.71-.71a1.004 1.004 0 1 0-1.43 1.41l.73.71ZM21 11h-1a1 1 0 0 0 0 2h1a1 1 0 0 0 0-2Zm-2.64 6A1 1 0 0 0 17 18.36l.71.71a1 1 0 0 0 1.41 0 1 1 0 0 0 0-1.41l-.76-.66ZM12 6.5a5.5 5.5 0 1 0 5.5 5.5A5.51 5.51 0 0 0 12 6.5Zm0 9a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Zm0 3.5a1 1 0 0 0-1 1v1a1 1 0 0 0 2 0v-1a1 1 0 0 0-1-1Z"/></svg><svg aria-hidden="true" class="dark astro-hkc32dio" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M21.64 13a1 1 0 0 0-1.05-.14 8.049 8.049 0 0 1-3.37.73 8.15 8.15 0 0 1-8.14-8.1 8.59 8.59 0 0 1 .25-2A1 1 0 0 0 8 2.36a10.14 10.14 0 1 0 14 11.69 1 1 0 0 0-.36-1.05Zm-9.5 6.69A8.14 8.14 0 0 1 7.08 5.22v.27a10.15 10.15 0 0 0 10.14 10.14 9.784 9.784 0 0 0 2.1-.22 8.11 8.11 0 0 1-7.18 4.32v-.04Z"/></svg><svg aria-hidden="true" class="auto astro-hkc32dio" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M21 14h-1V7a3 3 0 0 0-3-3H7a3 3 0 0 0-3 3v7H3a1 1 0 0 0-1 1v2a3 3 0 0 0 3 3h14a3 3 0 0 0 3-3v-2a1 1 0 0 0-1-1ZM6 7a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v7H6V7Zm14 10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-1h16v1Z"/></svg></template><link rel="stylesheet" href="/hadal/docs/v0.31.0/_astro/print.ehPL0gv-.css" media="print"><link rel="stylesheet" href="/hadal/docs/v0.31.0/_astro/middleware.BkyRq_rW.css"><script type="module" src="/hadal/docs/v0.31.0/_astro/page.cNngjUgL.js"></script></head><body class="astro-g5ptsecz"><a class="sl-skip-link astro-qb7clj6f" href="#_top">Skip to content</a><div class="page sl-flex astro-yntsjkba"><header class="header astro-yntsjkba"><div class="header astro-by6fddyj"><div class="title-wrapper sl-flex astro-by6fddyj"><a href="/hadal/docs/v0.31.0/" class="site-title sl-flex astro-6rvad3va"><img class="astro-6rvad3va" alt src="/hadal/docs/v0.31.0/_astro/icon.CLIuHUFV.svg" width="512" height="512"><span class="astro-6rvad3va" translate="no">HADAL docs</span></a></div><div class="sl-flex print:hidden astro-by6fddyj"><site-search class="astro-by6fddyj astro-b5kgnn7o" data-translations="{&quot;placeholder&quot;:&quot;Search&quot;}"><button data-open-modal disabled aria-label="Search" aria-keyshortcuts="Control+K" class="astro-b5kgnn7o"><svg aria-hidden="true" class="astro-b5kgnn7o astro-hkc32dio" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M21.71 20.29 18 16.61A9 9 0 1 0 16.61 18l3.68 3.68a.999.999 0 0 0 1.42 0 1 1 0 0 0 0-1.39ZM11 18a7 7 0 1 1 0-14 7 7 0 0 1 0 14Z"/></svg><span class="sl-hidden md:sl-block astro-b5kgnn7o" aria-hidden="true">Search</span><kbd class="sl-hidden md:sl-flex astro-b5kgnn7o" style="display: none;"><kbd class="astro-b5kgnn7o">Ctrl</kbd><kbd class="astro-b5kgnn7o">K</kbd></kbd></button><dialog style="padding:0" aria-label="Search" class="astro-b5kgnn7o"><div class="dialog-frame sl-flex astro-b5kgnn7o"><button data-close-modal class="sl-flex md:sl-hidden astro-b5kgnn7o">Cancel</button><div class="search-container astro-b5kgnn7o"><div id="starlight__search" class="astro-b5kgnn7o"></div></div></div></dialog></site-search><script>
+	(() => {
+		const openBtn = document.querySelector('button[data-open-modal]');
+		const shortcut = openBtn?.querySelector('kbd');
+		if (!openBtn || !(shortcut instanceof HTMLElement)) return;
+		const platformKey = shortcut.querySelector('kbd');
+		if (platformKey && /(Mac|iPhone|iPod|iPad)/i.test(navigator.platform)) {
+			platformKey.textContent = '⌘';
+			openBtn.setAttribute('aria-keyshortcuts', 'Meta+K');
+		}
+		shortcut.style.display = '';
+	})();
+</script><script type="module" src="/hadal/docs/v0.31.0/_astro/Search.astro_astro_type_script_index_0_lang.TwzgLTt0.js"></script></div><div class="sl-hidden md:sl-flex print:hidden right-group astro-by6fddyj"><div class="sl-flex social-icons astro-by6fddyj"><a class="home astro-o2gh7vpa" href="https://t-crypt.github.io/hadal/">HADAL</a><a href="https://github.com/T-Crypt/hadal" rel="me" class="sl-flex astro-n2mnl6yq"><span class="sr-only astro-n2mnl6yq">GitHub</span><svg aria-hidden="true" class="astro-n2mnl6yq astro-hkc32dio" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M12 .3a12 12 0 0 0-3.8 23.38c.6.12.83-.26.83-.57L9 21.07c-3.34.72-4.04-1.61-4.04-1.61-.55-1.39-1.34-1.76-1.34-1.76-1.08-.74.09-.73.09-.73 1.2.09 1.83 1.24 1.83 1.24 1.08 1.83 2.81 1.3 3.5 1 .1-.78.42-1.31.76-1.61-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.14-.3-.54-1.52.1-3.18 0 0 1-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.28-1.55 3.29-1.23 3.29-1.23.64 1.66.24 2.88.12 3.18a4.65 4.65 0 0 1 1.23 3.22c0 4.61-2.8 5.63-5.48 5.92.42.36.81 1.1.81 2.22l-.01 3.29c0 .31.2.69.82.57A12 12 0 0 0 12 .3Z"/></svg></a></div><starlight-theme-select><label style="--sl-select-width: 6.25em" class="astro-2z5xp7gb"><span class="sr-only astro-2z5xp7gb">Select theme</span><svg aria-hidden="true" class="icon label-icon astro-2z5xp7gb astro-hkc32dio" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M21 14h-1V7a3 3 0 0 0-3-3H7a3 3 0 0 0-3 3v7H3a1 1 0 0 0-1 1v2a3 3 0 0 0 3 3h14a3 3 0 0 0 3-3v-2a1 1 0 0 0-1-1ZM6 7a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v7H6V7Zm14 10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-1h16v1Z"/></svg><select autocomplete="off" class="astro-2z5xp7gb"><option value="dark" class="astro-2z5xp7gb">Dark</option><option value="light" class="astro-2z5xp7gb">Light</option><option value="auto" selected class="astro-2z5xp7gb">Auto</option></select><svg aria-hidden="true" class="icon caret astro-2z5xp7gb astro-hkc32dio" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M17 9.17a1 1 0 0 0-1.41 0L12 12.71 8.46 9.17a1 1 0 1 0-1.41 1.42l4.24 4.24a1.002 1.002 0 0 0 1.42 0L17 10.59a1.002 1.002 0 0 0 0-1.42Z"/></svg></label></starlight-theme-select><script>
+	StarlightThemeProvider.updatePickers();
+</script><script type="module">var e=`starlight-theme`,t=e=>e===`auto`||e===`dark`||e===`light`?e:`auto`,n=()=>t(typeof localStorage<`u`&&localStorage.getItem(e));function r(t){typeof localStorage<`u`&&localStorage.setItem(e,t===`light`||t===`dark`?t:``)}var i=()=>matchMedia(`(prefers-color-scheme: light)`).matches?`light`:`dark`;function a(e){StarlightThemeProvider.updatePickers(e),document.documentElement.dataset.theme=e===`auto`?i():e,r(e)}matchMedia(`(prefers-color-scheme: light)`).addEventListener(`change`,()=>{n()===`auto`&&a(`auto`)});var o=class extends HTMLElement{constructor(){super(),a(n()),this.querySelector(`select`)?.addEventListener(`change`,e=>{e.currentTarget instanceof HTMLSelectElement&&a(t(e.currentTarget.value))})}};customElements.define(`starlight-theme-select`,o);</script><script type="module">var e=class extends HTMLElement{constructor(){super();let e=this.querySelector(`select`);e&&(e.addEventListener(`change`,e=>{e.currentTarget instanceof HTMLSelectElement&&(window.location.pathname=e.currentTarget.value)}),window.addEventListener(`pageshow`,t=>{if(!t.persisted)return;let n=e.querySelector(`option[selected]`)?.index;n!==e.selectedIndex&&(e.selectedIndex=n??0)}))}};customElements.define(`starlight-lang-select`,e);</script></div></div></header><nav class="sidebar print:hidden astro-yntsjkba" aria-label="Main"><button popovertarget="starlight__sidebar" class="sl-menu-button sl-flex md:sl-hidden print:hidden astro-r2osgdlg"><svg aria-hidden="true" class="open-menu astro-r2osgdlg astro-hkc32dio" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M3 8h18a1 1 0 1 0 0-2H3a1 1 0 0 0 0 2Zm18 8H3a1 1 0 0 0 0 2h18a1 1 0 0 0 0-2Zm0-5H3a1 1 0 0 0 0 2h18a1 1 0 0 0 0-2Z"/></svg><svg aria-hidden="true" class="close-menu astro-r2osgdlg astro-hkc32dio" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="m13.41 12 6.3-6.29a1.004 1.004 0 1 0-1.42-1.42L12 10.59l-6.29-6.3a1.004 1.004 0 0 0-1.42 1.42l6.3 6.29-6.3 6.29a1 1 0 0 0 0 1.42.998.998 0 0 0 1.42 0l6.29-6.3 6.29 6.3a.999.999 0 0 0 1.42 0 1 1 0 0 0 0-1.42L13.41 12Z"/></svg><span class="sr-only astro-r2osgdlg">Menu</span></button><script type="module">var e=class extends HTMLElement{constructor(){super();let e=matchMedia(`(min-width: 50em)`),t=()=>{this.popover=e.matches?null:`auto`};t(),e.addEventListener(`change`,()=>t()),this.addEventListener(`toggle`,({newState:e})=>this.trapFocus(e===`open`))}trapFocus(e){document.querySelectorAll(`.main-frame, .sl-skip-link`).forEach(t=>{t.toggleAttribute(`inert`,e)})}};customElements.define(`sl-sidebar-pane`,e);</script><sl-sidebar-pane popover id="starlight__sidebar" class="sidebar-pane astro-yntsjkba"><div class="sidebar-content sl-flex astro-yntsjkba"><sl-sidebar-state-persist data-hash="0s4lfdm" class="astro-ipdry5cl"><script aria-hidden="true">
+		(() => {
+			try {
+				if (!matchMedia('(min-width: 50em)').matches) return;
+				/** @type {HTMLElement | null} */
+				const target = document.querySelector('sl-sidebar-state-persist');
+				const state = JSON.parse(sessionStorage.getItem('sl-sidebar-state') || '0');
+				if (!target || !state || target.dataset.hash !== state.hash) return;
+				window._starlightScrollRestore = state.scroll;
+				customElements.define(
+					'sl-sidebar-restore',
+					class SidebarRestore extends HTMLElement {
+						connectedCallback() {
+							try {
+								const idx = parseInt(this.dataset.index || '');
+								const details = this.closest('details');
+								if (details && typeof state.open[idx] === 'boolean') details.open = state.open[idx];
+							} catch {}
+						}
+					}
+				);
+			} catch {}
+		})();
+	</script><ul class="top-level astro-rmhv4bp6"><li class="astro-rmhv4bp6"><details open class="astro-rmhv4bp6"><summary class="astro-rmhv4bp6"><span class="group-label astro-rmhv4bp6"><span class="large astro-rmhv4bp6">Using HADAL</span></span><svg aria-hidden="true" class="caret astro-rmhv4bp6 astro-hkc32dio" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;"><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="0"></sl-sidebar-restore><ul class="astro-rmhv4bp6"><li class="astro-rmhv4bp6"><a href="/hadal/docs/v0.31.0/quick-start/" class="astro-rmhv4bp6"><span class="astro-rmhv4bp6">Quick start</span></a></li><li class="astro-rmhv4bp6"><a href="/hadal/docs/v0.31.0/phone/" class="astro-rmhv4bp6"><span class="astro-rmhv4bp6">On a phone</span></a></li><li class="astro-rmhv4bp6"><a href="/hadal/docs/v0.31.0/running/" class="astro-rmhv4bp6"><span class="astro-rmhv4bp6">Remote access and updates</span></a></li><li class="astro-rmhv4bp6"><a href="/hadal/docs/v0.31.0/cli/" class="astro-rmhv4bp6"><span class="astro-rmhv4bp6">The terminal client</span></a></li><li class="astro-rmhv4bp6"><a href="/hadal/docs/v0.31.0/acp/" class="astro-rmhv4bp6"><span class="astro-rmhv4bp6">ACP for editors</span></a></li><li class="astro-rmhv4bp6"><a href="/hadal/docs/v0.31.0/performance/" class="astro-rmhv4bp6"><span class="astro-rmhv4bp6">Performance</span></a></li><li class="astro-rmhv4bp6"><a href="/hadal/docs/v0.31.0/docker/" class="astro-rmhv4bp6"><span class="astro-rmhv4bp6">Docker and Podman</span></a></li><li class="astro-rmhv4bp6"><a href="/hadal/docs/v0.31.0/systemd/" class="astro-rmhv4bp6"><span class="astro-rmhv4bp6">systemd service</span></a></li><li class="astro-rmhv4bp6"><a href="/hadal/docs/v0.31.0/sandbox/" class="astro-rmhv4bp6"><span class="astro-rmhv4bp6">Sandbox mode</span></a></li><li class="astro-rmhv4bp6"><a href="/hadal/docs/v0.31.0/releases/" class="astro-rmhv4bp6"><span class="astro-rmhv4bp6">Releases and betas</span></a></li></ul></details></li><li class="astro-rmhv4bp6"><details open class="astro-rmhv4bp6"><summary class="astro-rmhv4bp6"><span class="group-label astro-rmhv4bp6"><span class="large astro-rmhv4bp6">Features</span></span><svg aria-hidden="true" class="caret astro-rmhv4bp6 astro-hkc32dio" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;"><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="1"></sl-sidebar-restore><ul class="astro-rmhv4bp6"><li class="astro-rmhv4bp6"><a href="/hadal/docs/v0.31.0/features/" class="astro-rmhv4bp6"><span class="astro-rmhv4bp6">Overview</span></a></li><li class="astro-rmhv4bp6"><a href="/hadal/docs/v0.31.0/features/sessions/" class="astro-rmhv4bp6"><span class="astro-rmhv4bp6">Sessions and people</span></a></li><li class="astro-rmhv4bp6"><a href="/hadal/docs/v0.31.0/features/app/" class="astro-rmhv4bp6"><span class="astro-rmhv4bp6">Appearance and navigation</span></a></li><li class="astro-rmhv4bp6"><a href="/hadal/docs/v0.31.0/features/conversation/" class="astro-rmhv4bp6"><span class="astro-rmhv4bp6">The conversation</span></a></li><li class="astro-rmhv4bp6"><a href="/hadal/docs/v0.31.0/features/files/" class="astro-rmhv4bp6"><span class="astro-rmhv4bp6">Files, browser, and artifacts</span></a></li><li class="astro-rmhv4bp6"><a href="/hadal/docs/v0.31.0/features/tools/" class="astro-rmhv4bp6"><span class="astro-rmhv4bp6">Tools and workspace</span></a></li><li class="astro-rmhv4bp6"><a href="/hadal/docs/v0.31.0/features/models/" class="astro-rmhv4bp6"><span class="astro-rmhv4bp6">Models and context</span></a></li><li class="astro-rmhv4bp6"><a href="/hadal/docs/v0.31.0/features/agents/" class="astro-rmhv4bp6"><span class="astro-rmhv4bp6">Agents and Lantern</span></a></li><li class="astro-rmhv4bp6"><a href="/hadal/docs/v0.31.0/features/extensions/" class="astro-rmhv4bp6"><span class="astro-rmhv4bp6">Extending and automation</span></a></li></ul></details></li><li class="astro-rmhv4bp6"><details open class="astro-rmhv4bp6"><summary class="astro-rmhv4bp6"><span class="group-label astro-rmhv4bp6"><span class="large astro-rmhv4bp6">Extending HADAL</span></span><svg aria-hidden="true" class="caret astro-rmhv4bp6 astro-hkc32dio" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;"><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="2"></sl-sidebar-restore><ul class="astro-rmhv4bp6"><li class="astro-rmhv4bp6"><a href="/hadal/docs/v0.31.0/extensions/" class="astro-rmhv4bp6"><span class="astro-rmhv4bp6">Overview</span></a></li><li class="astro-rmhv4bp6"><a href="/hadal/docs/v0.31.0/extensions/first-extension/" class="astro-rmhv4bp6"><span class="astro-rmhv4bp6">Your first extension</span></a></li><li class="astro-rmhv4bp6"><a href="/hadal/docs/v0.31.0/customizing/" class="astro-rmhv4bp6"><span class="astro-rmhv4bp6">Changes without code</span></a></li><li class="astro-rmhv4bp6"><a href="/hadal/docs/v0.31.0/folder-locks/" class="astro-rmhv4bp6"><span class="astro-rmhv4bp6">Folder locks</span></a></li></ul></details></li><li class="astro-rmhv4bp6"><details open class="astro-rmhv4bp6"><summary class="astro-rmhv4bp6"><span class="group-label astro-rmhv4bp6"><span class="large astro-rmhv4bp6">Guides</span></span><svg aria-hidden="true" class="caret astro-rmhv4bp6 astro-hkc32dio" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;"><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="3"></sl-sidebar-restore><ul class="astro-rmhv4bp6"><li class="astro-rmhv4bp6"><a href="/hadal/docs/v0.31.0/extensions/modules/" class="astro-rmhv4bp6"><span class="astro-rmhv4bp6">Modules, loading, and errors</span></a></li><li class="astro-rmhv4bp6"><a href="/hadal/docs/v0.31.0/extensions/tools/" class="astro-rmhv4bp6"><span class="astro-rmhv4bp6">Tools</span></a></li><li class="astro-rmhv4bp6"><a href="/hadal/docs/v0.31.0/extensions/prompt-sections/" class="astro-rmhv4bp6"><span class="astro-rmhv4bp6">Prompt sections</span></a></li><li class="astro-rmhv4bp6"><a href="/hadal/docs/v0.31.0/extensions/hooks/" class="astro-rmhv4bp6"><span class="astro-rmhv4bp6">Hooks</span></a></li><li class="astro-rmhv4bp6"><a href="/hadal/docs/v0.31.0/extensions/host/" class="astro-rmhv4bp6"><span class="astro-rmhv4bp6">Using the host</span></a></li><li class="astro-rmhv4bp6"><a href="/hadal/docs/v0.31.0/extensions/linked-sessions/" class="astro-rmhv4bp6"><span class="astro-rmhv4bp6">Starting and messaging sessions</span></a></li><li class="astro-rmhv4bp6"><a href="/hadal/docs/v0.31.0/extensions/sessions/" class="astro-rmhv4bp6"><span class="astro-rmhv4bp6">Starting an ordinary session</span></a></li><li class="astro-rmhv4bp6"><a href="/hadal/docs/v0.31.0/extensions/workspaces/" class="astro-rmhv4bp6"><span class="astro-rmhv4bp6">Execution environments for workspaces</span></a></li><li class="astro-rmhv4bp6"><a href="/hadal/docs/v0.31.0/extensions/app/" class="astro-rmhv4bp6"><span class="astro-rmhv4bp6">Adding to the app</span></a></li><li class="astro-rmhv4bp6"><a href="/hadal/docs/v0.31.0/extensions/routes/" class="astro-rmhv4bp6"><span class="astro-rmhv4bp6">Routes</span></a></li><li class="astro-rmhv4bp6"><a href="/hadal/docs/v0.31.0/extensions/public-pages/" class="astro-rmhv4bp6"><span class="astro-rmhv4bp6">Public pages</span></a></li><li class="astro-rmhv4bp6"><a href="/hadal/docs/v0.31.0/extensions/people-values/" class="astro-rmhv4bp6"><span class="astro-rmhv4bp6">People&#39;s values and the browser</span></a></li><li class="astro-rmhv4bp6"><a href="/hadal/docs/v0.31.0/extensions/services-settings/" class="astro-rmhv4bp6"><span class="astro-rmhv4bp6">Events, services, and settings</span></a></li><li class="astro-rmhv4bp6"><a href="/hadal/docs/v0.31.0/extensions/browser-modules/" class="astro-rmhv4bp6"><span class="astro-rmhv4bp6">Browser modules</span></a></li><li class="astro-rmhv4bp6"><a href="/hadal/docs/v0.31.0/extensions/commands/" class="astro-rmhv4bp6"><span class="astro-rmhv4bp6">Slash commands</span></a></li><li class="astro-rmhv4bp6"><a href="/hadal/docs/v0.31.0/extensions/tool-calls/" class="astro-rmhv4bp6"><span class="astro-rmhv4bp6">How tool calls show</span></a></li><li class="astro-rmhv4bp6"><a href="/hadal/docs/v0.31.0/extensions/events/" class="astro-rmhv4bp6"><span class="astro-rmhv4bp6">Events</span></a></li><li class="astro-rmhv4bp6"><a href="/hadal/docs/v0.31.0/extensions/cleanups/" class="astro-rmhv4bp6"><span class="astro-rmhv4bp6">Cleanups</span></a></li><li class="astro-rmhv4bp6"><a href="/hadal/docs/v0.31.0/extensions/themes/" class="astro-rmhv4bp6"><span class="astro-rmhv4bp6">Themes</span></a></li><li class="astro-rmhv4bp6"><a href="/hadal/docs/v0.31.0/extensions/testing/" class="astro-rmhv4bp6"><span class="astro-rmhv4bp6">Testing</span></a></li><li class="astro-rmhv4bp6"><a href="/hadal/docs/v0.31.0/extensions/publishing/" class="astro-rmhv4bp6"><span class="astro-rmhv4bp6">Publishing to the gallery</span></a></li><li class="astro-rmhv4bp6"><a href="/hadal/docs/v0.31.0/extensions/built-in/" class="astro-rmhv4bp6"><span class="astro-rmhv4bp6">Making it built in</span></a></li></ul></details></li><li class="astro-rmhv4bp6"><details open class="astro-rmhv4bp6"><summary class="astro-rmhv4bp6"><span class="group-label astro-rmhv4bp6"><span class="large astro-rmhv4bp6">Reference</span></span><svg aria-hidden="true" class="caret astro-rmhv4bp6 astro-hkc32dio" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;"><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="4"></sl-sidebar-restore><ul class="astro-rmhv4bp6"><li class="astro-rmhv4bp6"><a href="/hadal/docs/v0.31.0/extensions/reference/types/" class="astro-rmhv4bp6"><span class="astro-rmhv4bp6">Types for your editor</span></a></li><li class="astro-rmhv4bp6"><a href="/hadal/docs/v0.31.0/extensions/reference/host/" class="astro-rmhv4bp6"><span class="astro-rmhv4bp6">host</span></a></li><li class="astro-rmhv4bp6"><a href="/hadal/docs/v0.31.0/extensions/reference/web/" class="astro-rmhv4bp6"><span class="astro-rmhv4bp6">web</span></a></li><li class="astro-rmhv4bp6"><a href="/hadal/docs/v0.31.0/extensions/reference/pocket/" class="astro-rmhv4bp6"><span class="astro-rmhv4bp6">pocket</span></a></li><li class="astro-rmhv4bp6"><a href="/hadal/docs/v0.31.0/extensions/reference/command-context/" class="astro-rmhv4bp6"><span class="astro-rmhv4bp6">Command context</span></a></li><li class="astro-rmhv4bp6"><a href="/hadal/docs/v0.31.0/extensions/reference/theme-surface/" aria-current="page" class="astro-rmhv4bp6"><span class="astro-rmhv4bp6">Theme surface</span></a></li><li class="astro-rmhv4bp6"><a href="/hadal/docs/v0.31.0/extensions/reference/gallery-entry/" class="astro-rmhv4bp6"><span class="astro-rmhv4bp6">Gallery entry</span></a></li><li class="astro-rmhv4bp6"><a href="/hadal/docs/v0.31.0/extensions/reference/names/" class="astro-rmhv4bp6"><span class="astro-rmhv4bp6">Names</span></a></li><li class="astro-rmhv4bp6"><a href="/hadal/docs/v0.31.0/extensions/reference/limits/" class="astro-rmhv4bp6"><span class="astro-rmhv4bp6">Limits</span></a></li><li class="astro-rmhv4bp6"><a href="/hadal/docs/v0.31.0/extensions/reference/api-versions/" class="astro-rmhv4bp6"><span class="astro-rmhv4bp6">API versions</span></a></li><li class="astro-rmhv4bp6"><a href="/hadal/docs/v0.31.0/extensions/reference/glossary/" class="astro-rmhv4bp6"><span class="astro-rmhv4bp6">Glossary</span></a></li></ul></details></li><li class="astro-rmhv4bp6"><details open class="astro-rmhv4bp6"><summary class="astro-rmhv4bp6"><span class="group-label astro-rmhv4bp6"><span class="large astro-rmhv4bp6">Policies</span></span><svg aria-hidden="true" class="caret astro-rmhv4bp6 astro-hkc32dio" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;"><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="5"></sl-sidebar-restore><ul class="astro-rmhv4bp6"><li class="astro-rmhv4bp6"><a href="/hadal/docs/v0.31.0/extensions/policies/" class="astro-rmhv4bp6"><span class="astro-rmhv4bp6">About the policies</span></a></li><li class="astro-rmhv4bp6"><a href="/hadal/docs/v0.31.0/extensions/policies/core-or-extension/" class="astro-rmhv4bp6"><span class="astro-rmhv4bp6">Core or extension</span></a></li><li class="astro-rmhv4bp6"><a href="/hadal/docs/v0.31.0/extensions/policies/api-stability/" class="astro-rmhv4bp6"><span class="astro-rmhv4bp6">API stability</span></a></li><li class="astro-rmhv4bp6"><a href="/hadal/docs/v0.31.0/extensions/policies/security-model/" class="astro-rmhv4bp6"><span class="astro-rmhv4bp6">Security for authors</span></a></li><li class="astro-rmhv4bp6"><a href="/hadal/docs/v0.31.0/extensions/policies/gallery-review/" class="astro-rmhv4bp6"><span class="astro-rmhv4bp6">Gallery review</span></a></li><li class="astro-rmhv4bp6"><a href="/hadal/docs/v0.31.0/security/" class="astro-rmhv4bp6"><span class="astro-rmhv4bp6">Security of HADAL</span></a></li></ul></details></li><li class="astro-rmhv4bp6"><details class="astro-rmhv4bp6"><summary class="astro-rmhv4bp6"><span class="group-label astro-rmhv4bp6"><span class="large astro-rmhv4bp6">HADAL&#39;s own code</span></span><svg aria-hidden="true" class="caret astro-rmhv4bp6 astro-hkc32dio" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;"><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="6"></sl-sidebar-restore><ul class="astro-rmhv4bp6"><li class="astro-rmhv4bp6"><a href="/hadal/docs/v0.31.0/start/" class="astro-rmhv4bp6"><span class="astro-rmhv4bp6">Documentation map</span></a></li><li class="astro-rmhv4bp6"><a href="/hadal/docs/v0.31.0/contributing/" class="astro-rmhv4bp6"><span class="astro-rmhv4bp6">Contributing</span></a></li><li class="astro-rmhv4bp6"><a href="/hadal/docs/v0.31.0/embedders/" class="astro-rmhv4bp6"><span class="astro-rmhv4bp6">Embedders</span></a></li><li class="astro-rmhv4bp6"><a href="/hadal/docs/v0.31.0/self-editing/" class="astro-rmhv4bp6"><span class="astro-rmhv4bp6">Changing the code</span></a></li><li class="astro-rmhv4bp6"><a href="/hadal/docs/v0.31.0/conformance/" class="astro-rmhv4bp6"><span class="astro-rmhv4bp6">Tool-call conformance</span></a></li><li class="astro-rmhv4bp6"><a href="/hadal/docs/v0.31.0/profiles/" class="astro-rmhv4bp6"><span class="astro-rmhv4bp6">Model profiles</span></a></li><li class="astro-rmhv4bp6"><a href="/hadal/docs/v0.31.0/ledger/" class="astro-rmhv4bp6"><span class="astro-rmhv4bp6">Run ledger</span></a></li><li class="astro-rmhv4bp6"><a href="/hadal/docs/v0.31.0/harness-config/" class="astro-rmhv4bp6"><span class="astro-rmhv4bp6">Harness config</span></a></li><li class="astro-rmhv4bp6"><a href="/hadal/docs/v0.31.0/endpoints/" class="astro-rmhv4bp6"><span class="astro-rmhv4bp6">Endpoint registry</span></a></li><li class="astro-rmhv4bp6"><a href="/hadal/docs/v0.31.0/parity/" class="astro-rmhv4bp6"><span class="astro-rmhv4bp6">Interface parity</span></a></li><li class="astro-rmhv4bp6"><a href="/hadal/docs/v0.31.0/map/" class="astro-rmhv4bp6"><span class="astro-rmhv4bp6">Project map</span></a></li><li class="astro-rmhv4bp6"><a href="/hadal/docs/v0.31.0/architecture/" class="astro-rmhv4bp6"><span class="astro-rmhv4bp6">Architecture</span></a></li><li class="astro-rmhv4bp6"><a href="/hadal/docs/v0.31.0/roadmap/" class="astro-rmhv4bp6"><span class="astro-rmhv4bp6">Roadmap</span></a></li><li class="astro-rmhv4bp6"><a href="/hadal/docs/v0.31.0/release-notes/" class="astro-rmhv4bp6"><span class="astro-rmhv4bp6">Release notes</span></a></li></ul></details></li></ul><script aria-hidden="true">
+		(() => {
+			const scroller = document.getElementById('starlight__sidebar');
+			if (!window._starlightScrollRestore || !scroller) return;
+			scroller.scrollTop = window._starlightScrollRestore;
+			delete window._starlightScrollRestore;
+		})();
+	</script></sl-sidebar-state-persist><div class="md:sl-hidden"><div class="mobile-preferences sl-flex astro-p4azlveh"><div class="social-icons astro-p4azlveh"><a class="home astro-o2gh7vpa" href="https://t-crypt.github.io/hadal/">HADAL</a><a href="https://github.com/T-Crypt/hadal" rel="me" class="sl-flex astro-n2mnl6yq"><span class="sr-only astro-n2mnl6yq">GitHub</span><svg aria-hidden="true" class="astro-n2mnl6yq astro-hkc32dio" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M12 .3a12 12 0 0 0-3.8 23.38c.6.12.83-.26.83-.57L9 21.07c-3.34.72-4.04-1.61-4.04-1.61-.55-1.39-1.34-1.76-1.34-1.76-1.08-.74.09-.73.09-.73 1.2.09 1.83 1.24 1.83 1.24 1.08 1.83 2.81 1.3 3.5 1 .1-.78.42-1.31.76-1.61-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.14-.3-.54-1.52.1-3.18 0 0 1-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.28-1.55 3.29-1.23 3.29-1.23.64 1.66.24 2.88.12 3.18a4.65 4.65 0 0 1 1.23 3.22c0 4.61-2.8 5.63-5.48 5.92.42.36.81 1.1.81 2.22l-.01 3.29c0 .31.2.69.82.57A12 12 0 0 0 12 .3Z"/></svg></a></div><starlight-theme-select><label style="--sl-select-width: 6.25em" class="astro-2z5xp7gb"><span class="sr-only astro-2z5xp7gb">Select theme</span><svg aria-hidden="true" class="icon label-icon astro-2z5xp7gb astro-hkc32dio" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M21 14h-1V7a3 3 0 0 0-3-3H7a3 3 0 0 0-3 3v7H3a1 1 0 0 0-1 1v2a3 3 0 0 0 3 3h14a3 3 0 0 0 3-3v-2a1 1 0 0 0-1-1ZM6 7a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v7H6V7Zm14 10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-1h16v1Z"/></svg><select autocomplete="off" class="astro-2z5xp7gb"><option value="dark" class="astro-2z5xp7gb">Dark</option><option value="light" class="astro-2z5xp7gb">Light</option><option value="auto" selected class="astro-2z5xp7gb">Auto</option></select><svg aria-hidden="true" class="icon caret astro-2z5xp7gb astro-hkc32dio" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;"><path d="M17 9.17a1 1 0 0 0-1.41 0L12 12.71 8.46 9.17a1 1 0 1 0-1.41 1.42l4.24 4.24a1.002 1.002 0 0 0 1.42 0L17 10.59a1.002 1.002 0 0 0 0-1.42Z"/></svg></label></starlight-theme-select><script>
+	StarlightThemeProvider.updatePickers();
+</script></div></div></div></sl-sidebar-pane></nav><div class="main-frame astro-yntsjkba"><script type="module">var e=document.getElementById(`starlight__sidebar`),t=e?.querySelector(`sl-sidebar-state-persist`),n=`sl-sidebar-state`,r=()=>{let r=[],i=t?.dataset.hash||``;try{let e=sessionStorage.getItem(n),t=JSON.parse(e||`{}`);Array.isArray(t.open)&&t.hash===i&&(r=t.open)}catch{}return{hash:i,open:r,scroll:e?.scrollTop||0}},i=e=>{try{sessionStorage.setItem(n,JSON.stringify(e))}catch{}},a=()=>i(r()),o=(e,t)=>{let n=r();n.open[t]=e,i(n)};t?.addEventListener(`click`,e=>{if(!(e.target instanceof Element))return;let t=e.target.closest(`summary`)?.closest(`details`);if(!t)return;let n=t.querySelector(`sl-sidebar-restore`),r=parseInt(n?.dataset.index||``);isNaN(r)||o(!t.open,r)}),addEventListener(`visibilitychange`,()=>{document.visibilityState===`hidden`&&a()});</script><div class="lg:sl-flex astro-lrzkfocr"><aside class="right-sidebar-container print:hidden astro-lrzkfocr"><div class="right-sidebar astro-lrzkfocr"><div class="lg:sl-hidden astro-qok35upx"><mobile-starlight-toc data-min-h="2" data-max-h="3" class="astro-66cqc7ze"><nav aria-labelledby="starlight__on-this-page--mobile" class="astro-66cqc7ze"><details id="starlight__mobile-toc" class="astro-66cqc7ze"><summary id="starlight__on-this-page--mobile" class="sl-flex astro-66cqc7ze"><span class="toggle sl-flex astro-66cqc7ze">On this page<svg aria-hidden="true" class="caret astro-66cqc7ze astro-hkc32dio" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1rem;"><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></span><span class="display-current astro-66cqc7ze"></span></summary><div class="dropdown astro-66cqc7ze"><ul class="isMobile astro-jugkfwgx" style="--depth: 0;"><li style="--depth: 0;" class="astro-jugkfwgx"><a href="#_top" style="--depth: 0;" class="astro-jugkfwgx"><span style="--depth: 0;" class="astro-jugkfwgx">Overview</span></a></li><li style="--depth: 0;" class="astro-jugkfwgx"><a href="#extensions-css-names" style="--depth: 0;" class="astro-jugkfwgx"><span style="--depth: 0;" class="astro-jugkfwgx">Extensions’ CSS names</span></a></li><li style="--depth: 0;" class="astro-jugkfwgx"><a href="#tokens" style="--depth: 0;" class="astro-jugkfwgx"><span style="--depth: 0;" class="astro-jugkfwgx">Tokens</span></a><ul class="isMobile astro-jugkfwgx" style="--depth: 1;"><li style="--depth: 1;" class="astro-jugkfwgx"><a href="#the-palette" style="--depth: 1;" class="astro-jugkfwgx"><span style="--depth: 1;" class="astro-jugkfwgx">The palette</span></a></li><li style="--depth: 1;" class="astro-jugkfwgx"><a href="#surfaces-lines-and-text" style="--depth: 1;" class="astro-jugkfwgx"><span style="--depth: 1;" class="astro-jugkfwgx">Surfaces, lines, and text</span></a></li><li style="--depth: 1;" class="astro-jugkfwgx"><a href="#accent-and-status" style="--depth: 1;" class="astro-jugkfwgx"><span style="--depth: 1;" class="astro-jugkfwgx">Accent and status</span></a></li><li style="--depth: 1;" class="astro-jugkfwgx"><a href="#type-corners-space-shadows-motion" style="--depth: 1;" class="astro-jugkfwgx"><span style="--depth: 1;" class="astro-jugkfwgx">Type, corners, space, shadows, motion</span></a></li><li style="--depth: 1;" class="astro-jugkfwgx"><a href="#set-by-the-person" style="--depth: 1;" class="astro-jugkfwgx"><span style="--depth: 1;" class="astro-jugkfwgx">Set by the person</span></a></li></ul></li><li style="--depth: 0;" class="astro-jugkfwgx"><a href="#parts" style="--depth: 0;" class="astro-jugkfwgx"><span style="--depth: 0;" class="astro-jugkfwgx">Parts</span></a><ul class="isMobile astro-jugkfwgx" style="--depth: 1;"><li style="--depth: 1;" class="astro-jugkfwgx"><a href="#the-frame" style="--depth: 1;" class="astro-jugkfwgx"><span style="--depth: 1;" class="astro-jugkfwgx">The frame</span></a></li><li style="--depth: 1;" class="astro-jugkfwgx"><a href="#the-conversation" style="--depth: 1;" class="astro-jugkfwgx"><span style="--depth: 1;" class="astro-jugkfwgx">The conversation</span></a></li><li style="--depth: 1;" class="astro-jugkfwgx"><a href="#the-composer" style="--depth: 1;" class="astro-jugkfwgx"><span style="--depth: 1;" class="astro-jugkfwgx">The composer</span></a></li><li style="--depth: 1;" class="astro-jugkfwgx"><a href="#layers-over-the-app" style="--depth: 1;" class="astro-jugkfwgx"><span style="--depth: 1;" class="astro-jugkfwgx">Layers over the app</span></a></li><li style="--depth: 1;" class="astro-jugkfwgx"><a href="#panels" style="--depth: 1;" class="astro-jugkfwgx"><span style="--depth: 1;" class="astro-jugkfwgx">Panels</span></a></li></ul></li><li style="--depth: 0;" class="astro-jugkfwgx"><a href="#states" style="--depth: 0;" class="astro-jugkfwgx"><span style="--depth: 0;" class="astro-jugkfwgx">States</span></a></li><li style="--depth: 0;" class="astro-jugkfwgx"><a href="#the-page" style="--depth: 0;" class="astro-jugkfwgx"><span style="--depth: 0;" class="astro-jugkfwgx">The page</span></a></li><li style="--depth: 0;" class="astro-jugkfwgx"><a href="#pseudo-elements-the-app-uses" style="--depth: 0;" class="astro-jugkfwgx"><span style="--depth: 0;" class="astro-jugkfwgx">Pseudo-elements the app uses</span></a></li><li style="--depth: 0;" class="astro-jugkfwgx"><a href="#layers" style="--depth: 0;" class="astro-jugkfwgx"><span style="--depth: 0;" class="astro-jugkfwgx">Layers</span></a></li><li style="--depth: 0;" class="astro-jugkfwgx"><a href="#changes" style="--depth: 0;" class="astro-jugkfwgx"><span style="--depth: 0;" class="astro-jugkfwgx">Changes</span></a></li></ul></div></details></nav></mobile-starlight-toc><script type="module" src="/hadal/docs/v0.31.0/_astro/MobileTableOfContents.astro_astro_type_script_index_0_lang.C3fM4Kra.js"></script></div><div class="right-sidebar-panel sl-hidden lg:sl-block astro-qok35upx"><div class="sl-container astro-qok35upx"><starlight-toc data-min-h="2" data-max-h="3"><nav aria-labelledby="starlight__on-this-page"><h2 id="starlight__on-this-page">On this page</h2><ul class="astro-jugkfwgx" style="--depth: 0;"><li style="--depth: 0;" class="astro-jugkfwgx"><a href="#_top" style="--depth: 0;" class="astro-jugkfwgx"><span style="--depth: 0;" class="astro-jugkfwgx">Overview</span></a></li><li style="--depth: 0;" class="astro-jugkfwgx"><a href="#extensions-css-names" style="--depth: 0;" class="astro-jugkfwgx"><span style="--depth: 0;" class="astro-jugkfwgx">Extensions’ CSS names</span></a></li><li style="--depth: 0;" class="astro-jugkfwgx"><a href="#tokens" style="--depth: 0;" class="astro-jugkfwgx"><span style="--depth: 0;" class="astro-jugkfwgx">Tokens</span></a><ul class="astro-jugkfwgx" style="--depth: 1;"><li style="--depth: 1;" class="astro-jugkfwgx"><a href="#the-palette" style="--depth: 1;" class="astro-jugkfwgx"><span style="--depth: 1;" class="astro-jugkfwgx">The palette</span></a></li><li style="--depth: 1;" class="astro-jugkfwgx"><a href="#surfaces-lines-and-text" style="--depth: 1;" class="astro-jugkfwgx"><span style="--depth: 1;" class="astro-jugkfwgx">Surfaces, lines, and text</span></a></li><li style="--depth: 1;" class="astro-jugkfwgx"><a href="#accent-and-status" style="--depth: 1;" class="astro-jugkfwgx"><span style="--depth: 1;" class="astro-jugkfwgx">Accent and status</span></a></li><li style="--depth: 1;" class="astro-jugkfwgx"><a href="#type-corners-space-shadows-motion" style="--depth: 1;" class="astro-jugkfwgx"><span style="--depth: 1;" class="astro-jugkfwgx">Type, corners, space, shadows, motion</span></a></li><li style="--depth: 1;" class="astro-jugkfwgx"><a href="#set-by-the-person" style="--depth: 1;" class="astro-jugkfwgx"><span style="--depth: 1;" class="astro-jugkfwgx">Set by the person</span></a></li></ul></li><li style="--depth: 0;" class="astro-jugkfwgx"><a href="#parts" style="--depth: 0;" class="astro-jugkfwgx"><span style="--depth: 0;" class="astro-jugkfwgx">Parts</span></a><ul class="astro-jugkfwgx" style="--depth: 1;"><li style="--depth: 1;" class="astro-jugkfwgx"><a href="#the-frame" style="--depth: 1;" class="astro-jugkfwgx"><span style="--depth: 1;" class="astro-jugkfwgx">The frame</span></a></li><li style="--depth: 1;" class="astro-jugkfwgx"><a href="#the-conversation" style="--depth: 1;" class="astro-jugkfwgx"><span style="--depth: 1;" class="astro-jugkfwgx">The conversation</span></a></li><li style="--depth: 1;" class="astro-jugkfwgx"><a href="#the-composer" style="--depth: 1;" class="astro-jugkfwgx"><span style="--depth: 1;" class="astro-jugkfwgx">The composer</span></a></li><li style="--depth: 1;" class="astro-jugkfwgx"><a href="#layers-over-the-app" style="--depth: 1;" class="astro-jugkfwgx"><span style="--depth: 1;" class="astro-jugkfwgx">Layers over the app</span></a></li><li style="--depth: 1;" class="astro-jugkfwgx"><a href="#panels" style="--depth: 1;" class="astro-jugkfwgx"><span style="--depth: 1;" class="astro-jugkfwgx">Panels</span></a></li></ul></li><li style="--depth: 0;" class="astro-jugkfwgx"><a href="#states" style="--depth: 0;" class="astro-jugkfwgx"><span style="--depth: 0;" class="astro-jugkfwgx">States</span></a></li><li style="--depth: 0;" class="astro-jugkfwgx"><a href="#the-page" style="--depth: 0;" class="astro-jugkfwgx"><span style="--depth: 0;" class="astro-jugkfwgx">The page</span></a></li><li style="--depth: 0;" class="astro-jugkfwgx"><a href="#pseudo-elements-the-app-uses" style="--depth: 0;" class="astro-jugkfwgx"><span style="--depth: 0;" class="astro-jugkfwgx">Pseudo-elements the app uses</span></a></li><li style="--depth: 0;" class="astro-jugkfwgx"><a href="#layers" style="--depth: 0;" class="astro-jugkfwgx"><span style="--depth: 0;" class="astro-jugkfwgx">Layers</span></a></li><li style="--depth: 0;" class="astro-jugkfwgx"><a href="#changes" style="--depth: 0;" class="astro-jugkfwgx"><span style="--depth: 0;" class="astro-jugkfwgx">Changes</span></a></li></ul></nav></starlight-toc><script type="module" src="/hadal/docs/v0.31.0/_astro/TableOfContents.astro_astro_type_script_index_0_lang.BpJaGz7G.js"></script></div></div></div></aside><div class="main-pane astro-lrzkfocr"><main data-pagefind-body class="astro-g5ptsecz" lang="en" dir="ltr"><div class="content-panel astro-a7po4psb"><div class="sl-container astro-a7po4psb"><h1 id="_top" class="astro-bebwqqxs">The theme surface</h1></div></div><div class="content-panel astro-a7po4psb"><div class="sl-container astro-a7po4psb"><div class="sl-markdown-content"><p>What a theme may rely on, at theme API version 1: the tokens (CSS variables), the parts (<code dir="auto">data-part</code> names), their states, and the page’s own attributes. <a href="/hadal/docs/v0.31.0/extensions/themes/">../themes.md</a> is the guide. <code dir="auto">web/theme-surface.js</code> lists the tokens and parts, and <code dir="auto">test/theme-surface.test.ts</code> checks that each one is still there.</p>
+<p>This page is the one full list of the CSS names HADAL keeps. Every name on it is there since 0.14.0, the first release with themes; a later one says since when. Everything else in the app’s CSS and markup (class names, the order of elements) may change in any release.</p>
+<div class="sl-heading-wrapper level-h2"><h2 id="extensions-css-names">Extensions’ CSS names</h2><a class="sl-anchor-link" href="#extensions-css-names"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Extensions’ CSS names”</span></a></div>
+<p>The CSS names extensions may use are a subset of this page: the tokens <code dir="auto">--text</code>, <code dir="auto">--muted</code>, <code dir="auto">--accent</code>, <code dir="auto">--bg</code>, <code dir="auto">--card</code>, <code dir="auto">--line</code>, <code dir="auto">--err</code>, <code dir="auto">--warn</code>, and <code dir="auto">--ok</code>, and the classes <code dir="auto">button</code> (with <code dir="auto">primary</code>), <code dir="auto">error-box</code>, <code dir="auto">muted</code>, <code dir="auto">small</code>, <code dir="auto">mono</code>, and <code dir="auto">setting</code>. A theme that changes those tokens changes extensions’ pages with the app.</p>
+<div class="sl-heading-wrapper level-h2"><h2 id="tokens">Tokens</h2><a class="sl-anchor-link" href="#tokens"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Tokens”</span></a></div>
+<p>Set them on <code dir="auto">:root</code> in a theme. Most are made from others: a theme that sets <code dir="auto">--bg</code>, <code dir="auto">--body</code>, or <code dir="auto">--accent</code> moves the ones made from them too.</p>
+<div class="sl-heading-wrapper level-h3"><h3 id="the-palette">The palette</h3><a class="sl-anchor-link" href="#the-palette"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “The palette”</span></a></div>
+<p>Set by Colors (<code dir="auto">colors.toml</code>, an Omarchy palette, or the desktop’s). A theme reads them, and may set them, though a <code dir="auto">colors.toml</code> is the better place.</p>
+<table>
+<thead>
+<tr>
+<th>Token</th>
+<th><code dir="auto">colors.toml</code> key</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code dir="auto">--o-bg</code>, <code dir="auto">--o-bg-dark</code>, <code dir="auto">--o-bg-darker</code>, <code dir="auto">--o-bg-light</code></td>
+<td><code dir="auto">background</code>, <code dir="auto">dark_background</code>, <code dir="auto">darker_background</code>, <code dir="auto">lighter_background</code></td>
+</tr>
+<tr>
+<td><code dir="auto">--o-fg</code>, <code dir="auto">--o-fg-dim</code>, <code dir="auto">--o-fg-light</code>, <code dir="auto">--o-fg-bright</code></td>
+<td><code dir="auto">foreground</code>, <code dir="auto">dark_foreground</code> (or <code dir="auto">muted</code>), <code dir="auto">light_foreground</code>, <code dir="auto">bright_foreground</code></td>
+</tr>
+<tr>
+<td><code dir="auto">--o-accent</code>, <code dir="auto">--o-selection</code></td>
+<td><code dir="auto">accent</code>, <code dir="auto">selection</code></td>
+</tr>
+<tr>
+<td><code dir="auto">--o-red</code>, <code dir="auto">--o-yellow</code>, <code dir="auto">--o-orange</code>, <code dir="auto">--o-green</code>, <code dir="auto">--o-cyan</code>, <code dir="auto">--o-blue</code>, <code dir="auto">--o-magenta</code></td>
+<td>the same names</td>
+</tr>
+</tbody>
+</table>
+<div class="sl-heading-wrapper level-h3"><h3 id="surfaces-lines-and-text">Surfaces, lines, and text</h3><a class="sl-anchor-link" href="#surfaces-lines-and-text"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Surfaces, lines, and text”</span></a></div>
+<table>
+<thead>
+<tr>
+<th>Token</th>
+<th>What</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code dir="auto">--desk</code></td>
+<td>Behind the tiled windows (<code dir="auto">--o-bg-darker</code>)</td>
+</tr>
+<tr>
+<td><code dir="auto">--bg</code>, <code dir="auto">--panel</code></td>
+<td>The windows’ ground, and the sidebar’s (<code dir="auto">--o-bg</code>)</td>
+</tr>
+<tr>
+<td><code dir="auto">--card</code>, <code dir="auto">--card-2</code></td>
+<td>Cards and fields, a little and a little more raised from <code dir="auto">--bg</code></td>
+</tr>
+<tr>
+<td><code dir="auto">--raised</code></td>
+<td>A selected segment in its track</td>
+</tr>
+<tr>
+<td><code dir="auto">--hover</code>, <code dir="auto">--pressed</code></td>
+<td>Laid over a control under the pointer, and while it is pressed</td>
+</tr>
+<tr>
+<td><code dir="auto">--scrim</code></td>
+<td>Behind a sheet</td>
+</tr>
+<tr>
+<td><code dir="auto">--code-bg</code></td>
+<td>Code blocks (<code dir="auto">--o-bg-dark</code>)</td>
+</tr>
+<tr>
+<td><code dir="auto">--line</code>, <code dir="auto">--line-strong</code></td>
+<td>Lines between things</td>
+</tr>
+<tr>
+<td><code dir="auto">--edge</code></td>
+<td>A see-through line</td>
+</tr>
+<tr>
+<td><code dir="auto">--hair</code>, <code dir="auto">--hair-2</code></td>
+<td>The 1px hairlines, and the stronger one of fields and a switch’s track</td>
+</tr>
+<tr>
+<td><code dir="auto">--text</code></td>
+<td>Titles and strong text (<code dir="auto">--o-fg-bright</code>)</td>
+</tr>
+<tr>
+<td><code dir="auto">--body</code></td>
+<td>Running text (<code dir="auto">--o-fg</code>); the surfaces and lines mix from it</td>
+</tr>
+<tr>
+<td><code dir="auto">--muted</code>, <code dir="auto">--faint</code></td>
+<td>Quieter text, and quieter still</td>
+</tr>
+</tbody>
+</table>
+<div class="sl-heading-wrapper level-h3"><h3 id="accent-and-status">Accent and status</h3><a class="sl-anchor-link" href="#accent-and-status"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Accent and status”</span></a></div>
+<table>
+<thead>
+<tr>
+<th>Token</th>
+<th>What</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code dir="auto">--accent</code></td>
+<td>The accent (<code dir="auto">--o-accent</code>)</td>
+</tr>
+<tr>
+<td><code dir="auto">--accent-2</code></td>
+<td>A second accent, for what a theme draws in two colors (<code dir="auto">--spark</code>). The app uses none</td>
+</tr>
+<tr>
+<td><code dir="auto">--accent-fill</code>, <code dir="auto">--accent-ink</code></td>
+<td>The accent under text (buttons, badges), and the text on it</td>
+</tr>
+<tr>
+<td><code dir="auto">--accent-soft</code>, <code dir="auto">--accent-line</code></td>
+<td>The accent as a soft fill, and as a line</td>
+</tr>
+<tr>
+<td><code dir="auto">--focus-ring</code></td>
+<td>The keyboard’s focus ring (<code dir="auto">--accent</code>). Change its color; keep the ring</td>
+</tr>
+<tr>
+<td><code dir="auto">--spark</code>, <code dir="auto">--brand</code></td>
+<td>The second color of loaders and thoughts; the mark</td>
+</tr>
+<tr>
+<td><code dir="auto">--ok</code>, <code dir="auto">--ok-soft</code></td>
+<td>Done, worked</td>
+</tr>
+<tr>
+<td><code dir="auto">--warn</code>, <code dir="auto">--warn-soft</code>, <code dir="auto">--warn-line</code></td>
+<td>Waits for you, needs a look</td>
+</tr>
+<tr>
+<td><code dir="auto">--err</code>, <code dir="auto">--err-soft</code>, <code dir="auto">--err-line</code></td>
+<td>Failed</td>
+</tr>
+<tr>
+<td><code dir="auto">--hl-kw</code>, <code dir="auto">--hl-str</code>, <code dir="auto">--hl-num</code>, <code dir="auto">--hl-fn</code>, <code dir="auto">--hl-type</code>, <code dir="auto">--hl-op</code>, <code dir="auto">--hl-tag</code></td>
+<td>Code’s colors: keywords, strings, numbers, functions, types, operators, tags</td>
+</tr>
+</tbody>
+</table>
+<div class="sl-heading-wrapper level-h3"><h3 id="type-corners-space-shadows-motion">Type, corners, space, shadows, motion</h3><a class="sl-anchor-link" href="#type-corners-space-shadows-motion"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Type, corners, space, shadows, motion”</span></a></div>
+<table>
+<thead>
+<tr>
+<th>Token</th>
+<th>Default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code dir="auto">--sans</code>, <code dir="auto">--mono</code></td>
+<td>Geist for words; JetBrains Mono for code, paths, counts, keys. The app’s other fonts a theme can name: <a href="/hadal/docs/v0.31.0/extensions/themes/">themes.md</a></td>
+</tr>
+<tr>
+<td><code dir="auto">--ligatures</code></td>
+<td><code dir="auto">none</code>: no ligatures, as in a terminal. <code dir="auto">contextual</code> turns on a font’s <code dir="auto">calt</code>; <code dir="auto">normal</code>, all its usual ones</td>
+</tr>
+<tr>
+<td><code dir="auto">--r-mark</code>, <code dir="auto">--r-tag</code>, <code dir="auto">--r-seg</code>, <code dir="auto">--r-row</code>, <code dir="auto">--r-control</code></td>
+<td>2, 4, 5, 6, 7 px: state squares, tags, segments, rows, fields</td>
+</tr>
+<tr>
+<td><code dir="auto">--r-card</code>, <code dir="auto">--r-window</code>, <code dir="auto">--r-sheet</code>, <code dir="auto">--r-float</code>, <code dir="auto">--r-pill</code></td>
+<td>8, 10, 12, 12, 999 px: cards, windows, sheets, Lantern, pills</td>
+</tr>
+<tr>
+<td><code dir="auto">--radius</code></td>
+<td>A control’s corner that names none (<code dir="auto">--r-control</code>)</td>
+</tr>
+<tr>
+<td><code dir="auto">--gap-out</code>, <code dir="auto">--gap-in</code>, <code dir="auto">--border</code></td>
+<td>8, 4, 1 px: the tiled windows’ gaps and border</td>
+</tr>
+<tr>
+<td><code dir="auto">--window-border</code>, <code dir="auto">--window-border-active</code></td>
+<td>A tiled window’s border color (<code dir="auto">--hair</code>), and the one in focus (<code dir="auto">--accent-line</code>)</td>
+</tr>
+<tr>
+<td><code dir="auto">--window-ring</code></td>
+<td>The shadow around the window in focus (<code dir="auto">0 0 0 3px var(--accent-soft)</code>)</td>
+</tr>
+<tr>
+<td><code dir="auto">--space-x</code>, <code dir="auto">--space-y</code>, <code dir="auto">--leading</code></td>
+<td>Density’s scale of room (1, 1) and the conversation’s line height (1.65)</td>
+</tr>
+<tr>
+<td><code dir="auto">--transcript-width</code>, <code dir="auto">--composer-width</code></td>
+<td>The conversation and the message box at their widest: <code dir="auto">clamp(720px, 72%, 1200px)</code> of the pane, and 48 px more. Set them as a share of the pane, with a floor, so phones keep their width; Appearance’s Width (Wide, Full) sets them inline over the theme’s</td>
+</tr>
+<tr>
+<td><code dir="auto">--transcript-gutter</code></td>
+<td><code dir="auto">0px</code>: room before the conversation’s turns, for a column of a theme’s own</td>
+</tr>
+<tr>
+<td><code dir="auto">--timeline-x</code>, <code dir="auto">--step-mark-size</code>, <code dir="auto">--step-gap</code></td>
+<td>22.5, 19, 10 px: where the timeline’s rule and its marks’ centers are, the marks’ size, and the gap to their words</td>
+</tr>
+<tr>
+<td><code dir="auto">--wallpaper</code></td>
+<td><code dir="auto">none</code>: what shows in the gaps between tiled windows. The desktop’s wallpaper wins when Appearance shows it</td>
+</tr>
+<tr>
+<td><code dir="auto">--sh</code>, <code dir="auto">--shadow</code>, <code dir="auto">--pop</code></td>
+<td>The shadow color; a soft lift; what floats (sheets, menus, the launcher)</td>
+</tr>
+<tr>
+<td><code dir="auto">--ease-out</code>, <code dir="auto">--ease-in-out</code>, <code dir="auto">--ease-almost</code></td>
+<td>Hyprland’s curves</td>
+</tr>
+<tr>
+<td><code dir="auto">--t-in</code>, <code dir="auto">--t-out</code>, <code dir="auto">--t-fade</code>, <code dir="auto">--t-border</code>, <code dir="auto">--t-hover</code></td>
+<td>410, 150, 175, 540, 140 ms</td>
+</tr>
+<tr>
+<td><code dir="auto">--ease-spring</code>, <code dir="auto">--ease-glide</code>, <code dir="auto">--ease-exit</code></td>
+<td>Fluid motion’s curves: a spring that settles with a 2% overshoot (a <code dir="auto">linear()</code> curve), a glide to rest with none, and a quick exit (since 0.20.0)</td>
+</tr>
+<tr>
+<td><code dir="auto">--t-spring</code>, <code dir="auto">--t-glide</code>, <code dir="auto">--t-exit</code>, <code dir="auto">--stagger</code></td>
+<td>560, 420, 150 ms, and 24 ms between staggered arrivals: Fluid motion’s (since 0.20.0)</td>
+</tr>
+</tbody>
+</table>
+<p>Most corners in the app are these tokens, some a pixel or two from one (<code dir="auto">calc(var(--r-row) - 1px)</code>), so they follow when a theme changes the scale. The timeline’s rule, marks, and what shows under each step all place themselves from <code dir="auto">--timeline-x</code>, <code dir="auto">--step-mark-size</code>, and <code dir="auto">--step-gap</code>, so a theme that moves the marks moves them all.</p>
+<div class="sl-heading-wrapper level-h3"><h3 id="set-by-the-person">Set by the person</h3><a class="sl-anchor-link" href="#set-by-the-person"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Set by the person”</span></a></div>
+<p>Read them; a theme cannot change them, as they are each person’s choice in Appearance.</p>
+<table>
+<thead>
+<tr>
+<th>Token</th>
+<th>What</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code dir="auto">--text-size</code></td>
+<td>The conversation’s text size, 10 to 32 px (13 to 17 before 0.20.0)</td>
+</tr>
+<tr>
+<td><code dir="auto">--sidebar-w</code></td>
+<td>The open sidebar’s width, as dragged (set as the drag ends)</td>
+</tr>
+<tr>
+<td><code dir="auto">--transcript-width</code>, <code dir="auto">--composer-width</code></td>
+<td>Only with Width set to Wide or Full: then they are inline, and win over the theme’s</td>
+</tr>
+</tbody>
+</table>
+<div class="sl-heading-wrapper level-h2"><h2 id="parts">Parts</h2><a class="sl-anchor-link" href="#parts"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Parts”</span></a></div>
+<p>Each is a <code dir="auto">data-part</code> attribute. Some elements have two (<code dir="auto">data-part="composer-button stop-button"</code>), so select with <code dir="auto">~=</code>: <code dir="auto">[data-part~="name"]</code>.</p>
+<div class="sl-heading-wrapper level-h3"><h3 id="the-frame">The frame</h3><a class="sl-anchor-link" href="#the-frame"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “The frame”</span></a></div>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>What</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code dir="auto">app</code></td>
+<td>The whole layout: the sidebar, the conversation, and the panels beside it, in a row</td>
+</tr>
+<tr>
+<td><code dir="auto">boot</code></td>
+<td>The screen while the app starts</td>
+</tr>
+<tr>
+<td><code dir="auto">brand-mark</code></td>
+<td>The mark: on the rail, and on the boot screen</td>
+</tr>
+<tr>
+<td><code dir="auto">sidebar</code></td>
+<td>The rail and the session list, on wide screens</td>
+</tr>
+<tr>
+<td><code dir="auto">drawer</code></td>
+<td>The rail and the session list sliding in, on narrow screens</td>
+</tr>
+<tr>
+<td><code dir="auto">rail</code>, <code dir="auto">rail-button</code></td>
+<td>The column of buttons, and each of them (an extension’s too)</td>
+</tr>
+<tr>
+<td><code dir="auto">rail-needs</code></td>
+<td>The warning-colored count on the Sessions button: how many sessions need you (since 0.27.0)</td>
+</tr>
+<tr>
+<td><code dir="auto">rail-place</code></td>
+<td>A group of the rail’s buttons (since 0.29.0): <code dir="auto">data-place</code> is <code dir="auto">agents</code>, <code dir="auto">activity</code>, <code dir="auto">capabilities</code>, or <code dir="auto">you</code></td>
+</tr>
+<tr>
+<td><code dir="auto">session-list</code>, <code dir="auto">session-list-title</code></td>
+<td>The session list, and its title (“Sessions”)</td>
+</tr>
+<tr>
+<td><code dir="auto">session-search</code></td>
+<td>The search field</td>
+</tr>
+<tr>
+<td><code dir="auto">session-filter</code></td>
+<td>An extension’s filter button in the search field (<code dir="auto">data-state="on"</code> while it narrows the list) (since 0.20.0)</td>
+</tr>
+<tr>
+<td><code dir="auto">session-tabs</code></td>
+<td>Priority, Recent, Folders, and Archived (an icon)</td>
+</tr>
+<tr>
+<td><code dir="auto">session-tab</code>, <code dir="auto">session-tab-count</code></td>
+<td>One tab; and Priority’s count of the sessions that need you (since 0.27.0)</td>
+</tr>
+<tr>
+<td><code dir="auto">segment-thumb</code></td>
+<td>What slides under the chosen segment, in the session tabs and other segmented controls. The app sets its place and width (<code dir="auto">transform</code> and <code dir="auto">width</code>, or <code dir="auto">height</code> in a column); leave those to it</td>
+</tr>
+<tr>
+<td><code dir="auto">session-group</code>, <code dir="auto">session-group-head</code></td>
+<td>A group of rows (a day, a folder, a Priority group), and its head, which folds it; Priority’s Needs you does not fold, and its head is not a button</td>
+</tr>
+<tr>
+<td><code dir="auto">session-group-bar</code>, <code dir="auto">session-group-action</code></td>
+<td>In Priority, a group’s head with its button beside it (Dismiss N failed, Mark all read), and that button (since 0.27.0)</td>
+</tr>
+<tr>
+<td><code dir="auto">session-clear</code>, <code dir="auto">session-more</code></td>
+<td>In Priority, the line “Nothing needs you”, and Show N more under Needs you (since 0.27.0)</td>
+</tr>
+<tr>
+<td><code dir="auto">session-group-name</code>, <code dir="auto">session-group-count</code></td>
+<td>The head’s name, and its count</td>
+</tr>
+<tr>
+<td><code dir="auto">session-row</code></td>
+<td>One session’s line</td>
+</tr>
+<tr>
+<td><code dir="auto">session-button</code></td>
+<td>The row’s button: its square, title, and what is on its right</td>
+</tr>
+<tr>
+<td><code dir="auto">session-mark</code></td>
+<td>A session’s square, in its folder’s color, in the shape of its state (the home screen’s too)</td>
+</tr>
+<tr>
+<td><code dir="auto">session-limit</code></td>
+<td>In Priority’s Working group, the clock pill with the time a usage limit clears (since 0.27.0)</td>
+</tr>
+<tr>
+<td><code dir="auto">session-quick</code>, <code dir="auto">session-review</code>, <code dir="auto">session-dismiss</code>, <code dir="auto">session-read</code></td>
+<td>In Priority, the button at the right of a row: Review (a call waits), Dismiss (a failure), and Mark read on hover (since 0.27.0)</td>
+</tr>
+<tr>
+<td><code dir="auto">session-ask</code>, <code dir="auto">session-ask-command</code>, <code dir="auto">session-ask-reason</code></td>
+<td>The call open in a row of Needs you, its command, and why the guard asks (since 0.27.0)</td>
+</tr>
+<tr>
+<td><code dir="auto">session-deny</code>, <code dir="auto">session-decline</code>, <code dir="auto">session-allow</code>, <code dir="auto">session-ask-open</code></td>
+<td>That call’s buttons (since 0.27.0)</td>
+</tr>
+<tr>
+<td><code dir="auto">session-branches</code></td>
+<td>The lines to a session that another one started</td>
+</tr>
+<tr>
+<td><code dir="auto">session-chips</code>, <code dir="auto">session-chip</code></td>
+<td>The chips that extensions put under a row’s title, and each of them (since 0.20.0)</td>
+</tr>
+<tr>
+<td><code dir="auto">home</code></td>
+<td>The home screen on wide screens</td>
+</tr>
+<tr>
+<td><code dir="auto">home-envs</code>, <code dir="auto">home-env</code></td>
+<td>Its environments (the Atlas, since 0.29.0): the grid, and each plate (<code dir="auto">data-light</code>: <code dir="auto">busy</code>, <code dir="auto">warn</code>, <code dir="auto">idle</code>)</td>
+</tr>
+<tr>
+<td><code dir="auto">home-env-head</code>, <code dir="auto">home-env-new</code></td>
+<td>A plate’s head (the light, the folder, a <code dir="auto">local</code> seal), and its New session button</td>
+</tr>
+<tr>
+<td><code dir="auto">home-env-readout</code>, <code dir="auto">home-env-session</code></td>
+<td>A plate’s readout (sessions, working, waiting, last) and each of its latest sessions</td>
+</tr>
+<tr>
+<td><code dir="auto">home-needs</code></td>
+<td>Needs you: the sessions across environments that wait for you or failed (since 0.29.0)</td>
+</tr>
+<tr>
+<td><code dir="auto">home-actions</code></td>
+<td>Its buttons</td>
+</tr>
+<tr>
+<td><code dir="auto">home-menu</code></td>
+<td>Its menu button, top right: the menu without a session’s items</td>
+</tr>
+<tr>
+<td><code dir="auto">home-recent</code>, <code dir="auto">home-heading</code>, <code dir="auto">home-recent-row</code>, <code dir="auto">home-recent-key</code></td>
+<td>Jump back in: the list, its heading (also Needs you’s), each session, and the number that opens it</td>
+</tr>
+<tr>
+<td><code dir="auto">home-list</code></td>
+<td>The session list as a phone’s home screen</td>
+</tr>
+<tr>
+<td><code dir="auto">pane</code></td>
+<td>The conversation’s window (or the subagents board, or an extension’s page)</td>
+</tr>
+<tr>
+<td><code dir="auto">topbar</code>, <code dir="auto">topbar-title</code>, <code dir="auto">topbar-sub</code></td>
+<td>The conversation’s title bar, its title, and the line under it (folder, branch)</td>
+</tr>
+<tr>
+<td><code dir="auto">tabstrip</code>, <code dir="auto">tabstrip-tab</code>, <code dir="auto">tabstrip-name</code></td>
+<td>The session tabs above the title bar: the strip, each tab (<code dir="auto">data-state</code>, its <code dir="auto">--folder</code> color), and its name</td>
+</tr>
+</tbody>
+</table>
+<div class="sl-heading-wrapper level-h3"><h3 id="the-conversation">The conversation</h3><a class="sl-anchor-link" href="#the-conversation"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “The conversation”</span></a></div>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>What</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code dir="auto">transcript</code></td>
+<td>The column of turns</td>
+</tr>
+<tr>
+<td><code dir="auto">prompt-row</code></td>
+<td>The row a person’s message stands in</td>
+</tr>
+<tr>
+<td><code dir="auto">prompt</code></td>
+<td>A person’s message</td>
+</tr>
+<tr>
+<td><code dir="auto">prompt-head</code>, <code dir="auto">author-mark</code>, <code dir="auto">prompt-author</code></td>
+<td>Its head: who sent it and when; their initials; their name</td>
+</tr>
+<tr>
+<td><code dir="auto">prompt-text</code></td>
+<td>What it says (its skill chip, words, and files)</td>
+</tr>
+<tr>
+<td><code dir="auto">linked-head</code>, <code dir="auto">linked-mark</code>, <code dir="auto">linked-name</code></td>
+<td>A linked session’s message (<code dir="auto">data-from</code> <code dir="auto">linked</code>): its head, square mark, session name (since 0.28.0)</td>
+</tr>
+<tr>
+<td><code dir="auto">linked-open</code>, <code dir="auto">linked-body</code>, <code dir="auto">linked-more</code></td>
+<td>Its Open button, its text as Markdown, and Show all on a long one (since 0.28.0)</td>
+</tr>
+<tr>
+<td><code dir="auto">presented-input</code>, <code dir="auto">presented-head</code></td>
+<td>An extension’s input (<code dir="auto">web.presentEntry</code>), folded: its card and the line that opens it (since 0.28.0)</td>
+</tr>
+<tr>
+<td><code dir="auto">presented-chevron</code>, <code dir="auto">presented-tag</code></td>
+<td>That line’s chevron; the input’s label in its head, when shown open (since 0.28.0)</td>
+</tr>
+<tr>
+<td><code dir="auto">presented-more</code></td>
+<td>The button beside that line that opens its message sheet (since 0.28.0)</td>
+</tr>
+<tr>
+<td><code dir="auto">presented-choice</code></td>
+<td>In its message sheet: Show, Fold, and Hide for every input of its kind (since 0.28.0)</td>
+</tr>
+<tr>
+<td><code dir="auto">reply</code></td>
+<td>HADAL’s answer</td>
+</tr>
+<tr>
+<td><code dir="auto">reply-quote</code></td>
+<td>The passage a reply quotes, at the top of a message (since 0.27.0)</td>
+</tr>
+<tr>
+<td><code dir="auto">reply-actions</code></td>
+<td>The row under an answer: react, discuss, pin, copy</td>
+</tr>
+<tr>
+<td><code dir="auto">activity</code>, <code dir="auto">activity-head</code>, <code dir="auto">activity-chevron</code></td>
+<td>A group of what HADAL did, its head (what it did, how long), and the chevron that opens it</td>
+</tr>
+<tr>
+<td><code dir="auto">timeline</code></td>
+<td>The open group’s steps, on a rule</td>
+</tr>
+<tr>
+<td><code dir="auto">timeline-earlier</code></td>
+<td>Above a long group’s newest steps: shows the earlier ones</td>
+</tr>
+<tr>
+<td><code dir="auto">thinking</code>, <code dir="auto">tool-call</code></td>
+<td>A step: a thought, a tool call</td>
+</tr>
+<tr>
+<td><code dir="auto">step-head</code>, <code dir="auto">step-mark</code>, <code dir="auto">step-label</code></td>
+<td>A step’s line, its mark on the rule, and its name</td>
+</tr>
+<tr>
+<td><code dir="auto">step-detail</code></td>
+<td>What a step shows under its line: what it made, and its input and output</td>
+</tr>
+<tr>
+<td><code dir="auto">approval</code></td>
+<td>A call that waits for someone to allow it</td>
+</tr>
+<tr>
+<td><code dir="auto">live-line</code>, <code dir="auto">live-mark</code></td>
+<td>The line that says what HADAL does now, and its dot</td>
+</tr>
+<tr>
+<td><code dir="auto">live-limit</code>, <code dir="auto">live-retry</code></td>
+<td>In that line while HADAL waits for a provider’s limit to clear: when it tries next, and Retry now (since 0.21.0)</td>
+</tr>
+<tr>
+<td><code dir="auto">code-block</code>, <code dir="auto">code-head</code></td>
+<td>A code block in a reply, and its bar (language, Copy)</td>
+</tr>
+<tr>
+<td><code dir="auto">inline-code</code></td>
+<td>Code in a line of words, in a reply</td>
+</tr>
+</tbody>
+</table>
+<div class="sl-heading-wrapper level-h3"><h3 id="the-composer">The composer</h3><a class="sl-anchor-link" href="#the-composer"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “The composer”</span></a></div>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>What</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code dir="auto">composer</code></td>
+<td>All of it, under the conversation</td>
+</tr>
+<tr>
+<td><code dir="auto">dock</code></td>
+<td>What sits above the message box: the queue and the bars</td>
+</tr>
+<tr>
+<td><code dir="auto">subagents-bar</code></td>
+<td>The subagents’ bar</td>
+</tr>
+<tr>
+<td><code dir="auto">message-box</code></td>
+<td>The box you type in, with its buttons</td>
+</tr>
+<tr>
+<td><code dir="auto">quote-strip</code></td>
+<td>Above the box: the passage a reply quotes, with a button to remove it (since 0.27.0)</td>
+</tr>
+<tr>
+<td><code dir="auto">composer-tools</code></td>
+<td>The row of buttons in it</td>
+</tr>
+<tr>
+<td><code dir="auto">composer-button</code></td>
+<td>Each of its own buttons: Places, Attach, Plan, the mic, Steer and Queue, Stop, and an extension’s button (since 0.19.0)</td>
+</tr>
+<tr>
+<td><code dir="auto">plan-chip</code>, <code dir="auto">mode-switch</code>, <code dir="auto">stop-button</code></td>
+<td>Plan, Steer and Queue, and Stop, each also a <code dir="auto">composer-button</code></td>
+</tr>
+<tr>
+<td><code dir="auto">model-chip</code></td>
+<td>The model’s button</td>
+</tr>
+<tr>
+<td><code dir="auto">send-button</code></td>
+<td>Send</td>
+</tr>
+<tr>
+<td><code dir="auto">status-line</code></td>
+<td>The line under the box: who is here, context, cost</td>
+</tr>
+<tr>
+<td><code dir="auto">status-item</code></td>
+<td>An extension’s item in it, with <code dir="auto">data-module</code> naming its module (since 0.19.0)</td>
+</tr>
+</tbody>
+</table>
+<div class="sl-heading-wrapper level-h3"><h3 id="layers-over-the-app">Layers over the app</h3><a class="sl-anchor-link" href="#layers-over-the-app"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Layers over the app”</span></a></div>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>What</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code dir="auto">scrim</code></td>
+<td>What a sheet, the launcher, or the drawer sits in, over the app. <code dir="auto">data-for</code> says which: <code dir="auto">sheet</code>, <code dir="auto">launcher</code>, <code dir="auto">drawer</code></td>
+</tr>
+<tr>
+<td><code dir="auto">sheet</code></td>
+<td>A sheet: a bottom sheet on phones, a window on wide screens. <code dir="auto">data-sheet</code> says which (<code dir="auto">appearance</code>, <code dir="auto">menu</code>, <code dir="auto">model</code>, …; <code dir="auto">ext</code> for an extension’s)</td>
+</tr>
+<tr>
+<td><code dir="auto">sheet-head</code>, <code dir="auto">sheet-body</code></td>
+<td>Its title bar, and what it holds</td>
+</tr>
+<tr>
+<td><code dir="auto">menu</code></td>
+<td>The menu, on wide screens (it is the sheet <code dir="auto">menu</code> on phones)</td>
+</tr>
+<tr>
+<td><code dir="auto">session-menu</code></td>
+<td>The right-click menu on a session row (since 0.27.0)</td>
+</tr>
+<tr>
+<td><code dir="auto">quote-reply-button</code></td>
+<td>The pill that shows over selected text, with Reply and (with Lantern on) Ask Lantern (since 0.27.0)</td>
+</tr>
+<tr>
+<td><code dir="auto">launcher</code></td>
+<td>The launcher (Ctrl/⌘+K)</td>
+</tr>
+<tr>
+<td><code dir="auto">launcher-input</code>, <code dir="auto">launcher-filters</code></td>
+<td>Its search field, and the search types under it</td>
+</tr>
+<tr>
+<td><code dir="auto">launcher-group</code>, <code dir="auto">launcher-row</code></td>
+<td>A group’s heading, and each result</td>
+</tr>
+<tr>
+<td><code dir="auto">notices</code>, <code dir="auto">notice</code></td>
+<td>The notices, and each one</td>
+</tr>
+</tbody>
+</table>
+<div class="sl-heading-wrapper level-h3"><h3 id="panels">Panels</h3><a class="sl-anchor-link" href="#panels"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Panels”</span></a></div>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>What</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code dir="auto">people-panel</code></td>
+<td>People: who is here, the side chat</td>
+</tr>
+<tr>
+<td><code dir="auto">peeks</code>, <code dir="auto">peek-tile</code></td>
+<td>The peek tiles’ column or strip, and each tile</td>
+</tr>
+<tr>
+<td><code dir="auto">files-panel</code></td>
+<td>The Files tile</td>
+</tr>
+<tr>
+<td><code dir="auto">browser-panel</code></td>
+<td>The Browser panel</td>
+</tr>
+<tr>
+<td><code dir="auto">pip</code></td>
+<td>Lantern’s panel</td>
+</tr>
+<tr>
+<td><code dir="auto">subagents-board</code></td>
+<td>The subagents board</td>
+</tr>
+<tr>
+<td><code dir="auto">running-board</code></td>
+<td>The Running now board</td>
+</tr>
+<tr>
+<td><code dir="auto">running-timeline</code></td>
+<td>Its Coming up timeline</td>
+</tr>
+<tr>
+<td><code dir="auto">running-needs</code></td>
+<td>Its Needs you list</td>
+</tr>
+<tr>
+<td><code dir="auto">running-next</code></td>
+<td>Its Next up list</td>
+</tr>
+<tr>
+<td><code dir="auto">running-schedule</code></td>
+<td>The schedule selected on it</td>
+</tr>
+<tr>
+<td><code dir="auto">extension-page</code></td>
+<td>An extension’s page, with <code dir="auto">data-module</code> naming its module</td>
+</tr>
+<tr>
+<td><code dir="auto">extension-panel</code></td>
+<td>An extension’s panel, with <code dir="auto">data-module</code> naming its module (since 0.19.0)</td>
+</tr>
+<tr>
+<td><code dir="auto">diff</code></td>
+<td>A diff, in a tool call, a reply, or the review</td>
+</tr>
+<tr>
+<td><code dir="auto">sign-in</code></td>
+<td>The sign-in screen</td>
+</tr>
+</tbody>
+</table>
+<div class="sl-heading-wrapper level-h2"><h2 id="states">States</h2><a class="sl-anchor-link" href="#states"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “States”</span></a></div>
+<table>
+<thead>
+<tr>
+<th>Where</th>
+<th>Attribute</th>
+<th>Values</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code dir="auto">rail-button</code></td>
+<td><code dir="auto">data-state</code></td>
+<td><code dir="auto">open</code> while what it opens shows, <code dir="auto">busy</code> while work it counts goes on; both, or none. Select with <code dir="auto">~=</code></td>
+</tr>
+<tr>
+<td><code dir="auto">session-row</code></td>
+<td><code dir="auto">data-state</code></td>
+<td><code dir="auto">working</code>, <code dir="auto">waiting</code> (for you), <code dir="auto">limited</code> (waiting for a provider’s limit to clear, since 0.21.0), <code dir="auto">failed</code>, <code dir="auto">done</code> (since you looked), <code dir="auto">idle</code></td>
+</tr>
+<tr>
+<td><code dir="auto">peek-tile</code></td>
+<td><code dir="auto">data-state</code></td>
+<td>The same as <code dir="auto">session-row</code>’s, but without <code dir="auto">failed</code></td>
+</tr>
+<tr>
+<td><code dir="auto">session-button</code></td>
+<td><code dir="auto">aria-current</code></td>
+<td><code dir="auto">page</code> on the open session’s</td>
+</tr>
+<tr>
+<td><code dir="auto">session-group-head</code>, <code dir="auto">activity-head</code>, <code dir="auto">step-head</code></td>
+<td><code dir="auto">aria-expanded</code></td>
+<td><code dir="auto">true</code> while open; none on Priority’s Needs you head, which does not fold</td>
+</tr>
+<tr>
+<td><code dir="auto">activity</code></td>
+<td><code dir="auto">data-state</code></td>
+<td><code dir="auto">open</code> while open</td>
+</tr>
+<tr>
+<td><code dir="auto">presented-input</code></td>
+<td><code dir="auto">data-state</code></td>
+<td><code dir="auto">open</code> while open; its <code dir="auto">presented-head</code> has <code dir="auto">aria-expanded</code> <code dir="auto">true</code> (since 0.28.0)</td>
+</tr>
+<tr>
+<td><code dir="auto">prompt-row</code></td>
+<td><code dir="auto">data-entry-kind</code></td>
+<td>The input’s kind (<code dir="auto">x.&lt;module&gt;.&lt;name&gt;</code>) on one an extension presents (since 0.28.0)</td>
+</tr>
+<tr>
+<td><code dir="auto">tool-call</code></td>
+<td><code dir="auto">data-state</code></td>
+<td><code dir="auto">running</code>, <code dir="auto">ok</code>, <code dir="auto">failed</code>, <code dir="auto">waiting</code> (for approval), <code dir="auto">denied</code>, <code dir="auto">stopped</code></td>
+</tr>
+<tr>
+<td><code dir="auto">prompt</code></td>
+<td><code dir="auto">data-from</code></td>
+<td><code dir="auto">me</code>, <code dir="auto">person</code> (someone else), <code dir="auto">linked</code> (a linked session), <code dir="auto">other</code> (HADAL’s schedule, the main agent, a watch or a webhook)</td>
+</tr>
+<tr>
+<td><code dir="auto">send-button</code></td>
+<td><code dir="auto">data-state</code></td>
+<td><code dir="auto">ready</code> when there is something to send</td>
+</tr>
+<tr>
+<td><code dir="auto">sheet</code></td>
+<td><code dir="auto">data-sheet</code>, <code dir="auto">data-size</code></td>
+<td>The sheet’s type; <code dir="auto">wide</code> for a wide one</td>
+</tr>
+<tr>
+<td><code dir="auto">sheet</code>, <code dir="auto">launcher</code>, <code dir="auto">drawer</code></td>
+<td><code dir="auto">data-state</code></td>
+<td><code dir="auto">closing</code> while it goes</td>
+</tr>
+<tr>
+<td><code dir="auto">scrim</code></td>
+<td><code dir="auto">data-for</code></td>
+<td><code dir="auto">sheet</code>, <code dir="auto">launcher</code>, <code dir="auto">drawer</code></td>
+</tr>
+<tr>
+<td><code dir="auto">launcher-row</code></td>
+<td><code dir="auto">aria-selected</code></td>
+<td><code dir="auto">true</code> on the one Enter opens</td>
+</tr>
+<tr>
+<td>Other buttons and tabs</td>
+<td><code dir="auto">aria-pressed</code>, <code dir="auto">aria-expanded</code>, <code dir="auto">aria-selected</code></td>
+<td>As accessibility needs them</td>
+</tr>
+</tbody>
+</table>
+<div class="sl-heading-wrapper level-h2"><h2 id="the-page">The page</h2><a class="sl-anchor-link" href="#the-page"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “The page”</span></a></div>
+<p>On <code dir="auto">&lt;html&gt;</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Attribute</th>
+<th>Values</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code dir="auto">data-mode</code></td>
+<td><code dir="auto">dark</code> or <code dir="auto">light</code>: the colors’ mode</td>
+</tr>
+<tr>
+<td><code dir="auto">data-theme</code></td>
+<td>The theme in use: <code dir="auto">pocket</code>, or a theme folder’s id</td>
+</tr>
+<tr>
+<td><code dir="auto">data-colors</code></td>
+<td>The colors in use: <code dir="auto">desktop</code>, a palette’s id, or a folder’s (<code dir="auto">id</code>, <code dir="auto">id@dark</code>, <code dir="auto">id@light</code>)</td>
+</tr>
+<tr>
+<td><code dir="auto">data-tiling</code></td>
+<td><code dir="auto">on</code> or <code dir="auto">off</code>: tiled windows on wide screens</td>
+</tr>
+<tr>
+<td><code dir="auto">data-rail</code></td>
+<td><code dir="auto">on</code> when the sidebar is folded to the rail</td>
+</tr>
+<tr>
+<td><code dir="auto">data-width</code></td>
+<td><code dir="auto">comfortable</code> (the theme’s width), <code dir="auto">wide</code>, or <code dir="auto">full</code>: Appearance’s Width. With <code dir="auto">wide</code> or <code dir="auto">full</code>, the widths are the person’s; a theme that lays things out by the column’s width reads this, as <code dir="auto">:root[data-width="full"]</code></td>
+</tr>
+<tr>
+<td><code dir="auto">data-density</code></td>
+<td><code dir="auto">comfortable</code>, <code dir="auto">compact</code>, or <code dir="auto">tight</code></td>
+</tr>
+<tr>
+<td><code dir="auto">data-motion</code></td>
+<td><code dir="auto">full</code>, <code dir="auto">reduced</code>, or <code dir="auto">fluid</code> (since 0.20.0): Appearance’s Motion. Auto gives <code dir="auto">full</code> or <code dir="auto">reduced</code>; <code dir="auto">fluid</code> is chosen only. With <code dir="auto">fluid</code>, <code dir="auto">--ease-out</code> is <code dir="auto">--ease-glide</code>, and a theme that wants motion for both writes <code dir="auto">:root:not([data-motion="reduced"])</code></td>
+</tr>
+<tr>
+<td><code dir="auto">data-focus</code></td>
+<td>The window in focus: <code dir="auto">pane</code> (the conversation’s, at first), <code dir="auto">sidebar</code>, <code dir="auto">peeks</code>, <code dir="auto">people-panel</code>, <code dir="auto">browser-panel</code>, <code dir="auto">files-panel</code>, or <code dir="auto">extension-panel</code> (since 0.19.0): the window’s part name. The app draws the focus only on wide screens with tiling on: <code dir="auto">:root[data-tiling="on"][data-focus="sidebar"] [data-part~="sidebar"]</code></td>
+</tr>
+</tbody>
+</table>
+<p>Widths: below 700 px is the phone layout (sheets from the bottom, one screen at a time); the sidebar shows from 960 px; from 1100 px the Files tile and the Browser panel sit beside the conversation.</p>
+<div class="sl-heading-wrapper level-h2"><h2 id="pseudo-elements-the-app-uses">Pseudo-elements the app uses</h2><a class="sl-anchor-link" href="#pseudo-elements-the-app-uses"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Pseudo-elements the app uses”</span></a></div>
+<p>A part’s <code dir="auto">::before</code> and <code dir="auto">::after</code> are a theme’s to use, except these, which the app draws (some are tap areas, larger than what shows). Use the other one, or a child:</p>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>The app’s</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code dir="auto">session-group-head</code></td>
+<td><code dir="auto">::after</code>: its tap area on touch screens</td>
+</tr>
+<tr>
+<td><code dir="auto">session-mark</code></td>
+<td><code dir="auto">::before</code>: the square that steps while the session works</td>
+</tr>
+<tr>
+<td><code dir="auto">session-review</code>, <code dir="auto">session-dismiss</code></td>
+<td><code dir="auto">::before</code>: their tap areas (since 0.27.0)</td>
+</tr>
+<tr>
+<td><code dir="auto">session-group-action</code></td>
+<td><code dir="auto">::before</code>: its tap area on touch screens (since 0.27.0)</td>
+</tr>
+<tr>
+<td><code dir="auto">timeline</code></td>
+<td><code dir="auto">::before</code>: the rule</td>
+</tr>
+<tr>
+<td><code dir="auto">composer-button</code>, <code dir="auto">model-chip</code>, <code dir="auto">send-button</code></td>
+<td><code dir="auto">::before</code>: their tap areas on phones; the mic’s <code dir="auto">::after</code> while it listens</td>
+</tr>
+<tr>
+<td><code dir="auto">notice</code></td>
+<td><code dir="auto">::after</code>: the bar that counts down</td>
+</tr>
+</tbody>
+</table>
+<p>What is inside a part (its children without a part of their own) may use its pseudo-elements in any release.</p>
+<div class="sl-heading-wrapper level-h2"><h2 id="layers">Layers</h2><a class="sl-anchor-link" href="#layers"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Layers”</span></a></div>
+<p><code dir="auto">@layer pocket, palette, theme;</code>: the app’s CSS and extensions’ stylesheets, then the colors, then the theme. Later layers win over earlier ones, whatever the selectors’ specificity, and in every condition: a theme’s rule for a property replaces the app’s on phones, on touch screens, and on hover too. <code dir="auto">!important</code> reverses that: the app’s <code dir="auto">!important</code> rules win over a theme’s. The ones a theme is likely to meet: reduced motion, <code dir="auto">--ligatures</code> (so each <code dir="auto">font</code> shorthand cannot reset it), and fields’ 16px on touch screens (so iOS does not zoom into them); a few more keep app states whole (the resize cursor while a width is dragged, a page leaving on back, the browser’s forward button on a phone). Inline values win over all of them: the text size and the widths people drag, unless a theme marks a size <code dir="auto">!important</code>, which a theme must not do.</p>
+<div class="sl-heading-wrapper level-h2"><h2 id="changes">Changes</h2><a class="sl-anchor-link" href="#changes"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Changes”</span></a></div>
+<p>These names change by the deprecation rules of <a href="/hadal/docs/v0.31.0/extensions/policies/api-stability/#deprecation">the API policy</a>:</p>
+<ul>
+<li><strong>Additions</strong> (a new token, part, state, or value) come in any minor release, with no change to <code dir="auto">themeApi</code>. A theme that needs one sets <code dir="auto">minPocket</code> to the release that added it.</li>
+<li><strong>A rename or a removal</strong> first keeps the old name as an alias: <code dir="auto">--old: var(--new)</code> in the app’s CSS, or both names in <code dir="auto">data-part</code> (<code dir="auto">data-part="new old"</code>). The alias stays for at least one minor release and at least 90 days, from the first stable release that deprecates it, whichever is later. This page and the release notes mark it deprecated, with its replacement and its earliest removal.</li>
+<li><strong>The removal</strong> comes only in a minor release after that time, and raises <code dir="auto">themeApi</code> by one. The release notes list it under “Removed”, with what to use instead.</li>
+<li><strong>A part whose region leaves the app</strong> goes with it, in the same release, with a release note (<a href="/hadal/docs/v0.31.0/extensions/policies/api-stability/#theme-parts">A20</a>): a theme’s rules for it match nothing, and the rest of the theme works as before.</li>
+</ul>
+</div><footer class="sl-flex astro-ddtxxk7k"><div class="meta sl-flex astro-ddtxxk7k"><a href="https://github.com/T-Crypt/hadal/edit/main/docs/extensions/reference/theme-surface.md" class="sl-flex print:hidden astro-qlekgd3o"><svg aria-hidden="true" class="astro-qlekgd3o astro-hkc32dio" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.2em;"><path d="M22 7.24a1 1 0 0 0-.29-.71l-4.24-4.24a1 1 0 0 0-1.1-.22 1 1 0 0 0-.32.22l-2.83 2.83L2.29 16.05a1 1 0 0 0-.29.71V21a1 1 0 0 0 1 1h4.24a1 1 0 0 0 .76-.29l10.87-10.93L21.71 8c.1-.1.17-.2.22-.33a1 1 0 0 0 0-.24v-.14l.07-.05ZM6.83 20H4v-2.83l9.93-9.93 2.83 2.83L6.83 20ZM18.17 8.66l-2.83-2.83 1.42-1.41 2.82 2.82-1.41 1.42Z"/></svg>Edit page</a></div><div class="pagination-links print:hidden astro-b5raizh3" dir="ltr"><a href="/hadal/docs/v0.31.0/extensions/reference/command-context/" rel="prev" class="astro-b5raizh3"><svg aria-hidden="true" class="astro-b5raizh3 astro-hkc32dio" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.5rem;"><path d="M17 11H9.41l3.3-3.29a1.004 1.004 0 1 0-1.42-1.42l-5 5a1 1 0 0 0-.21.33 1 1 0 0 0 0 .76 1 1 0 0 0 .21.33l5 5a1.002 1.002 0 0 0 1.639-.325 1 1 0 0 0-.219-1.095L9.41 13H17a1 1 0 0 0 0-2Z"/></svg><span class="astro-b5raizh3">Previous<br class="astro-b5raizh3"><span class="link-title astro-b5raizh3">Command context</span></span></a><a href="/hadal/docs/v0.31.0/extensions/reference/gallery-entry/" rel="next" class="astro-b5raizh3"><svg aria-hidden="true" class="astro-b5raizh3 astro-hkc32dio" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.5rem;"><path d="M17.92 11.62a1.001 1.001 0 0 0-.21-.33l-5-5a1.003 1.003 0 1 0-1.42 1.42l3.3 3.29H7a1 1 0 0 0 0 2h7.59l-3.3 3.29a1.002 1.002 0 0 0 .325 1.639 1 1 0 0 0 1.095-.219l5-5a1 1 0 0 0 .21-.33 1 1 0 0 0 0-.76Z"/></svg><span class="astro-b5raizh3">Next<br class="astro-b5raizh3"><span class="link-title astro-b5raizh3">Gallery entry</span></span></a></div></footer><div class="versions astro-jo6i4kqk" data-versions data-site-base="/hadal/docs" data-page-version="0.31.0"><p class="version astro-jo6i4kqk">These pages describe HADAL 0.31.0. Your copy has the pages of its own version in its <code class="astro-jo6i4kqk">docs/</code>folder.</p><details class="version-menu astro-jo6i4kqk"><summary class="astro-jo6i4kqk">Version 0.31.0 (archived)</summary><ul class="astro-jo6i4kqk"><li class="astro-jo6i4kqk"><a href="/hadal/docs/v0.31.0/" aria-current="page" class="astro-jo6i4kqk">0.31.0 (this page)</a></li></ul></details></div><script type="module">var e=document.querySelector(`[data-versions]`);if(e instanceof HTMLElement){let t=e.dataset.siteBase??``,n=e.dataset.pageVersion??``,r=e.querySelector(`.version-menu`),i=r?.querySelector(`ul`);if(r instanceof HTMLDetailsElement&&i instanceof HTMLUListElement){let e=e=>{i.replaceChildren();for(let r of e.versions){let a=document.createElement(`li`),o=document.createElement(`a`),s=r===e.current,c=r===n;o.href=s&&c?`${t}/`:`${t}/v${r}/`,o.textContent=s?`${r} (current)`:c?`${r} (this page)`:r,c&&o.setAttribute(`aria-current`,`page`),a.append(o),i.append(a)}let a=r.querySelector(`summary`);a!==null&&(a.textContent=`Version ${n}${n===e.current?` (current)`:` (archived)`}`)};fetch(`${t}/versions.json`,{cache:`no-store`}).then(e=>e.ok?e.json():void 0).then(t=>{typeof t==`object`&&t&&typeof t.current==`string`&&Array.isArray(t.versions)&&t.versions.every(e=>typeof e==`string`)&&e(t)}).catch(()=>{})}}</script></div></div></main></div></div></div></div></body></html>

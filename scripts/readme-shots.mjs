@@ -1,7 +1,8 @@
-// Regenerates the two previews the README shows: `site/shots/desktop.webp` (a session on a desktop) and
-// `site/shots/chat-phone.webp` (the same session on a phone). It starts a HADAL of its own on a temporary folder with
-// the scripted model, holds one short exchange in it, renders the page in headless Chromium, and writes the files. It
-// reads no data folder, calls no real model, and shows no one's conversation. Run from the repository root:
+// Regenerates the previews the README shows: `site/shots/desktop.webp` (a session on a desktop),
+// `site/shots/desktop-light.webp` (the same session in a light palette), and `site/shots/chat-phone.webp` (the same
+// session on a phone). It starts a HADAL of its own on a temporary folder with the scripted model, holds one short
+// exchange in it, renders the page in headless Chromium, and writes the files. It reads no data folder, calls no real
+// model, and shows no one's conversation. Run from the repository root:
 //
 //   node scripts/readme-shots.mjs
 //
@@ -105,8 +106,24 @@ async function main() {
     const problems = [];
 
     for (const shot of [
-        { name: "desktop.webp", scale: 2, viewport: { height: 900, width: 1440 } },
-        { name: "chat-phone.webp", scale: 3, viewport: { height: 844, width: 390 } },
+        {
+            name: "desktop.webp",
+            theme: "hadal",
+            scale: 2,
+            viewport: { height: 900, width: 1440 },
+        },
+        {
+            name: "desktop-light.webp",
+            theme: "catppuccin-latte",
+            scale: 2,
+            viewport: { height: 900, width: 1440 },
+        },
+        {
+            name: "chat-phone.webp",
+            theme: "hadal",
+            scale: 3,
+            viewport: { height: 844, width: 390 },
+        },
     ]) {
         const context = await browser.newContext({
             deviceScaleFactor: shot.scale,
@@ -114,8 +131,15 @@ async function main() {
             viewport: shot.viewport,
         });
 
-        // Dark is the scheme HADAL ships with, and these are read on a dark README.
-        await context.addInitScript(() => localStorage.setItem("hadal.theme", "dark"));
+        // The colors are set before the first paint: "hadal" is the dark palette HADAL ships with, and
+        // "catppuccin-latte" is one of the light palettes.
+        await context.addInitScript((theme) => {
+            localStorage.setItem("pocket.appearance", JSON.stringify({ theme }));
+            localStorage.setItem(
+                "pocket.themeChosen",
+                JSON.stringify({ theme: true, look: false }),
+            );
+        }, shot.theme);
 
         const page = await context.newPage();
 

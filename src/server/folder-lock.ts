@@ -520,6 +520,17 @@ function findBwrap(): string | undefined {
     return undefined;
 }
 
+/** Where dbus-run-session is, or undefined. */
+function findDbusRunSession(): string | undefined {
+    for (const dir of [...(process.env.PATH ?? "").split(delimiter), "/usr/bin", "/bin"]) {
+        if (dir !== "" && existsSync(join(dir, "dbus-run-session"))) {
+            return join(dir, "dbus-run-session");
+        }
+    }
+
+    return undefined;
+}
+
 /** How long `inside` keeps an answer. */
 const INSIDE_TTL_MS = 5_000;
 
@@ -1282,9 +1293,14 @@ export function lockEnv(
                 : base.exec(command, options, context);
         }
 
+        const hidden = locks.hides(now);
+        const dbusRun = hidden ? findDbusRunSession() : undefined;
         const argv = [
             locks.bwrap,
             ...locks.sandboxArgs({ permits: now, cwd: where }),
+            // A private session bus ends with the command. Without it, tools such as gh start a bus and a
+            // keyring daemon that stay behind for every call.
+            ...(dbusRun === undefined ? [] : [dbusRun, "--"]),
             ...(typeof command === "string" ? ["bash", "-c", command] : command),
         ];
 

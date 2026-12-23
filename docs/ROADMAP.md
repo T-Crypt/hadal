@@ -170,7 +170,7 @@ Goal: local models spend tokens on the work, not on the harness.
 
 - **Prefix discipline.** The system prompt stays byte-stable for a session. The date, the objective, and the budget
   go last. A test asserts every request starts with the one before it.
-- **Anchored edits (built: `anchored-edit` module).** An optional edit style replaces one line by its text, 12-character trimmed-line hash, and replacement, with `read` showing `LINE#HASH|TEXT`; unique anchors, overlap refusal, one atomic write, and a JS/TS syntax gate before writing. Exact text stays the default and the anchored-edit module's own `style` setting selects anchored (not a model profile field yet). Metric: edit success rate and tokens per edit on the 12-task set, exact against anchored on the same model.
+- **Anchored edits (built: `anchored-edit` module).** An optional edit style replaces one line by its text, 12-character trimmed-line hash, and replacement, with `read` showing `LINE#HASH|TEXT`; unique anchors, overlap refusal, one atomic write, and a JS/TS syntax gate before writing. Exact text stays the default; the anchored-edit module's `style` setting is an explicit owner override, and a profile's `editStyle` selects the style per session when the module setting is untouched ([profiles.md](profiles.md)). Metric: edit success rate and tokens per edit on the 12-task set, exact against anchored on the same model.
 - **Prune, then summarise.** Extend live pruning: a read of a file since edited, a repeated call's earlier output,
   an error whose fix is known, and old soundings each become a stub with a recall handle. Regret is measured:
   recalls per hundred prunes.
@@ -184,7 +184,7 @@ Goal: local models spend tokens on the work, not on the harness.
   OpenAI-compatible chat-completions tool protocol: single, parallel, nested arguments, long strings, unicode, a call
   after thinking, and a call after a tool error. Scores the pass percentage with valid and malformed call counts,
   per-category results and a stable JSON report; a model gets a role only above the threshold the operator sets with
-  `--min-score`. Never loads a model. Runs in `model-smoke` before an alias is published ([docs/conformance.md](conformance.md)).
+  `--min-score`. Never loads a model. Runs in `model-smoke` before an alias is published ([docs/conformance.md](conformance.md)), and a separate CI job runs the localhost fixture suite without a model.
 - **Constrained tool calls (experimental).** Constrain decoding of the call to the tool's JSON schema where the
   engine supports grammars. Metric: malformed calls and repairs per 100 calls. Stop if decode slows by more than the
   repairs save.
@@ -343,6 +343,15 @@ Each ends in a check a reviewer can run.
 10. **Live sessions.** Two sessions in one worktree: one claims a file, the other sees the claim before writing; one
     sends a message and gets a reply; one switches worktrees and finishes its run.
     Check: the activity log names each claim, message, and switch; no uncommitted file is lost.
+
+## Decision, 2026-12-23: aether-harness
+
+`aether-harness` was the research prototype for a second local-first durable harness. Two pieces to keep are already in HADAL, and building a separate implementation would duplicate the server, log, approvals, and update path:
+
+- **Anchored edit engine: folded in.** Line text plus the 12-character trimmed-line hash, unique resolution, overlap refusal, BOM/CRLF preservation, one atomic write, and the JS/TS syntax gate live in `src/server/anchored-edit.ts` and the built-in `anchored-edit` module, selectable by its explicit `style` setting or a model profile's `editStyle` ([profiles.md](profiles.md)).
+- **Map index: replaced.** HADAL keeps no persistent symbol graph. `read` returns the bounded structural outline of the unread tail ([features/tools.md](features/tools.md), `read.outlineLineBudget`/`outlineByteBudget`), and repository search, outlines, and call context come from the configured `codebase` MCP tools when available; the aether research notes remain the historical evidence, not a second index to maintain.
+
+**Recommendation:** archive the `aether-harness` repository as a read-only reference after one final note in its README and `docs/decisions.md` that points to HADAL's anchored-edit engine, profile `editStyle`, read outline, and `codebase` tools and says its research notes stay as the record. The repository owner (the operator with admin rights on GitHub) adds that note and archives the repo; this decision does not modify or archive it. Do not delete the research documents, and do not port further aether prototypes into HADAL unless a measured task needs one. Aether's daemon/socket split, durable log, and policy engine are either already HADAL's or out of scope.
 
 ## Non-goals
 

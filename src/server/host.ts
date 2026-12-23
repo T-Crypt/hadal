@@ -428,6 +428,8 @@ export interface HadalHost {
     profileFor(spec: string): ProfileSelection;
     /** The active model profile for a conversation's current model; never loads or contacts a model. */
     profileForConversation(conversationId: ConversationId): Promise<ProfileSelection>;
+    /** Whether any loaded profile sets `editStyle: "anchored"`; read when tools are resolved. */
+    profileHasAnchoredEdit(): boolean;
     /** HADAL's configured extra skill paths, from its settings. */
     skillPaths(): string[];
     /** HADAL's skills for a session working in `cwd`, from the places HADAL looks (`skills.ts`). */
@@ -893,6 +895,8 @@ export interface ExtensionWeb {
     settings(fields: readonly SettingField[]): void;
     /** A setting's value now: the owner's, or its default. */
     setting(name: string): SettingValue | undefined;
+    /** Whether the owner has explicitly set this setting; false means `setting` returns the field's default. */
+    settingSet(name: string): boolean;
     /** Hear when the owner changes the module's settings. Returns how to stop; it stops when this version goes. */
     onSettings(listener: () => void): () => void;
 }

@@ -8,7 +8,8 @@
             "read": { "limit": 500, "outlineLineBudget": 2000, "outlineByteBudget": 1000000 },
             "compaction": { "reserveFraction": null, "keepRecentTokens": null },
             "promptTail": { "mode": "append-only", "note": null },
-            "fork": "allowed"
+            "fork": "allowed",
+            "editStyle": null
         },
         "qwen35-dense": {
             "extends": "default",

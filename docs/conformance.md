@@ -65,8 +65,8 @@ fields above. Responses may be non-streaming JSON or SSE with fragmented `tool_c
 ### Before assigning a role and from model-smoke
 
 The plan requires a model to pass the suite before a role or published alias uses it, at a threshold the operator
-chooses for that role. The `model-smoke` skill lives outside this repository. Add this command to it, using the
-model and endpoint lsw.py used:
+chooses for that role. The `model-smoke` skill lives outside this repository. Paste this command into it, using the
+model and endpoint `lsw.py` used (replace `/path/to/hadal` with the HADAL checkout):
 
 ```sh
 node /path/to/hadal/src/conformance/main.ts \
@@ -74,10 +74,19 @@ node /path/to/hadal/src/conformance/main.ts \
   --timeout-ms 180000 --min-score <threshold> --json > conformance-<model>.json
 ```
 
-Through Berth, set the base URL to `http://127.0.0.1:9799/v1`, export `CONFORMANCE_API_KEY="$(berth key)"`, and pass
-`--api-key-env CONFORMANCE_API_KEY`. Add `--thinking` for llama-server embedded templates that take
-`chat_template_kwargs`, and `--max-tokens` when thinking needs a larger answer budget. Keep the JSON with the run's
-evaluation artifacts and check that the exit code is 0.
+Exit code 0 with `summary.meetsThreshold: true` is required. Through Berth, set the base URL to
+`http://127.0.0.1:9799/v1`, export `CONFORMANCE_API_KEY="$(berth key)"`, and pass `--api-key-env
+CONFORMANCE_API_KEY`. Add `--thinking` for llama-server embedded templates that take `chat_template_kwargs`, and
+`--max-tokens` when thinking needs a larger answer budget. Keep the JSON with the run's evaluation artifacts.
+
+The exact snippet for the lab's model-smoke skill on this machine is:
+
+```sh
+node /home/tcrypt/projects/hadal/src/conformance/main.ts \
+  --base-url http://127.0.0.1:9090/v1 --model <model> \
+  --timeout-ms 180000 --min-score <threshold> --json \
+  > ~/homelab/state/evals/<date>/conformance-<model>.json
+```
 
 Threshold guidance: there is no built-in threshold. Measure the model first without `--min-score`, then set the role's
 gate from what that role can tolerate and from the per-category breakdown. `100` requires all 40 scenarios, including
@@ -258,9 +267,30 @@ stderr, and any echo of it in an endpoint error body is replaced with `[redacted
 queries or fragments are refused so secrets do not end up in reports. Output contains scenario ids and bounded
 failure excerpts, not raw model responses or full prompts.
 
+## CI and local model runs
+
+`.github/workflows/ci.yml` has a separate `conformance` job that runs `node --test test/conformance.test.ts` on
+localhost mock servers with no model loaded and no external network. It checks the scenario catalogue, request and
+response protocol, scoring, JSON output, CLI, retries, timeouts, thresholds and secret redaction on every push and
+pull request.
+
+A real model run needs a served endpoint, so it does not run on GitHub-hosted CI. Run it by hand on the machine that
+serves the model, or from a nightly timer/cron job there, after loading or warming the model through the engine:
+
+```sh
+node src/conformance/main.ts --base-url http://127.0.0.1:9090/v1 --model <model> \
+  --timeout-ms 180000 --json > conformance-<model>.json
+```
+
+For a scheduled check, add `--min-score <threshold>` so the exit code gates the run. If a self-hosted GitHub Actions
+runner with access to the local model is registered, a `workflow_dispatch` workflow on `runs-on: [self-hosted, linux]`
+can take `base_url`, `model`, `min_score`, `thinking` and `stream` as inputs and run the same command; keep it off
+GitHub-hosted runners, where no local endpoint exists. Store each JSON report with the run's evaluation artifacts.
+
 ## Tests
 
 `node --test test/conformance.test.ts` runs the suite against localhost mock servers only: a generated fixture that
 passes all 40 scenarios (100%, both non-streaming and streaming), a partial fixture (35/40, 87.5%, one malformed call),
 and cases for schema violations, wrong names, refusals, malformed JSON, HTTP 500/503/429, timeouts, retries,
-concurrency, threshold exit codes, JSON output and API key redaction. No model and no external network are used.
+concurrency, threshold exit codes, JSON output and API key redaction. No model and no external network are used. The
+same file runs in CI's `conformance` job.

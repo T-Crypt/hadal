@@ -18,7 +18,7 @@ Built differently, after the security and quality reviews:
 3. **A reference with one heading per member**: its signature, a line `Since 0.14.0 · Stable`, and a short description. This reads well on GitHub and for HADAL; the site shows the line as two tags. Today's wide tables do not work on a phone (screenshot 06).
 4. **A public types file, `types/pocket.d.ts`**, for authors' editors and for HADAL. A compile-only check in `npm run check` proves that the real host, `web`, and command context fit it. The reference is hand-written; the docs build checks that it names the same members, with the same versions, as the types file. No TypeDoc.
 5. **GitHub Pages from Actions**: one workflow publishes `site/` at `/` and the docs at `/hadal/docs/` on each push to `main`. It replaces `npm run site:publish` (`git subtree push`). The `gh-pages` branch stays as it is, for rollback.
-6. **The site shows the latest release only**, with "Since" marks. Each install keeps its own version's docs in `docs/`, and that is what its HADAL reads.
+6. **The site shows the latest release only**, with "Since" marks. Each install keeps its own version's docs in `docs/`, and that is what its HADAL reads. (Update 2026-12-23: stable releases now also keep archived builds at `/hadal/docs/vX.Y.Z/` with a footer version picker; see `docs-site/README.md` and `docs/releases.md`.)
 
 ## The sidebar
 

@@ -1084,6 +1084,17 @@ export class Profiles {
         };
     }
 
+    /** Whether any loaded profile asks for anchored edits (a tool wrapper chooses its schema on this). */
+    hasAnchoredEditStyle(): boolean {
+        for (const profile of this.#ensure().profiles.values()) {
+            if (profile.editStyle === "anchored") {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /** Whether a profile name is in the current table. */
     has(name: string): boolean {
         return this.#ensure().profiles.has(name);

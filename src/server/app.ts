@@ -864,6 +864,7 @@ export class HadalApp {
             modelInfo: (spec) => modelInfo(this.models, spec),
             profileFor: (spec) => this.profileFor(spec),
             profileForConversation: (conversationId) => this.profileForConversation(conversationId),
+            profileHasAnchoredEdit: () => this.profiles.hasAnchoredEditStyle(),
             skillPaths: () => {
                 try {
                     return this.settings.getSkillPaths();

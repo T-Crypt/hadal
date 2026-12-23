@@ -1,18 +1,151 @@
 ---
-// Starlight's footer, and which version of HADAL the pages describe.
+// Starlight's footer, which version of HADAL the pages describe, and the picker of released docs and archived builds.
+// /hadal/docs/ is the current version; an archived release is built with DOCS_BASE=/hadal/docs/vX.Y.Z and lives at
+// /hadal/docs/vX.Y.Z/. versions.json (written by the build and refreshed by the Pages workflow) lets every build's
+// picker list the releases published after it, while the server-rendered list works without JavaScript.
 import Default from "@astrojs/starlight/components/Footer.astro";
+
+const VERSION = __HADAL_VERSION__;
+const BASE = __HADAL_BASE__;
+const SITE_BASE = __HADAL_SITE_BASE__;
+const versions = __HADAL_VERSIONS__;
+const atCurrent = BASE === SITE_BASE;
+const hrefOf = (version) => (version === VERSION && atCurrent ? `${SITE_BASE}/` : `${SITE_BASE}/v${version}/`);
+const current = atCurrent ? VERSION : undefined;
+const label = (version) =>
+    version === current
+        ? `${version} (current)`
+        : version === VERSION
+          ? `${version} (this page)`
+          : version;
 ---
 
 <Default><slot /></Default>
-<p class="version">
-    These pages describe HADAL {__HADAL_VERSION__}. Your copy has the pages of its own version in its{" "}
-    <code>docs/</code> folder.
-</p>
+<div
+    class="versions"
+    data-versions
+    data-site-base={SITE_BASE}
+    data-page-version={VERSION}
+>
+    <p class="version">
+        These pages describe HADAL {VERSION}. Your copy has the pages of its own version in its <code>docs/</code>
+        folder.
+    </p>
+    <details class="version-menu">
+        <summary>Version {VERSION}{atCurrent ? " (current)" : " (archived)"}</summary>
+        <ul>
+            {
+                versions.map((version) => (
+                    <li>
+                        <a
+                            href={hrefOf(version)}
+                            aria-current={version === VERSION ? "page" : undefined}
+                        >
+                            {label(version)}
+                        </a>
+                    </li>
+                ))
+            }
+        </ul>
+    </details>
+</div>
+
+<script>
+    // Upgrade the server-rendered list with the deployed versions.json, so a page archived earlier still lists newer
+    // releases. A missing or invalid file leaves the list the build wrote.
+    const root = document.querySelector("[data-versions]");
+
+    if (root instanceof HTMLElement) {
+        const siteBase = root.dataset.siteBase ?? "";
+        const pageVersion = root.dataset.pageVersion ?? "";
+        const menu = root.querySelector(".version-menu");
+        const list = menu?.querySelector("ul");
+
+        if (menu instanceof HTMLDetailsElement && list instanceof HTMLUListElement) {
+            const render = (data: { current: string; versions: string[] }) => {
+                list.replaceChildren();
+
+                for (const version of data.versions) {
+                    const item = document.createElement("li");
+                    const link = document.createElement("a");
+                    const current = version === data.current;
+                    const thisPage = version === pageVersion;
+
+                    link.href =
+                        current && thisPage
+                            ? `${siteBase}/`
+                            : `${siteBase}/v${version}/`;
+                    link.textContent = current
+                        ? `${version} (current)`
+                        : thisPage
+                          ? `${version} (this page)`
+                          : version;
+
+                    if (thisPage) {
+                        link.setAttribute("aria-current", "page");
+                    }
+
+                    item.append(link);
+                    list.append(item);
+                }
+
+                const summary = menu.querySelector("summary");
+
+                if (summary !== null) {
+                    summary.textContent = `Version ${pageVersion}${pageVersion === data.current ? " (current)" : " (archived)"}`;
+                }
+            };
+
+            void fetch(`${siteBase}/versions.json`, { cache: "no-store" })
+                .then((response) => (response.ok ? response.json() : undefined))
+                .then((data: unknown) => {
+                    if (
+                        typeof data === "object" &&
+                        data !== null &&
+                        typeof (data as { current?: unknown }).current === "string" &&
+                        Array.isArray((data as { versions?: unknown }).versions) &&
+                        (data as { versions: unknown[] }).versions.every(
+                            (version) => typeof version === "string",
+                        )
+                    ) {
+                        render(data as { current: string; versions: string[] });
+                    }
+                })
+                .catch(() => {});
+        }
+    }
+</script>
 
 <style>
     .version {
         margin-top: 1.5rem;
         font-size: var(--sl-text-xs);
         color: var(--sl-color-gray-3);
+    }
+
+    .version-menu {
+        margin-top: 0.5rem;
+        font-size: var(--sl-text-xs);
+        color: var(--sl-color-gray-3);
+    }
+
+    .version-menu summary {
+        cursor: pointer;
+        color: var(--sl-color-gray-2);
+    }
+
+    .version-menu ul {
+        margin: 0.5rem 0 0;
+        padding-left: 1rem;
+        list-style: disc;
+    }
+
+    .version-menu li {
+        margin: 0.15rem 0;
+    }
+
+    .version-menu a[aria-current="page"] {
+        color: var(--sl-color-text);
+        font-weight: 600;
     }
 </style>

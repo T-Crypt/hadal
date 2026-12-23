@@ -37,6 +37,14 @@ export const ANCHORED_EDIT_DESCRIPTION =
 const STYLE_DESCRIPTION =
     "Exact text: edit replaces by unique oldText/newText and read shows plain text (default). Anchored: edit replaces one line by line, hash, and replacement, and read shows LINE#HASH|TEXT for the 12-character trimmed-line hash.";
 
+/** What read's description adds while a profile may select anchored edits. */
+const HYBRID_READ_NOTE =
+    " When anchored edit style is active for this session, each line is shown as `LINE#HASH|TEXT` (LINE is its 1-based line number, HASH is the 12-character hash of the trimmed line, TEXT is the line); in edit, pass TEXT as line and HASH as hash.";
+
+/** What edit's description adds while a profile may select anchored edits. */
+const HYBRID_EDIT_NOTE =
+    " When anchored edit style is active for this session (read shows each line as LINE#HASH|TEXT), send edits[] entries with line (the source line text), hash (the 12-character hash shown by read), and replacement (the full new text for that line; it may span lines with \\n), not oldText/newText. Each anchor must match exactly one line of the original file with that hash; a missing, duplicate, or stale line or hash is refused with nothing written. A JS/TS result must pass a syntax check before writing.";
+
 const anchoredEditSchema = obj(
     {
         path: str({ description: "Path to the file to edit (relative or absolute)" }),
@@ -194,6 +202,98 @@ export function validateAnchoredEditInput(raw: unknown): AnchoredEditInput | str
     }
 
     return { path: raw.path, edits };
+}
+
+/** Whether an argument shape carries anchored edit entries (line, hash or replacement) rather than exact ones. */
+function looksAnchoredEditArguments(raw: unknown): boolean {
+    let value = raw;
+
+    if (typeof value === "string") {
+        value = parseJsonContainer(value) ?? value;
+    }
+
+    if (!isRecord(value)) {
+        return false;
+    }
+
+    let edits: unknown = value.edits;
+
+    if (typeof edits === "string") {
+        edits = parseJsonContainer(edits) ?? edits;
+    }
+
+    if (isRecord(edits)) {
+        edits = [edits];
+    }
+
+    if (!Array.isArray(edits)) {
+        return false;
+    }
+
+    return edits.some((entry) => {
+        const item = typeof entry === "string" ? parseJsonContainer(entry) : entry;
+
+        return isRecord(item) && ("line" in item || "hash" in item || "replacement" in item);
+    });
+}
+
+/** Whether an argument shape carries exact edit entries (oldText or newText). */
+function looksExactEditArguments(raw: unknown): boolean {
+    let value = raw;
+
+    if (typeof value === "string") {
+        value = parseJsonContainer(value) ?? value;
+    }
+
+    if (!isRecord(value)) {
+        return false;
+    }
+
+    if (typeof value.oldText === "string" || typeof value.newText === "string") {
+        return true;
+    }
+
+    let edits: unknown = value.edits;
+
+    if (typeof edits === "string") {
+        edits = parseJsonContainer(edits) ?? edits;
+    }
+
+    if (isRecord(edits)) {
+        edits = [edits];
+    }
+
+    if (!Array.isArray(edits)) {
+        return false;
+    }
+
+    return edits.some((entry) => {
+        const item = typeof entry === "string" ? parseJsonContainer(entry) : entry;
+
+        return isRecord(item) && ("oldText" in item || "newText" in item);
+    });
+}
+
+/** The effective style for one call: explicit module setting, else the conversation model's profile, else exact. */
+async function effectiveStyle(
+    host: HadalHost,
+    web: ExtensionWeb,
+    api: ToolExecutionApi,
+    context: Context,
+): Promise<EditStyle> {
+    if (typeof web.settingSet === "function" && web.settingSet(EDIT_STYLE_SETTING)) {
+        return editStyle(web.setting(EDIT_STYLE_SETTING));
+    }
+
+    const ref = (await api.agent(context)).model;
+
+    if (ref === undefined) {
+        return editStyle(web.setting(EDIT_STYLE_SETTING));
+    }
+
+    const profile = host.profileFor(`${ref.provider}/${ref.modelId}`).profile;
+
+    return editStyle(profile.editStyle ?? web.setting(EDIT_STYLE_SETTING));
 }
 
 function displayPath(path: string): string {
@@ -375,7 +475,95 @@ function wrapAnchoredEdit(tool: ToolRegistration): ToolRegistration {
     };
 }
 
-export default function createAnchoredEdit(_host: HadalHost, web: ExtensionWeb) {
+function wrapHybridRead(
+    host: HadalHost,
+    web: ExtensionWeb,
+    tool: ToolRegistration,
+): ToolRegistration {
+    return {
+        ...tool,
+        description: `${tool.description}${HYBRID_READ_NOTE}`,
+        execute: async (args, api, context) => {
+            const result = await tool.execute(args, api, context);
+
+            if (result.kind !== undefined || result.isError === true) {
+                return result;
+            }
+
+            if ((await effectiveStyle(host, web, api, context)) !== "anchored") {
+                return result;
+            }
+
+            const startLine = readStartLine(args);
+            const output = result.output?.map((block) =>
+                block.type === "text"
+                    ? { ...block, text: annotateAnchoredRead(block.text, startLine) }
+                    : block,
+            );
+            const structuredOutput =
+                typeof result.structuredOutput === "string"
+                    ? annotateAnchoredRead(result.structuredOutput, startLine)
+                    : result.structuredOutput;
+
+            return {
+                ...result,
+                ...(output === undefined ? {} : { output }),
+                ...(result.structuredOutput === undefined ? {} : { structuredOutput }),
+            };
+        },
+    };
+}
+
+function wrapHybridEdit(
+    host: HadalHost,
+    web: ExtensionWeb,
+    tool: ToolRegistration,
+): ToolRegistration {
+    const schema = { anyOf: [tool.parameters, anchoredEditSchema] } as never;
+
+    return {
+        ...tool,
+        description: `${tool.description}${HYBRID_EDIT_NOTE}`,
+        parameters: schema,
+        prepareArguments: (args: unknown) => {
+            if (looksAnchoredEditArguments(args)) {
+                return prepareAnchoredEditArguments(args, anchoredEditSchema) as never;
+            }
+
+            const prepared =
+                tool.prepareArguments === undefined ? args : tool.prepareArguments(args);
+
+            return repairToolArguments(prepared, tool.parameters) as never;
+        },
+        execute: async (args, api, context) => {
+            if ((await effectiveStyle(host, web, api, context)) === "anchored") {
+                if (looksExactEditArguments(args)) {
+                    throw new Error(
+                        "Anchored edit style is on for this session; read the file again and edit with { line, hash, replacement } entries.",
+                    );
+                }
+
+                const input = validateAnchoredEditInput(args);
+
+                if (typeof input === "string") {
+                    throw new Error(input);
+                }
+
+                return anchoredEdit(input, api, context);
+            }
+
+            if (looksAnchoredEditArguments(args)) {
+                throw new Error(
+                    "Anchored edit style is off for this session; read the file again and edit with { oldText, newText } entries.",
+                );
+            }
+
+            return tool.execute(args, api, context);
+        },
+    };
+}
+
+export default function createAnchoredEdit(host: HadalHost, web: ExtensionWeb) {
     web.settings([
         {
             name: EDIT_STYLE_SETTING,
@@ -391,8 +579,12 @@ export default function createAnchoredEdit(_host: HadalHost, web: ExtensionWeb) 
     ]);
 
     const style = (): EditStyle => editStyle(web.setting(EDIT_STYLE_SETTING));
+    const explicit = (): boolean =>
+        typeof web.settingSet === "function" && web.settingSet(EDIT_STYLE_SETTING);
+    const profileCanAnchor = (): boolean =>
+        typeof host.profileHasAnchoredEdit === "function" && host.profileHasAnchoredEdit();
 
-    // A later profile can read the current style through this service and set the module's `style` setting.
+    // Other modules can read the module setting through this service; a profile's editStyle is per session.
     web.provide({ style: () => style(), styles: EDIT_STYLES });
 
     const tools = CodingTools.tools ?? [];
@@ -401,10 +593,34 @@ export default function createAnchoredEdit(_host: HadalHost, web: ExtensionWeb) 
     const wraps = [
         ...(read === undefined
             ? []
-            : [wrapTool(read, (tool) => (style() === "anchored" ? wrapAnchoredRead(tool) : tool))]),
+            : [
+                  wrapTool(read, (tool) => {
+                      if (explicit()) {
+                          return style() === "anchored" ? wrapAnchoredRead(tool) : tool;
+                      }
+
+                      if (profileCanAnchor()) {
+                          return wrapHybridRead(host, web, tool);
+                      }
+
+                      return style() === "anchored" ? wrapAnchoredRead(tool) : tool;
+                  }),
+              ]),
         ...(edit === undefined
             ? []
-            : [wrapTool(edit, (tool) => (style() === "anchored" ? wrapAnchoredEdit(tool) : tool))]),
+            : [
+                  wrapTool(edit, (tool) => {
+                      if (explicit()) {
+                          return style() === "anchored" ? wrapAnchoredEdit(tool) : tool;
+                      }
+
+                      if (profileCanAnchor()) {
+                          return wrapHybridEdit(host, web, tool);
+                      }
+
+                      return style() === "anchored" ? wrapAnchoredEdit(tool) : tool;
+                  }),
+              ]),
     ];
 
     return defineExtension({ name: "pocket-anchored-edit", wraps });

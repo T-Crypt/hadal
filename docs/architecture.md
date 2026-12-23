@@ -31,10 +31,13 @@ Some state lives in this process alone, and a restart forgets it. For example:
 **Its parts:**
 
 - `commands`, `extensionCommands`, `collab`, `alerts`, `providers`, `schedules`, `background`, `autoArchive`, `goals`, `shell`, `spend`
+- `folderLocks`, `sandbox`
 - `workspace`, `transcripts`, `attribution`, `piSessions`, `pip`, `watches`, `hooks`, `memory`, `gallery`, `updates`
 - `browsers`, `linkedSessions`
 
 `AutoArchive` (`auto-archive.ts`, `app.autoArchive`, `host.autoArchive`) archives sessions that have been idle for the owner's days, in batches of 50 commits. It sets only `archived`, leaves `updatedAt` and every transcript and document as they are, and skips busy sessions, archived sessions, and sessions with repeating schedules. The `auto-archive` extension (`extensions/auto-archive.ts`) declares its one setting, applies it to `host.autoArchive.idleDays`, and runs it on a timer: 2 minutes after start, then every 6 hours, one run at a time.
+
+`Sandbox` (`sandbox.ts`, `app.sandbox`, `host.sandbox`) builds the bubblewrap command line for local shell and codemode commands and keeps the restricted mode and network policy set by the built-in `sandbox` extension's two settings (`mode`, `network`), applied on the next call. `lockEnv` composes its read-only root and writable folder with the folder-lock masks, and background tasks pass the same policy with their own log folder and without the PID namespace so detached daemons can still be found and stopped. Without bubblewrap it logs and notifies a warning, then runs the command as before; the `sandbox` module off or `full-access` adds no wrapper.
 
 `PocketApp.refreshExtension` publishes an extension again when a module changes its own tools or namespaces in place. `mcp` uses it when its live server tool catalog refreshes; the extension module checks that `host.refreshExtension` exists before calling it. The `mcp` and `lsp` extensions own their stdio processes and close them on disposal; their config files are watched for changes.
 

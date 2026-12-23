@@ -75,6 +75,7 @@ import {
     describePolicy,
     parsePolicy,
 } from "./model-origin.ts";
+import type { SandboxInfo } from "./sandbox.ts";
 
 /** A copy of a locked folder on another machine HADAL reaches through its SSH hosts. */
 export interface RemoteLock {
@@ -914,13 +915,22 @@ export class FolderLocks {
         keep?: readonly string[];
         /** A background task outlives the server: it must not die with it. */
         detached?: boolean;
+        /** Replace the default namespaces and writable root (the general sandbox supplies its own). */
+        base?: readonly string[];
+        /** Add --die-with-parent; default when not detached. */
+        dieWithParent?: boolean;
+        /** Masked directories are empty read-only mounts (a read-only general sandbox). */
+        readOnly?: boolean;
     }): string[] {
         // A user namespace of its own: besides the mounts, it keeps the command out of every other process's
         // `/proc/<pid>/root` and `environ`, whose view of the files is the machine's (measured on the VM, 2026-11-16).
         // The process ids stay shared, so a command started in the background with `&` outlives its shell as before.
-        const args = ["--unshare-user", "--dev-bind", "/", "/"];
+        const args =
+            options.base === undefined
+                ? ["--unshare-user", "--dev-bind", "/", "/"]
+                : [...options.base];
 
-        if (options.detached !== true) {
+        if (options.dieWithParent ?? options.detached !== true) {
             args.push("--die-with-parent");
         }
 
@@ -929,7 +939,13 @@ export class FolderLocks {
                 const stat = statSync(path);
 
                 args.push(
-                    ...(stat.isDirectory() ? ["--tmpfs", path] : ["--ro-bind", "/dev/null", path]),
+                    ...(stat.isDirectory()
+                        ? [
+                              "--tmpfs",
+                              path,
+                              ...(options.readOnly === true ? ["--remount-ro", path] : []),
+                          ]
+                        : ["--ro-bind", "/dev/null", path]),
                 );
             } catch {
                 // Not there: nothing to hide.
@@ -1248,6 +1264,7 @@ export function lockEnv(
     cwd: () => string,
     permits?: () => Permits,
     enter?: (lock: FolderLock) => void,
+    sandbox?: SandboxInfo,
 ): ExecutionEnv {
     const refused = (path: string) => err(new FileError("permission_denied", LOCKED_PATH, path));
     const absolute = (path: string) => (isAbsolute(path) ? path : resolve(base.cwd, path));
@@ -1270,34 +1287,79 @@ export function lockEnv(
     };
 
     const exec: ExecutionEnv["exec"] = async (command, options, context) => {
-        if (!locks.any) {
+        const policy = sandbox?.policy();
+
+        if (!locks.any && policy === undefined) {
             return base.exec(command, options, context);
         }
 
         const where = options?.cwd ?? cwd();
-        const now = passes();
+        let now: Permits = PERMITS_NONE;
 
-        if (closed(where)) {
-            return err(new ExecutionError("spawn_error", LOCKED_PATH));
+        if (locks.any) {
+            now = passes();
+
+            if (closed(where)) {
+                return err(new ExecutionError("spawn_error", LOCKED_PATH));
+            }
+
+            if (locks.bwrap === undefined && locks.hides(now)) {
+                // No sandbox on this machine: a command could read a lock this model may not see, so it does not
+                // run. The lock's refusal wins over a general sandbox fallback.
+                return err(
+                    new ExecutionError(
+                        "shell_unavailable",
+                        "A folder is locked and bubblewrap (bwrap) is not installed, so commands cannot be kept out of it. Install bubblewrap, or pick a model every lock allows.",
+                    ),
+                );
+            }
         }
 
-        if (locks.bwrap === undefined) {
-            // No sandbox on this machine: a command could read a lock this model may not see, so it does not run.
-            return locks.hides(now)
-                ? err(
-                      new ExecutionError(
-                          "shell_unavailable",
-                          "A folder is locked and bubblewrap (bwrap) is not installed, so commands cannot be kept out of it. Install bubblewrap, or pick a model every lock allows.",
-                      ),
-                  )
-                : base.exec(command, options, context);
+        const bwrap = sandbox?.bwrap;
+        const useGeneral = policy !== undefined && bwrap !== undefined;
+
+        if (policy !== undefined && !useGeneral) {
+            sandbox?.fallback(policy);
         }
 
-        const hidden = locks.hides(now);
-        const dbusRun = hidden ? findDbusRunSession() : undefined;
+        const useLocks = locks.any && locks.bwrap !== undefined;
+
+        if (!useGeneral && !useLocks) {
+            return base.exec(command, options, context);
+        }
+
+        const hidden = locks.any && locks.hides(now);
+        // With a restricted general sandbox the host /tmp is read-only and the runtime folder is masked, so a
+        // private dbus-run-session cannot create its socket and is not needed: no host bus is reachable.
+        const dbusRun = hidden && !useGeneral ? findDbusRunSession() : undefined;
+        let program: string;
+        let args: string[];
+
+        if (useGeneral) {
+            program = bwrap!;
+            args = sandbox!.args(policy!, { workspace: cwd() });
+
+            if (useLocks) {
+                args.push(
+                    ...locks.sandboxArgs({
+                        permits: now,
+                        cwd: where,
+                        base: [],
+                        dieWithParent: false,
+                        readOnly: policy!.mode === "read-only",
+                    }),
+                );
+            } else if (isAbsolute(where)) {
+                args.push("--chdir", where);
+            }
+        } else {
+            program = locks.bwrap!;
+            args = locks.sandboxArgs({ permits: now, cwd: where });
+        }
+
         const argv = [
-            locks.bwrap,
-            ...locks.sandboxArgs({ permits: now, cwd: where }),
+            program,
+            ...args,
             // A private session bus ends with the command. Without it, tools such as gh start a bus and a
             // keyring daemon that stay behind for every call.
             ...(dbusRun === undefined ? [] : [dbusRun, "--"]),

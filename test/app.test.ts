@@ -609,6 +609,7 @@ test("the owner turns extensions off and on, the guard follows its switch, and t
             "auto-archive.ts",
             "mcp.ts",
             "lsp.ts",
+            "sandbox.ts",
         ],
     );
     assert.equal(module("browser.ts").title, "Browser");

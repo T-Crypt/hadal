@@ -34,6 +34,7 @@ import type { BrowserControl } from "./browser/page.ts";
 import type { CommandEnvProvider, HiddenValue } from "./hidden.ts";
 import type { AppEventName, AppEvents } from "./app-events.ts";
 import type { SettingField, SettingValue } from "./extension-settings.ts";
+import type { Sandbox } from "./sandbox.ts";
 
 export type { SettingField, SettingValue } from "./extension-settings.ts";
 
@@ -445,6 +446,11 @@ export interface PocketHost {
     modelProblem(ref: ModelRef, fresh?: boolean): Promise<string | undefined>;
     /** The file system a conversation works in: its environment, rooted at the conversation's working directory. */
     envFor(conversationId: ConversationId): ExecutionEnv;
+    /**
+     * The general OS sandbox for shell and codemode commands (`sandbox.ts`): the sandbox module sets its policy from
+     * its settings. Internal to the built-in modules.
+     */
+    readonly sandbox: Sandbox;
     /**
      * Register a model provider with HADAL's model runtime, as a HADAL extension does: `config` is HADAL's own provider
      * configuration, including the models it starts with and how it refreshes them. The last registration of a name

@@ -18,7 +18,7 @@ Anyone who can steer a session can make HADAL call every tool that is on there. 
 
 Sources: SECURITY.md, "Drop-in extensions"; [Drop-in or built-in](../../extensions.md#drop-in-or-built-in).
 
-A module's server part runs inside the server. It can read `config.json` (with the owner's token), every session, HADAL's sign-ins, and every file that the owner's user can read. It can start processes and open network connections. There is no sandbox. A drop-in starts off, and only the owner turns it on.
+A module's server part runs inside the server. It can read `config.json` (with the owner's token), every session, HADAL's sign-ins, and every file that the owner's user can read. It can start processes and open network connections. There is no sandbox for module code; the general sandbox mode limits local shell and codemode child processes only. A drop-in starts off, and only the owner turns it on.
 
 - **S1.1. Do only what the description says.**\
   _Reason:_ the description is how the owner decides to trust the module.
@@ -156,6 +156,8 @@ Lancet Guard is off by default. When it is on, it judges each `bash`, `write`, a
 - what an extension's tool does inside, even when the tool runs a shell command;
 - routes, commands, and browser modules;
 - the built-in browser.
+
+The general sandbox mode is not part of the guard. It limits local shell and codemode child processes after the guard allows a call; it does not replace or relax the guard's verdict, the file tools' access, or module code.
 
 Rules:
 

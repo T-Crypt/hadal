@@ -1225,6 +1225,13 @@ const ICONS = {
     compact: "M4 3h16M4 21h16M12 6v5M9 8l3 3 3-3M12 18v-5M9 16l3-3 3 3",
     // Taking turns: a steering wheel.
     wheel: "M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18zM12 10a2 2 0 1 0 0 4 2 2 0 1 0 0-4zM3.3 11.2l6.7.6M20.7 11.2l-6.7.6M12 14v6.9",
+    // The shell's places and parts.
+    environments: "M3 20h18M5 20V9l7-5 7 5v11M9 20v-5h6v5",
+    agents: "M12 3a4 4 0 100 8 4 4 0 000-8zM4 21a8 8 0 0116 0",
+    capabilities: "M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12v9M12 12L4 7.5",
+    activity: "M3 12h4l2-6 4 12 2-6h6",
+    inspector: "M4 4h16v16H4zM15 4v16M8 9h4M8 13h4",
+    lantern: "M12 20a8 8 0 100-16 8 8 0 000 16zM8.5 11a3.5 3.5 0 013.5-3.5",
 };
 
 /** How far each key scrolls a sheet's body, by its height. */
@@ -1862,12 +1869,18 @@ export const BOTTOM_SHEETS = matchMedia("(max-width: 699px)");
  */
 export const WIDE = matchMedia("(min-width: 960px)");
 
+/**
+ * The shell's smallest width: the Dock shows from here up (700px); narrower phones keep the drawer and places sheet.
+ * Navigator and inspector float over the stage below 960px.
+ */
+export const SHELL = matchMedia("(min-width: 700px) and (min-height: 500px), (min-width: 960px)");
+
 /** No pointer that hovers (a touch screen): what only hovering shows, such as a row's buttons, is not drawn. */
 export const NO_HOVER = matchMedia("(hover: none)");
 
 // Each changing (a window resized, a phone turned, a mouse plugged in) draws the app again, with or without them: a sheet
 // open as the phone turns gets its drag to close, or lets go of it.
-for (const query of [WIDE, NO_HOVER, BOTTOM_SHEETS]) {
+for (const query of [SHELL, WIDE, NO_HOVER, BOTTOM_SHEETS]) {
     query.addEventListener("change", () => store.set({}));
 }
 
@@ -1879,6 +1892,12 @@ export const SheetBack = createContext(null);
  * and `data-state="closing"`.
  */
 export const SheetInfo = createContext(null);
+
+/**
+ * A sheet body drawn inside a hub (`hubs.js`) instead of in a sheet: it keeps its title, actions, and content, with no
+ * overlay, dialog role, drag, Esc, or focus move. The same components serve phones, the launcher, and slash commands.
+ */
+export const SheetInline = createContext(false);
 
 /**
  * A scrim's press: it closes its layer only when it starts on the scrim itself, not on what the scrim holds, and only
@@ -1896,22 +1915,35 @@ export function Sheet({ title, onClose, children, wide = false, actions = null, 
     const ref = useRef(null);
     const onBack = useContext(SheetBack);
     const info = useContext(SheetInfo);
+    const inline = useContext(SheetInline);
 
-    useDragToClose(ref, { dir: "down", onClose, enabled: BOTTOM_SHEETS.matches });
+    useDragToClose(ref, {
+        dir: "down",
+        onClose,
+        enabled: !inline && BOTTOM_SHEETS.matches,
+    });
 
     // Not the Esc that ends an input method's composing, which belongs to the field.
     useEffect(() => {
+        if (inline) {
+            return undefined;
+        }
+
         const onKey = (event) =>
             event.key === "Escape" && !event.isComposing && event.keyCode !== 229 && onClose();
 
         addEventListener("keydown", onKey);
 
         return () => removeEventListener("keydown", onKey);
-    }, [onClose]);
+    }, [onClose, inline]);
     // Keys go to the sheet, not the message box behind it, unless something inside already took focus. Its field marked
     // autofocus takes them where a keyboard is at hand (the browser skips the attribute, the page already having focus);
     // on touch screens the sheet does, so no keyboard pops up over it.
     useEffect(() => {
+        if (inline) {
+            return;
+        }
+
         const sheet = ref.current;
 
         if (sheet && !sheet.contains(document.activeElement)) {
@@ -1921,7 +1953,17 @@ export function Sheet({ title, onClose, children, wide = false, actions = null, 
 
             (field ?? sheet).focus({ preventScroll: true });
         }
-    }, []);
+    }, [inline]);
+
+    if (inline) {
+        return html`<section class=${`sheet-inline ${className}`} data-part="sheet-inline" aria-label=${title}>
+            <header class="sheet-inline-head">
+                <h2>${title}</h2>
+                ${actions}
+            </header>
+            <div class="sheet-inline-body" data-part="sheet-body">${children}</div>
+        </section>`;
+    }
 
     return html`<div
         class="overlay"

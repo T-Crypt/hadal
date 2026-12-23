@@ -37,6 +37,16 @@ A user meets these before any feature.
    every data change has a documented undo.
 7. **No AI attribution.** Commits, pull requests, and docs carry the author's name only.
 
+## Interface status (2026-12-23)
+
+The U2 shell is in place beside the Bell look: the floating Dock, pinned or floating Navigator, opaque Stage with the
+context strip, floating Command surface, collapsible resizable Inspector (Alt+I), Atlas landing view, Capabilities and
+Activity hubs reusing the sheet bodies inline, and Lantern in `--h-signal-2` with `/lantern` as an alias for `/pip`.
+The phone flow under 700px keeps its drawer, places sheet, and swipes, with Capabilities and Activity added to places.
+Appearance now calls the `tiling` setting **Surfaces: Floating / Flush**. Remaining interface work is U3/U4 component
+restyling (transcript, tool cards, sheets, files, browser, people, gallery) and U5 atmosphere/motion polish; the stage
+View Transition styles wait on wrapping each stage switch in `document.startViewTransition`.
+
 ## Track 1: slim, fast, and at parity with OpenCode 2
 
 Goal: the same work, in fewer tokens and less time, on a server small enough for the box that serves the model. The

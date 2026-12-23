@@ -11,7 +11,13 @@ export const toggleRouters = () =>
     store.set((state) =>
         state.routersOpen
             ? { routersOpen: false }
-            : { routersOpen: true, board: false, boardAgents: null, drawer: false },
+            : {
+                  routersOpen: true,
+                  board: false,
+                  boardAgents: null,
+                  hub: null,
+                  drawer: false,
+              },
     );
 
 const closeRouters = () => store.set({ routersOpen: false });
@@ -264,7 +270,7 @@ function StageCard({ stage, index, count, editable, data, levels, setStage, move
     </div>`;
 }
 
-export function RouterEditor() {
+export function RouterEditor({ embedded = false, onClose = closeRouters }) {
     const { me, view, conversationId } = store.state;
     const owner = me?.role === "owner";
     const [data, setData] = useState(null);
@@ -290,12 +296,12 @@ export function RouterEditor() {
     }, []);
 
     useEffect(() => {
-        const onKey = (event) => event.key === "Escape" && closeRouters();
+        const onKey = (event) => event.key === "Escape" && onClose();
 
         addEventListener("keydown", onKey);
 
         return () => removeEventListener("keydown", onKey);
-    }, []);
+    }, [onClose]);
 
     const routers = data?.routers ?? [];
     const levels = data?.thinkingLevels ?? [];
@@ -420,7 +426,7 @@ export function RouterEditor() {
         </span>
     </button>`;
 
-    return html`<section class="board routers" aria-label="Routers">
+    return html`<section class=${`board routers ${embedded ? "embedded" : ""}`} aria-label="Routers">
         <header class="board-head">
             ${
                 draft &&
@@ -438,7 +444,7 @@ export function RouterEditor() {
                 class="icon-button"
                 title="Back to the conversation (Esc)"
                 aria-label="Close"
-                onClick=${closeRouters}
+                onClick=${onClose}
             >
                 <${Icon} name="close" />
             </button>

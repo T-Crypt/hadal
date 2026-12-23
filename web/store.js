@@ -323,6 +323,15 @@ export const store = {
         notices: [],
         sheet: null,
         drawer: false,
+        /**
+         * Which hub shows in the stage: null, "capabilities", or "activity" (`hubs.js`). One place at a time; navigation
+         * and the boards close it.
+         */
+        hub: null,
+        /** The floating navigator (saved sidebar "rail"): open over the stage, closed on Esc or a click outside. */
+        navigatorOpen: false,
+        /** The inspector, mirrored from the saved appearance preferences (`theme.js` `inspectorOf`). */
+        inspector: { open: false, tab: "agent", width: 360 },
         auth: null,
         /** A transcript message the next chat message discusses: `{ entryId, text }`. */
         chatQuote: null,
@@ -2843,8 +2852,8 @@ export function navigate(
 
     // The subagents board, the router editor and extensions' pages show in the conversation's place: going to one,
     // even the one under it, closes them.
-    if (store.state.board || store.state.page || store.state.routersOpen) {
-        store.set({ board: false, boardAgents: null, page: null, routersOpen: false });
+    if (store.state.board || store.state.page || store.state.routersOpen || store.state.hub) {
+        store.set({ board: false, boardAgents: null, page: null, routersOpen: false, hub: null });
     }
 
     // Its row tapped again counts too.
@@ -2874,6 +2883,8 @@ export function navigate(
         history: null,
         missing: null,
         drawer: false,
+        hub: null,
+        navigatorOpen: false,
         ...sheetChange(sheet, state),
     }));
     showKept(conversationId);
@@ -2937,6 +2948,8 @@ onRoute(() => {
             missing: null,
             sheet: null,
             drawer: false,
+            hub: null,
+            navigatorOpen: false,
         });
         showKept(id);
     }
@@ -3292,7 +3305,7 @@ export function peopleDocked(state = store.state) {
 function sheetChange(sheet, state) {
     // Running now was a sheet; it is a board in the conversation's place now, wherever an old caller asks for it.
     if (sheet?.type === "running") {
-        return { sheet: null, board: "running", boardAgents: null, page: null };
+        return { sheet: null, board: "running", boardAgents: null, page: null, hub: null };
     }
 
     if (sheet?.type !== "chat" || !PEOPLE_DOCK.matches) {
@@ -3509,7 +3522,14 @@ export function closeSheet() {
 
 /** Show the Running now board in the conversation's place (`running-board.js`), over whatever sheet was open. */
 export function openRunning() {
-    store.set({ board: "running", boardAgents: null, drawer: false, page: null, sheet: null });
+    store.set({
+        board: "running",
+        boardAgents: null,
+        drawer: false,
+        page: null,
+        hub: null,
+        sheet: null,
+    });
 }
 
 // Per-person, per-conversation drafts survive reloads, including the automatic ones after a live edit.

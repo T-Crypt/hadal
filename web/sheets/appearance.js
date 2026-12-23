@@ -646,16 +646,6 @@ export function AppearanceSheet() {
         <div class="label">Layout and motion</div>
         <div class="sheet-list">
             <${SettingRow}
-                title="Tiled windows"
-                detail="Wide screens: the sidebar and the session as Hyprland windows, with gaps and the active border"
-            >
-                <${Switch}
-                    on=${p.tiling}
-                    label="Tiled windows"
-                    onChange=${() => setPrefs({ tiling: !p.tiling })}
-                />
-            <//>
-            <${SettingRow}
                 title="Peek tiles"
                 detail=${`Other sessions beside this one, live while on screen: working, waiting for you, done since you looked, and pinned. Also the tiles button in the top bar${touch ? "" : ", or Alt+P"}`}
             >
@@ -669,7 +659,7 @@ export function AppearanceSheet() {
                 desktop?.wallpaper &&
                 html`<${SettingRow}
                     title="Desktop wallpaper"
-                    detail="Your wallpaper in the gaps between windows, while following the desktop"
+                    detail="Your wallpaper in the gaps between floating surfaces, while following the desktop"
                 >
                     <${Switch}
                         on=${p.wallpaper}
@@ -706,12 +696,12 @@ export function AppearanceSheet() {
             <//>
             <${SettingRow}
                 title="Sidebar"
-                detail="Folded, it shows numbered sessions like workspaces"
+                detail="Pinned pushes the stage and resizes with its edge; floating opens over the stage and closes on Esc"
             >
                 <div class="segmented">
                     ${[
-                        ["open", "Open"],
-                        ["rail", "Folded"],
+                        ["open", "Pinned"],
+                        ["rail", "Overlay"],
                     ].map(
                         ([value, label]) =>
                             html`<button
@@ -747,6 +737,26 @@ export function AppearanceSheet() {
                     </div>
                 <//>`
             }
+            <${SettingRow}
+                title="Surfaces"
+                detail="Floating: the dock, stage, and inspector float with gaps and one active edge. Flush: no gaps, no rounded corners, no blur."
+            >
+                <div class="segmented" role="group" aria-label="Surfaces">
+                    ${[
+                        [true, "Floating"],
+                        [false, "Flush"],
+                    ].map(
+                        ([value, label]) =>
+                            html`<button
+                                class=${Boolean(p.tiling) === value ? "on" : ""}
+                                aria-pressed=${Boolean(p.tiling) === value}
+                                onClick=${() => setPrefs({ tiling: value })}
+                            >
+                                ${label}
+                            </button>`,
+                    )}
+                </div>
+            <//>
             <${SettingRow}
                 title="Motion"
                 detail="Auto follows your system's reduced-motion setting. Fluid adds springs, staggered entrances, and layout changes that morph"

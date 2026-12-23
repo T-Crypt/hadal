@@ -116,6 +116,7 @@ export const BUILT_IN_COMMANDS: ReadonlySet<string> = new Set([
     "changes",
     "branch",
     "pip",
+    "lantern",
     "peek",
     "artifacts",
     "login",

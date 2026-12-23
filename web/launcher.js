@@ -172,19 +172,19 @@ function actionItems() {
             run: () => navigate(null),
         },
         wide && {
-            label: prefs().sidebar === "rail" ? "Unfold the sidebar" : "Fold the sidebar",
+            label: prefs().sidebar === "rail" ? "Pin the navigator" : "Float the navigator",
             icon: "sidebar",
             keys: "Mod B",
             run: () => setPrefs({ sidebar: prefs().sidebar === "rail" ? "open" : "rail" }),
         },
         {
             label: "Appearance",
-            detail: "theme, colors, tiling, motion, text size, thinking, reply speed",
+            detail: "theme, colors, surfaces, motion, text size, thinking, reply speed",
             icon: "palette",
             run: () => openSheet({ type: "appearance" }),
         },
         wide && {
-            label: prefs().tiling ? "Turn tiling off" : "Turn tiling on",
+            label: prefs().tiling ? "Make surfaces flush" : "Float surfaces",
             detail: "gaps and window borders",
             icon: "swatch",
             run: () => setPrefs({ tiling: !prefs().tiling }),

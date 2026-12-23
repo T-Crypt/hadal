@@ -754,7 +754,7 @@ function hitOf(session, needle, home) {
 }
 
 /** Failed subagents nobody has dealt with (seen or dismissed), of a session's counts or the rail's totals. */
-const failing = (counts) => (counts.failed ?? 0) - (counts.dealt ?? 0);
+export const failing = (counts) => (counts.failed ?? 0) - (counts.dealt ?? 0);
 
 const failedRun = (session, state = store.state) =>
     session.failed === true && (isUnread(session.id) || finishedUnseen(session, state));
@@ -771,7 +771,7 @@ function needOf(session, state = store.state) {
     return failing(session.subagents ?? {}) > 0 ? "agents" : null;
 }
 
-function needsYouCount(sessions = store.state.sessions, state = store.state) {
+export function needsYouCount(sessions = store.state.sessions, state = store.state) {
     return sessions.reduce(
         (sum, session) => sum + (!session.archived && needOf(session, state) ? 1 : 0),
         0,
@@ -1676,7 +1676,7 @@ function TabMarker({ tabs, at }) {
 const TABS = [
     ["priority", "Priority"],
     ["recent", "Recent"],
-    ["folders", "Folders"],
+    ["folders", "Environments"],
     ["archived", "Archived"],
 ];
 
@@ -3031,7 +3031,13 @@ function AllSessions({ compact = false }) {
                     class=${tab === key ? "on" : ""}
                     onClick=${() => setTab(key)}
                 >
-                    ${key === "archived" ? html`<${Icon} name="archive" size=${14} />` : label}
+                    ${
+                        key === "archived"
+                            ? html`<${Icon} name="archive" size=${14} />`
+                            : key === "folders"
+                              ? html`<span class="tab-compat" hidden>Folders</span><span class="tab-label">${label}</span>`
+                              : label
+                    }
                     ${
                         key === "priority" &&
                         needCount > 0 &&
@@ -3200,6 +3206,7 @@ export const toggleBoard = (which = "subagents") =>
                   drawer: false,
                   routersOpen: false,
                   page: null,
+                  hub: null,
                   sheet: null,
               },
     );
@@ -3488,7 +3495,7 @@ const LIST_MIN = 204;
 const LIST_MAX = 464;
 
 /** The sidebar's usual width, the rail and its list together: the one a new browser starts with (theme.js). */
-export const SIDEBAR_WIDTH = 312;
+export const SIDEBAR_WIDTH = 368;
 
 /** Drag the sidebar's right edge to resize its list; a double click puts it back to its usual width. */
 export function ResizeHandle() {
@@ -3502,7 +3509,8 @@ export function ResizeHandle() {
         }
 
         event.preventDefault();
-        const sidebar = event.currentTarget.parentElement;
+        const sidebar =
+            event.currentTarget.closest(".sidebar") ?? event.currentTarget.parentElement;
         const box = sidebar.getBoundingClientRect();
         // The rail and the borders, which keep their width.
         const rest = sidebar.offsetWidth - (sidebar.querySelector(".sessions")?.offsetWidth ?? 0);

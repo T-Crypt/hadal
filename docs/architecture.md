@@ -6,8 +6,8 @@ How HADAL's parts depend on each other, and the orderings the code relies on. [m
 
 Pi Durable owns the lasting state of conversations: conversations, entries, tasks, and HADAL's documents (`docs.ts`), in `hadal.sqlite`. People and settings, push subscriptions, uploads, and worktrees are files beside it ([map.md](map.md#data-hadal-or-hadal_dir)). What `PocketApp` keeps in memory about conversations is read back from storage:
 
-- At startup, `#recover` reads every conversation's run and every catalogue session's activity. It reads the heavy documents (agent, chat, authors, subagents, background, and the failure line) only for active sessions or busy archived sessions; an idle archived session's heavy documents load once when its room opens, or when a request, scheduled message, background task, or extension first uses it.
-- After that, every stored commit goes through `#committed`, which keeps the memory up to date.
+- At startup, `ConversationLifecycle.recover` (`app/lifecycle.ts`) reads every conversation's run and every catalogue session's activity. It reads the heavy documents (agent, chat, authors, subagents, background, and the failure line) only for active sessions or busy archived sessions; an idle archived session's heavy documents load once when its room opens, or when a request, scheduled message, background task, or extension first uses it.
+- After that, every stored commit goes through `Commits.committed` (`app/commits.ts`), which keeps the memory up to date.
 
 Pi Durable 1.4.0 migrates SQLite storage to schema version 2 when it opens. Older Durable versions cannot open that database. Back up the complete data folder with the server stopped before upgrading to HADAL 0.21.0.
 
@@ -28,7 +28,7 @@ Some state lives in this process alone, and a restart forgets it. For example:
 
 ## Who owns what
 
-`PocketApp` (`app.ts`) creates the app's parts and hands each one the app.
+`PocketApp` (`app.ts`) creates the app's parts and hands each one the app. The core's own parts live in `app/` and take narrow contexts: `ConversationState` (`state.ts`) keeps the in-memory conversation state; `SessionListView` (`session-list.ts`) builds session list rows, archive pages, and subagent board rows; `Clients` (`clients.ts`) owns connected tabs and delivery, with `Rooms` (`rooms.ts`) for open views; `ConversationLifecycle` (`lifecycle.ts`) recovers and lazily loads conversations; `Commits` (`commits.ts`) is the commit coordinator; `Policy` (`policy.ts`) owns workspaces and folder locks; and `ProfileSelections` (`profiles.ts`), `Skills` (`skills.ts`), and `Artifacts` (`artifacts.ts`) handle profiles, skills and trust, and artifact reads.
 
 **Its parts:**
 
@@ -167,18 +167,18 @@ Lessons HADAL keeps across sessions are one document for the whole app, `MemoryD
 - The memory extension's section renders, before each request, the lessons in force for the conversation's folder: its project's and everywhere's, not pending, oldest first. It reads committed state only, so it renders the same text until a lesson changes. Lantern has no project: it gets everywhere's.
 - HADAL proposes, the owner approves. Every lesson HADAL saves, and every one a person who is not the owner saves, is pending, and no prompt has it until the owner approves it: what HADAL read anywhere in its context could have talked it into one. HADAL's (or a guest's) new text for a lesson in force, and HADAL's forgetting one, are a `proposal` on the lesson, which stays as it was until the owner approves or discards it. The tool's result names the lesson (`details.lesson`), so the transcript offers Approve and Discard under the call. An approval names what it saw (`POST …/memory/:id/approve` with `{ text }` or `{ forget: true }`); when what waits differs, `change` answers 409, so text or a proposal swapped after the owner looked is not approved with it. HADAL proposing the text in force withdraws its own waiting proposal. Pending lessons do not count toward a project's or everywhere's cap; approving one does. Only the owner, or whoever saved a lesson, changes or removes it, HADAL included (as the person it works for).
 - HADAL's adds carry the tool call's key, so a replayed call finds its lesson. A subagent's lesson comes from its session (`rootOf`).
-- Every write adds an activity line to the session's chat in the same commit. `#committed` tells `Memory` when the document changed; it sends tabs a `memory` event, and the Memory sheet and menu fetch the lessons again (`GET /api/c/:id/memory`).
+- Every write adds an activity line to the session's chat in the same commit. `Commits.committed` tells `Memory` when the document changed; it sends tabs a `memory` event, and the Memory sheet and menu fetch the lessons again (`GET /api/c/:id/memory`).
 
 **Lantern's pending queue.** `GET /api/c/:id/memory?pending=all` lists new lessons and proposed edits or forgetting across every project and everywhere. It requires the human owner and their private Lantern root as its anchor; queue approvals and discards use the same query on the existing mutation routes. HADAL writers, other people, shared-session anchors, and queue add/edit/remove requests are refused before cross-project lookup. Approval retains the existing compare-with-what-was-shown check, limits, and transaction. Activity stays in the private Lantern chat, not a shared session. The queue response has `pendingAll: true`, no project or add/edit controls, and project labels on lessons; an older running server's scoped response has no marker, so the new UI asks for a restart rather than claiming to show all projects. Browser memory fetches are keyed by person, role, conversation, and view, and refresh on memory events or a new connection.
 
 ## Startup
 
-`PocketApp.#open` runs in this order, and the order matters:
+`PocketApp.#open` (in `app.ts`) runs in this order, and the order matters:
 
 1. Take the data folder's lock. Set up push, HADAL's settings, and the HTTP settings for provider streams. The pid-only `harness.lock` keeps older readers compatible; its `.identity` sidecar binds the lock file to Linux process start time and boot ID, with age-based recovery for damaged files and Linux process-start checks when identity is unavailable.
 2. Load the models, and register the core tasks and every extension module that is on.
 3. Open the storage and the harness.
-4. `#recover`:
+4. `ConversationLifecycle.recover` (`app/lifecycle.ts`):
     - read the session list and the conversations' creator edges;
     - read every conversation's run and compaction state, and every catalogue session's activity;
     - for each active conversation, or any conversation in a busy archived session, read its heavy documents: agent,
@@ -196,14 +196,14 @@ Work resumes last, so that everything that follows commits is listening before t
 
 ## The commit coordinator
 
-Pi Durable publishes each commit's changes in no set order. `#committed` handles them in two passes:
+Pi Durable publishes each commit's changes in no set order. `Commits.committed` (`app/commits.ts`) handles them in two passes:
 
 1. **Usage first** (`spend.usageChanged`): what a commit's usage cost belongs to whoever HADAL worked for before a message in the same commit changes that.
 2. **Then each change:**
-    - Document changes go to `#documentCommitted`. It tracks busy and ended runs, agents, the session list, and the documents the rooms show (`ROOM_DOCS`). A session's activity (`SessionActivityDoc`, `pocket.activity`) is a conversation document: a message or a run start writes it instead of the session catalogue, `sessions()` orders by the newer of `updatedAt` and activity, and an activity change sends `session-touched` `{ id, at }` to tabs that may see the session without scheduling the full list.
+    - Document changes go to the coordinator's document handler. It tracks busy and ended runs, agents, the session list, and the documents the rooms show (`ROOM_DOCS`). A session's activity (`SessionActivityDoc`, `pocket.activity`) is a conversation document: a message or a run start writes it instead of the session catalogue, `sessions()` orders by the newer of `updatedAt` and activity, and an activity change sends `session-touched` `{ id, at }` to tabs that may see the session without scheduling the full list.
     - Submissions go to `attribution.submissionCommitted`.
 
-It gets each commit once it is stored (`Harness.observeCommits`). Since Pi Durable 1.5, a partial answer and running tool output are stored later than they are shown: with the next commit that reads `pi.live` (the end of the answer, a tool that settles, the end of a run), and at the latest after `settings.progress.persistWithinMs` (1 second). A room's watch of its conversation's view (`Conversation.watch`) shows each at once. A crash loses up to about a second of a streamed answer. Pi Durable detaches an observer that throws, so `#committed` catches what one commit throws, and the app keeps hearing of the next ones.
+It gets each commit once it is stored (`Harness.observeCommits`). Since Pi Durable 1.5, a partial answer and running tool output are stored later than they are shown: with the next commit that reads `pi.live` (the end of the answer, a tool that settles, the end of a run), and at the latest after `settings.progress.persistWithinMs` (1 second). A room's watch of its conversation's view (`Conversation.watch`) shows each at once. A crash loses up to about a second of a streamed answer. Pi Durable detaches an observer that throws, so the observer in `#open` catches what one commit throws, and the app keeps hearing of the next ones.
 
 Everything here is synchronous. A commit listener may not call the harness's session APIs, so a write it causes (noting a message's author, or moving a session up the list when HADAL starts work there) runs in `setImmediate`. Keep this one coordinator: separate listeners would make their registration order a billing rule nobody can see.
 
@@ -292,7 +292,7 @@ Public links (`public-links.ts`, since 0.22.0) are the one way a module answers 
 
 People's values (since 0.22.0) go around HADAL, never through it. `host.ask` is an approval with a `form` (`Approvals`, so it waits, notifies, and shows as one): the request that tabs see holds the fields, and the values come only in the answer to the asker, after `answerApproval` checked each field and that the person answering is the one HADAL works for (`cannotAllow`). `host.commandEnv` and `host.hide` act in `wrapEnv` (`hidden.ts`), the execution environment the harness builds for each conversation, so bash, `!` commands, codemode, and checks all get the variables and lose the values the same way; an `afterTool` hook of `pocket-core` takes hidden values out of every tool's result before it is stored. `host.browser` (`extension-points.ts`) wraps a `BrowserPage` in a handle with no `evaluate`, and only while the Browser module is on.
 
-Extensions also hear the app and build on each other (since 0.22.0). `host.on` (`app-events.ts`) is fed where the app already learns of each change: session events from the commits of `pocket.sessions` (`#sessionEvents`, comparing the list before and after), runs from `pi.live` going busy and idle, and `message.sent` at the end of `Commands.submit`. A listener runs in a microtask with a frozen copy, so it can neither slow nor change the work. Services (`web.provide`, `web.use`) live on each module's `WebPart`: `use` reads the version that is on now, and `onService` listeners hear a provider's commit and removal. Settings (`web.settings`) are declared on the `WebPart` too, their values kept in config.json (`extensionSettings`), which is read before modules load; the owner's route checks each value against the fields (`extension-settings.ts`), and then the module (`onSettings`) and its tabs (`pocket:settings`) hear it.
+Extensions also hear the app and build on each other (since 0.22.0). `host.on` (`app-events.ts`) is fed where the app already learns of each change: session events from the commits of `pocket.sessions` (`app/commits.ts`, comparing the list before and after), runs from `pi.live` going busy and idle, and `message.sent` at the end of `Commands.submit`. A listener runs in a microtask with a frozen copy, so it can neither slow nor change the work. Services (`web.provide`, `web.use`) live on each module's `WebPart`: `use` reads the version that is on now, and `onService` listeners hear a provider's commit and removal. Settings (`web.settings`) are declared on the `WebPart` too, their values kept in config.json (`extensionSettings`), which is read before modules load; the owner's route checks each value against the fields (`extension-settings.ts`), and then the module (`onSettings`) and its tabs (`pocket:settings`) hear it.
 
 ## Extensions' commands
 

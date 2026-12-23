@@ -7,7 +7,12 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { homedir, networkInterfaces } from "node:os";
 import { dirname, join } from "node:path";
 import QRCode from "qrcode";
-import { ARCHIVE_PAGE_DEFAULT, ARCHIVE_PAGE_MAX, decodeArchiveCursor, MAX_PEEKS } from "../app.ts";
+import { MAX_PEEKS } from "../app/clients.ts";
+import {
+    ARCHIVE_PAGE_DEFAULT,
+    ARCHIVE_PAGE_MAX,
+    decodeArchiveCursor,
+} from "../app/session-list.ts";
 import {
     type Auth,
     COOKIE,

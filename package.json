@@ -1,6 +1,6 @@
 {
     "name": "@tcrypt/hadal",
-    "version": "0.30.0",
+    "version": "0.31.0",
     "description": "A self-hosted agent harness, built for local models.",
     "keywords": [
         "pi",

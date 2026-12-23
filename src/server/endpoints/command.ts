@@ -119,7 +119,6 @@ function runSpawn(
             },
             Math.max(1, options.timeoutMs),
         );
-        timer.unref();
 
         child.stdout?.on("data", (chunk: Buffer) => {
             if (settled || overflow || timedOut) {
@@ -143,6 +142,5 @@ function runSpawn(
             finish(null);
         });
         child.on("close", (code) => finish(code));
-        child.unref();
     });
 }

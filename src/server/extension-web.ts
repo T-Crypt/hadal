@@ -43,6 +43,7 @@ import {
     checkSettings,
     type SettingField,
     type SettingValue,
+    settingIsSet,
     settingValue,
 } from "./extension-settings.ts";
 import type { PublicLinks } from "./public-links.ts";
@@ -508,6 +509,17 @@ export class ExtensionWebs {
                 }
 
                 return settingValue(field, this.#options.settings?.(part.module) ?? {});
+            },
+            settingSet: (name) => {
+                const field = part.settings?.find((each) => each.name === name);
+
+                if (field === undefined) {
+                    throw new Error(
+                        `web.settingSet: ${String(name)} is not one of the module's settings`,
+                    );
+                }
+
+                return settingIsSet(field, this.#options.settings?.(part.module) ?? {});
             },
             onSettings: (listener) => {
                 if (typeof listener !== "function") {

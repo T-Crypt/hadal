@@ -62,8 +62,8 @@ A drop-in extension stays when HADAL updates, and the owner can turn it off in t
 - [map.md](map.md): where each part of the code is, and how to add the usual things.
 - [architecture.md](architecture.md): how the parts depend on each other, and the orders that they need.
 - [../notes/RESEARCH.md](../notes/RESEARCH.md): the 2026-10-11 survey of what other harnesses do with context on local models, with measurements. The implemented results are in [performance.md](performance.md).
-- [ROADMAP.md](ROADMAP.md): where HADAL goes, with the metric each change must move, and the research leads it draws on.
-- [releases.md](releases.md): the weekly release on Fridays, the betas between releases, and how to run a beta.
+- [ROADMAP.md](ROADMAP.md): where HADAL goes, with the metric each change must move, the research leads it draws on, and the 2026-12-23 aether-harness decision.
+- [releases.md](releases.md): the biweekly stable release every other Friday, the betas on the cycle, patch fixes, tag signing, npm provenance, archived docs versions, and how to run a beta.
 - [release-notes.md](release-notes.md): how to write the notes of a release.
 - [../SECURITY.md](../SECURITY.md): what HADAL protects, and what it does not.
 

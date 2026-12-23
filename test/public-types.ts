@@ -89,6 +89,7 @@ type Internal =
     | "loopGuard"
     | "profileFor"
     | "profileForConversation"
+    | "profileHasAnchoredEdit"
     | "pruner"
     | "readOnlyCalls"
     | "reloadModule"

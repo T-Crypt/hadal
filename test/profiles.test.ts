@@ -82,6 +82,48 @@ test("built-in table selects Qwen3.5 dense and MoE, Qwen4 exp and dense, and def
     assert.equal(DEFAULT_PROFILE.toolRepair, "lenient");
     assert.equal(DEFAULT_PROFILE.fork, "allowed");
     assert.equal(DEFAULT_PROFILE.promptTail.mode, "append-only");
+    assert.equal(DEFAULT_PROFILE.editStyle, null);
+});
+
+test("profile editStyle validates exact, anchored and null, inherits, and refuses anything else", () => {
+    const dir = freshDir();
+    const warnings: string[] = [];
+
+    writeJson(join(dir, "profiles", "table.json"), {
+        profiles: {
+            anchored: { extends: "default", editStyle: "anchored" },
+            exact: { extends: "default", editStyle: "exact" },
+            unanchored: { extends: "anchored", editStyle: null },
+            bad: { extends: "default", editStyle: "maybe" },
+        },
+        models: {
+            "x/anchored": { profile: "anchored" },
+            "x/exact": { profile: "exact" },
+            "x/unanchored": { profile: "unanchored" },
+            "x/bad": { profile: "bad" },
+        },
+    });
+
+    const profiles = new Profiles({ dataDir: dir, warn: (line) => warnings.push(line) });
+
+    assert.equal(profiles.selectForSpec("x/anchored").profile.editStyle, "anchored");
+    assert.equal(profiles.selectForSpec("x/exact").profile.editStyle, "exact");
+    assert.equal(profiles.selectForSpec("x/unanchored").profile.editStyle, null);
+    assert.equal(profiles.hasAnchoredEditStyle(), true);
+
+    // A profile with a bad editStyle is skipped whole, and a model naming it falls back to default.
+    assert.equal(profiles.has("bad"), false);
+    assert.equal(profiles.selectForSpec("x/bad").name, "default");
+    assert.equal(profiles.profile("bad"), undefined);
+    assert.match(warnings.join("\n"), /bad.*editStyle must be null, "exact", or "anchored"/);
+
+    const plain = freshDir();
+
+    writeJson(join(plain, "profiles", "table.json"), {
+        profiles: { anchored: { extends: "default", editStyle: "exact" } },
+        models: { "x/anchored": { profile: "anchored" } },
+    });
+    assert.equal(new Profiles({ dataDir: plain }).hasAnchoredEditStyle(), false);
 });
 
 test("an owner rule can narrow a profile by context window and wins over the built-in rules", () => {

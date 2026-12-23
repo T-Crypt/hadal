@@ -14,6 +14,7 @@ export type ProfileThinking = {
 
 export type ProfileToolRepair = "lenient" | "strict";
 export type ProfileForkPolicy = "allowed" | "denied" | "preferred";
+export type ProfileEditStyle = "exact" | "anchored";
 
 export type Profile = {
     thinking: ProfileThinking;
@@ -42,6 +43,11 @@ export type Profile = {
     };
     /** allowed: fork true works as before; denied: fork true is refused; preferred: a plain spawn forks. */
     fork: ProfileForkPolicy;
+    /**
+     * Effective anchored-edit style when the anchored-edit module's own `style` setting is not explicitly set; null
+     * leaves the module setting (whose default is exact). An explicit module setting always wins.
+     */
+    editStyle: ProfileEditStyle | null;
 };
 
 export type ProfileInput = {
@@ -55,6 +61,7 @@ export type ProfileInput = {
     compaction?: Partial<Profile["compaction"]>;
     promptTail?: Partial<Profile["promptTail"]>;
     fork?: ProfileForkPolicy;
+    editStyle?: ProfileEditStyle | null;
 };
 
 export type ProfileRule = {
@@ -82,6 +89,7 @@ export const PROFILE_KEYS = [
     "compaction",
     "promptTail",
     "fork",
+    "editStyle",
 ] as const;
 
 export const DEFAULT_PROFILE: Profile = Object.freeze({
@@ -92,6 +100,7 @@ export const DEFAULT_PROFILE: Profile = Object.freeze({
     compaction: Object.freeze({ reserveFraction: null, keepRecentTokens: null }),
     promptTail: Object.freeze({ mode: "append-only" as const, note: null }),
     fork: "allowed",
+    editStyle: null,
 }) as Profile;
 
 export const LIMITS = {
@@ -114,6 +123,7 @@ export function cloneProfile(profile: Profile): Profile {
         compaction: { ...profile.compaction },
         promptTail: { ...profile.promptTail },
         fork: profile.fork,
+        editStyle: profile.editStyle,
     };
 }
 
@@ -402,6 +412,14 @@ export function parseProfileFields(
         }
     }
 
+    if (raw.editStyle !== undefined) {
+        if (raw.editStyle === null || raw.editStyle === "exact" || raw.editStyle === "anchored") {
+            out.editStyle = raw.editStyle;
+        } else {
+            errors.push(`${where}.editStyle must be null, "exact", or "anchored"`);
+        }
+    }
+
     return errors.length === 0 ? { value: out, errors } : { errors };
 }
 
@@ -453,6 +471,10 @@ export function mergeProfile(base: Profile, input: ProfileInput): Profile {
 
     if (input.fork !== undefined) {
         next.fork = input.fork;
+    }
+
+    if (input.editStyle !== undefined) {
+        next.editStyle = input.editStyle;
     }
 
     return next;

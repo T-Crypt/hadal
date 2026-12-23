@@ -1,9 +1,9 @@
 // Wiring of the model profiles into the running server: loop guard, read economy, tool repair, subagent thinking
 // defaults and fork policy, and the append-only prompt tail. The owner table maps each faux model to a profile.
 import assert from "node:assert/strict";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { after, before, test } from "node:test";
+import { after, afterEach, before, test } from "node:test";
 import type { FauxResponseStep, Message } from "@earendil-works/pi-ai";
 import {
     fauxAssistantMessage,
@@ -26,6 +26,7 @@ import {
     until,
     work,
 } from "./helpers.ts";
+import { hashLine } from "../src/server/anchored-edit.ts";
 import { SubagentsDoc } from "../src/server/docs.ts";
 
 const dataDir = join(root, "profiles-wiring");
@@ -46,8 +47,10 @@ const table = (tailNote: string) => ({
             extends: "default",
             promptTail: { mode: "append-only", note: tailNote },
         },
+        anchor: { extends: "default", editStyle: "anchored" },
     },
     models: {
+        "faux/anchor-model": { profile: "anchor" },
         "faux/loop-model": { profile: "loop2" },
         "faux/read-model": { profile: "read3" },
         "faux/strict-model": { profile: "strict" },
@@ -108,6 +111,19 @@ const route: FauxResponseStep = (request, _options, _state, model) => {
             return call("bash", { command: "false" });
         }
 
+        if (modelId === "anchor-model") {
+            if (text.includes("Successfully replaced")) {
+                return fauxAssistantMessage([fauxText("done")]);
+            }
+
+            const path = join(work, "anchored-profile.txt");
+
+            return call("edit", {
+                path,
+                edits: [{ line: "beta", hash: hashLine("beta"), replacement: "beta two" }],
+            });
+        }
+
         return fauxAssistantMessage([fauxText("done")]);
     }
 
@@ -127,6 +143,10 @@ const route: FauxResponseStep = (request, _options, _state, model) => {
 
     if (text.startsWith("loop")) {
         return call("bash", { command: "false" });
+    }
+
+    if (text === "anchored") {
+        return call("read", { path: join(work, "anchored-profile.txt") });
     }
 
     if (text.startsWith("read ")) {
@@ -208,12 +228,17 @@ before(async () => {
             { id: "fork-deny" },
             { id: "fork-pref" },
             { id: "tail-model" },
+            { id: "anchor-model" },
         ],
     });
 
     faux.setResponses(Array.from({ length: 1000 }, () => route));
     app = await openApp(faux as never, dataDir);
     app.config.lastModel ??= { provider: "faux", modelId: "faux-1", thinkingLevel: "off" };
+});
+
+afterEach(() => {
+    app?.setExtensionSettings(owner(app), "anchored-edit", { style: null });
 });
 
 after(async () => {
@@ -277,6 +302,48 @@ test("read economy takes the profile's line limit and outline budgets, while an 
 
     assert.match(explicit, /line 8/);
     assert.doesNotMatch(explicit, /line 9/);
+});
+
+test("a profile editStyle anchored selects anchored read/edit, and explicit module exact wins", async () => {
+    const path = join(work, "anchored-profile.txt");
+
+    writeFileSync(path, "alpha\nbeta\n");
+
+    const id = await sessionOn("anchor-model");
+    const agent = await (await app.conversation(id)).agent(context);
+    const edit = agent.tools.find((tool) => tool.name === "edit")!;
+    const read = agent.tools.find((tool) => tool.name === "read")!;
+
+    assert.match(read.description, /When anchored edit style is active/);
+    assert.match(edit.description, /When anchored edit style is active/);
+    assert.ok(
+        (await app.profileFor("faux/anchor-model")).profile.editStyle === "anchored",
+        "the model selects the anchored profile",
+    );
+
+    await say(app, id, "anchored");
+    const results = await resultsOf(app, id);
+
+    assert.equal(results.length, 2);
+    assert.equal(
+        textOf(results[0]!.content),
+        `1#${hashLine("alpha")}|alpha\n2#${hashLine("beta")}|beta\n`,
+    );
+    assert.equal(results[1]!.isError, false, textOf(results[1]!.content));
+    assert.match(textOf(results[1]!.content), /Successfully replaced 1 block\(s\)/);
+    assert.equal(readFileSync(path, "utf8"), "alpha\nbeta two\n");
+
+    // The module's own setting is an explicit override: exact wins over the anchored profile.
+    app.setExtensionSettings(owner(app), "anchored-edit", { style: "exact" });
+
+    const exactId = await sessionOn("anchor-model");
+    const exactAgent = await (await app.conversation(exactId)).agent(context);
+    const exactEdit = exactAgent.tools.find((tool) => tool.name === "edit")!;
+
+    assert.match(exactEdit.description, /exact text replacement/);
+    assert.equal(exactEdit.description.includes("When anchored edit style is active"), false);
+    assert.equal((await resultsOf(app, exactId)).length, 0);
+    app.setExtensionSettings(owner(app), "anchored-edit", { style: null });
 });
 
 test("tool repair is lenient by default and strict refuses a call that needed repair", async () => {

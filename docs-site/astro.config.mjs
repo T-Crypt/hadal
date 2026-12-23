@@ -2,11 +2,22 @@
 // `site` is the origin only: Pages serves the project under /hadal, and `base` below carries that path.
 import { copyFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { defineConfig } from "astro/config";
 import starlight from "@astrojs/starlight";
 import { satteri } from "@astrojs/markdown-satteri";
-import { idOf, pages, REPO, repoMarkdown, VERSION } from "./src/repo-docs.mjs";
+import {
+    BASE,
+    idOf,
+    listedVersions,
+    pages,
+    REPO,
+    repoMarkdown,
+    SITE_BASE,
+    VERSION,
+} from "./src/repo-docs.mjs";
 import { SIDEBAR } from "./src/sidebar.mjs";
+import { writeVersions } from "./scripts/versions.mjs";
 
 const listed = new Set(SIDEBAR.flatMap((group) => group.items.map(([path]) => path)));
 const problems = [];
@@ -35,22 +46,29 @@ const sidebar = SIDEBAR.map(({ label, collapsed, items }) => ({
 
 export default defineConfig({
     site: "https://t-crypt.github.io",
-    base: "/hadal/docs",
+    base: BASE,
     trailingSlash: "always",
     devToolbar: { enabled: false },
     markdown: {
         processor: satteri({ mdastPlugins: [repoMarkdown] }),
     },
     vite: {
-        // Pages and components get HADAL's version this way: what they import is bundled, away from the repo.
-        define: { __HADAL_VERSION__: JSON.stringify(VERSION) },
+        // Pages and components get HADAL's version and docs base this way: what they import is bundled, away from
+        // the repo, and repo-docs.mjs must not be bundled (its REPO comes from its own source location).
+        define: {
+            __HADAL_VERSION__: JSON.stringify(VERSION),
+            __HADAL_BASE__: JSON.stringify(BASE),
+            __HADAL_SITE_BASE__: JSON.stringify(SITE_BASE),
+            __HADAL_VERSIONS__: JSON.stringify(listedVersions()),
+        },
         server: { fs: { allow: [REPO] } },
     },
     integrations: [
         {
             // Copies of the public types beside the docs, for editors outside a HADAL: /hadal/docs/hadal.d.ts
-            // and the legacy /hadal/docs/pocket.d.ts shim.
-            name: "hadal-types",
+            // and the legacy /hadal/docs/pocket.d.ts shim. Also writes versions.json, the version menu's first list;
+            // the Pages workflow rewrites it after it copies the archived builds in.
+            name: "hadal-files",
             hooks: {
                 "astro:build:done": ({ dir }) => {
                     for (const [from, to] of [
@@ -63,6 +81,8 @@ export default defineConfig({
                             copyFileSync(types, new URL(to, dir));
                         }
                     }
+
+                    writeVersions(fileURLToPath(dir), VERSION, listedVersions());
                 },
             },
         },

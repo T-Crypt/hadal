@@ -132,7 +132,7 @@ sessions ([docs/acp.md](docs/acp.md)).
 
 ## Documentation
 
-- [Documentation site](https://t-crypt.github.io/hadal/docs/): every page, searchable.
+- [Documentation site](https://t-crypt.github.io/hadal/docs/): every page, searchable, with archived docs for each stable release.
 - [Quick start](docs/quick-start.md) and [phone guide](docs/phone.md).
 - [Features](docs/features.md): what each feature does, in short bullets.
 - [The terminal client](docs/cli.md), [ACP for editors](docs/acp.md), [tool-call conformance](docs/conformance.md), and [performance](docs/performance.md).

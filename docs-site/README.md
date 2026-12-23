@@ -21,8 +21,32 @@ npm run check                                 # as CI builds it, with every chec
 - `src/pages/index.astro` is the home page, the one page that is not in `docs/`.
 - The build puts a copy of `types/hadal.d.ts` at `/hadal/docs/hadal.d.ts`, and the `types/pocket.d.ts` shim at `/hadal/docs/pocket.d.ts`.
 
+## Versions
+
+`/hadal/docs/` is always the current `main` docs. Every stable release also keeps its own build at `/hadal/docs/vX.Y.Z/`, and the footer version picker lists the current docs and the archived releases, marked.
+
+Two environment variables make a build for another release:
+
+- `DOCS_BASE` sets the path prefix used by every page, link, and asset. It defaults to `/hadal/docs`; an archive uses `/hadal/docs/vX.Y.Z`.
+- `DOCS_VERSION` sets the version the footer names. It defaults to the version in `package.json` (the release tag's version when built from a release).
+
+`scripts/versions.mjs` writes `versions.json` (the current version and every `vX.Y.Z/` folder beside it, newest first) into the output; the build runs it for the current version, and the Pages workflow runs it again after copying archived builds in. The footer reads `/hadal/docs/versions.json` when opened, so an archived build from an older release still lists newer releases; without JavaScript it shows the list the build had. `DOCS_VERSIONS` (comma-separated versions) lets the Pages and Docs Archive workflows include the archived versions in that server-rendered list.
+
+To check an archived-base build locally:
+
+```sh
+cd docs-site
+npm ci
+DOCS_BASE=/hadal/docs/v0.30.0 DOCS_VERSION=0.30.0 npm run build
+node scripts/versions.mjs dist
+cat dist/versions.json
+npm run preview -- --host 127.0.0.1 --port 4321   # http://127.0.0.1:4321/hadal/docs/v0.30.0/
+```
+
 ## Publishing
 
-`.github/workflows/pages.yml` builds this site and copies `site/` beside it, on each push to `main` that changes them, and deploys both to GitHub Pages. It publishes `main` only: a run by hand (`npm run site:publish`) publishes `main` again. `.github/workflows/docs.yml` builds the docs on pull requests. Both install with `npm ci --ignore-scripts`: no package runs code at install.
+`.github/workflows/pages.yml` builds this site and copies `site/` beside it, on each push to `main` that changes them, and deploys both to GitHub Pages. It publishes `main` only; a run by hand (`gh workflow run pages.yml --ref main`) publishes `main` again. `.github/workflows/docs.yml` builds the docs on pull requests. Both install with `npm ci --ignore-scripts`: no package runs code at install.
 
-The owner sets, once: Settings → Pages → Source: GitHub Actions, and Settings → Environments → `github-pages` → required reviewers, with its deployment branches kept to `main`.
+On each stable GitHub release, `.github/workflows/docs-archive.yml` checks out the release tag, builds the docs with `DOCS_BASE=/hadal/docs/vX.Y.Z`, pushes that output to the `vX.Y.Z/` folder of the `docs-archive` branch, and dispatches Pages. Pages checks out `docs-archive` when it exists (absent before the first archived release), copies every `vX.Y.Z/` folder beside the current build, and writes `/hadal/docs/versions.json`. A pre-release is not archived. `workflow_dispatch` on Docs Archive retries or archives an older stable tag whose `docs-site` already supports `DOCS_BASE` and `versions.json`.
+
+The owner sets, once: Settings → Pages → Source: GitHub Actions, and Settings → Environments → `github-pages` → required reviewers, with its deployment branches kept to `main`. Docs Archive needs the built-in `GITHUB_TOKEN` to push the `docs-archive` branch (permissions `contents: write`) and dispatch Pages (`actions: write`); keep that branch unprotected. Archived pages link to code at the release tag's commit.

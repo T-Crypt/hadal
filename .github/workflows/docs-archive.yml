@@ -1,0 +1,130 @@
+# Archives the docs of a stable release under /hadal/docs/vX.Y.Z/ on the `docs-archive` branch, then asks Pages to
+# publish the current docs with every archived version beside them. The release event checks out the release tag, so
+# the archived pages describe that release and link to its commit; workflow_dispatch can retry or backfill a tag
+# whose docs-site supports DOCS_BASE and versions.json. A pre-release is not archived. Pages builds use the built-in
+# token only: no secret is stored.
+name: Docs Archive
+
+on:
+    release:
+        types:
+            - published
+    workflow_dispatch:
+        inputs:
+            tag:
+                description: "Stable release tag to archive, such as v0.31.0"
+                required: true
+                type: string
+
+permissions:
+    contents: write
+    actions: write
+
+concurrency:
+    group: docs-archive
+    cancel-in-progress: false
+
+jobs:
+    archive:
+        if: github.event_name == 'workflow_dispatch' || github.event.release.prerelease != true
+        runs-on: ubuntu-latest
+        env:
+            TAG: ${{ github.event.release.tag_name || inputs.tag }}
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  ref: ${{ env.TAG }}
+                  persist-credentials: false
+            - name: Check the tag names a stable version in package.json
+              run: |
+                  version=$(node -p "require('./package.json').version")
+
+                  if [ "$TAG" != "v$version" ]; then
+                      echo "::error::the release tag is $TAG and package.json says $version."
+                      exit 1
+                  fi
+
+                  if ! printf '%s' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+                      echo "::error::$TAG is a pre-release; archived docs are for stable releases only."
+                      exit 1
+                  fi
+            - name: Check out archived docs, when docs-archive exists
+              id: archive
+              continue-on-error: true
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  ref: docs-archive
+                  path: archived-docs
+                  persist-credentials: false
+            - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+              with:
+                  node-version: 24
+                  cache: npm
+                  cache-dependency-path: docs-site/package-lock.json
+            - name: Collect archived versions
+              id: versions
+              run: |
+                  versions="${TAG#v}"
+
+                  if [ "${{ steps.archive.outcome }}" = "success" ]; then
+                      shopt -s nullglob
+
+                      for dir in archived-docs/v*/; do
+                          name=$(basename "$dir")
+                          versions="$versions,${name#v}"
+                      done
+                  fi
+
+                  echo "versions=$versions" >> "$GITHUB_OUTPUT"
+            - name: Build the docs for this release
+              working-directory: docs-site
+              env:
+                  DOCS_VERSIONS: ${{ steps.versions.outputs.versions }}
+              run: |
+                  npm ci --ignore-scripts
+                  version="${TAG#v}"
+                  DOCS_BASE="/hadal/docs/$TAG" DOCS_VERSION="$version" npm run check
+
+                  if [ ! -f dist/versions.json ]; then
+                      echo "::error::this tag's docs-site does not write versions.json; archive only tags with the versioned docs workflow."
+                      exit 1
+                  fi
+
+                  if ! grep -q "/hadal/docs/$TAG/" dist/index.html; then
+                      echo "::error::the build did not use DOCS_BASE=/hadal/docs/$TAG; this tag's docs-site cannot be archived."
+                      exit 1
+                  fi
+            - name: Push the archived build to the docs-archive branch
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: |
+                  set -euo pipefail
+                  remote="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+
+                  if git ls-remote --exit-code --heads "$remote" docs-archive >/dev/null 2>&1; then
+                      git clone --depth 1 --branch docs-archive "$remote" archive-branch
+                  else
+                      mkdir archive-branch
+                      git -C archive-branch init -b docs-archive
+                      git -C archive-branch remote add origin "$remote"
+                  fi
+
+                  rm -rf "archive-branch/$TAG"
+                  mkdir -p "archive-branch/$TAG"
+                  cp -R docs-site/dist/. "archive-branch/$TAG/"
+
+                  cd archive-branch
+                  git config user.name "github-actions[bot]"
+                  git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+                  git add -A
+
+                  if git diff --cached --quiet; then
+                      echo "Docs for $TAG are already archived."
+                  else
+                      git commit -m "Archive docs for $TAG"
+                      git push origin docs-archive
+                  fi
+            - name: Republish Pages with the new archived docs
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: gh workflow run pages.yml --ref main

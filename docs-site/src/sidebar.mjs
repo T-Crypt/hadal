@@ -13,6 +13,7 @@ export const SIDEBAR = [
             ["docs/performance.md", "Performance"],
             ["docs/docker.md", "Docker and Podman"],
             ["docs/systemd.md", "systemd service"],
+            ["docs/sandbox.md", "Sandbox mode"],
             ["docs/releases.md", "Releases and betas"],
         ],
     },

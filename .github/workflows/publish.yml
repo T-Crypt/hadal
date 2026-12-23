@@ -1,7 +1,9 @@
 # Publishes a GitHub release to npm, which is how an npm install learns of a new version (docs/releases.md).
 # A release marked as pre-release goes to the `beta` dist-tag, so a person who left Beta updates off never gets
 # one. The package's trusted publisher must name this repository and `publish.yml`, and allow `npm publish`; the
-# workflow then authenticates with OIDC, so no npm token is stored. npm writes the provenance itself.
+# workflow then authenticates with OIDC, so no npm token is stored. Trusted publishing makes npm generate and attach
+# provenance itself; `--provenance` below states that intent explicitly and needs `id-token: write` and a public
+# repository.
 # `prepublishOnly` in package.json runs the checks, and `prepack` puts the lock file in the tarball as
 # `npm-shrinkwrap.json`, so this workflow runs the scripts rather than publishing around them. After publishing, it
 # generates a CycloneDX SBOM from the production dependencies and attaches it to the GitHub release.
@@ -55,10 +57,10 @@ jobs:
                   else
                       echo "tag=latest" >> "$GITHUB_OUTPUT"
                   fi
-            - name: Publish
+            - name: Publish with provenance
               env:
                   DIST_TAG: ${{ steps.args.outputs.tag }}
-              run: npm publish --access public --tag "$DIST_TAG"
+              run: npm publish --access public --tag "$DIST_TAG" --provenance
             - name: Generate the SBOM
               env:
                   TAG: ${{ github.ref_name }}

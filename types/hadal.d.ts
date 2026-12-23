@@ -1585,6 +1585,12 @@ export interface Web {
      */
     setting(name: string): SettingValue | undefined;
     /**
+     * Whether the owner has explicitly set this setting. False means `setting` returns the field's default.
+     * @since 0.31.0
+     * @experimental
+     */
+    settingSet(name: string): boolean;
+    /**
      * Calls `listener` when the owner changes the module's settings. Returns how to stop. It stops when this version of the module goes.
      * @since 0.22.0
      * @experimental

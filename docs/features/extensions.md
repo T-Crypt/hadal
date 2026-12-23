@@ -87,9 +87,10 @@ HADAL's own features are extensions on Pi Durable. The owner turns them on in **
   leaves `read` and `edit` unchanged.
 - With `anchored`, `read` shows `LINE#HASH|TEXT` and `edit` takes `{ line, hash, replacement }` entries. See
   [Tools](tools.md#anchored-edits) for the format, checks, and failure messages.
-- A later profile can set `extensionSettings["anchored-edit"].style` to `anchored` or `exact`, and other modules can
-  read the current style through the module's service (`web.use("anchored-edit")`, `{ style() }`). Changes apply to
-  the next call without a restart.
+- A model profile's `editStyle` can select `anchored` or `exact` for its sessions when the module setting is not
+  explicitly set; the module's **Edit style** setting remains the explicit owner override, and other modules can read
+  the module setting through the module's service (`web.use("anchored-edit")`, `{ style() }`). Changes apply to the
+  next tool resolution or call without a restart.
 - Turning the module off removes its read and edit wraps and restores exact text editing.
 
 ## Questions from extensions

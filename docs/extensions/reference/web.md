@@ -184,6 +184,16 @@ Since 0.22.0 · Experimental
 
 A setting's value now: the owner's, or the field's default, or `undefined` when it has neither. A value that no longer fits the field, from an older version of the module, gives the default. A name the module did not declare throws. Read it when you need it: the owner can change it at any time.
 
+### `settingSet`
+
+```ts
+settingSet(name: string): boolean;
+```
+
+Since 0.31.0 · Experimental
+
+Whether the owner has explicitly set this setting to a value that fits the field. False means `setting` returns the field's default. A name the module did not declare throws. Use it when a module lets another setting or a profile supply the fallback, and an explicit choice for the module must win.
+
 ### `onSettings`
 
 ```ts

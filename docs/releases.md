@@ -19,6 +19,11 @@ npm token is stored. A version with a pre-release part goes to npm's `beta` dist
 release was `v0.29.0`, 2026-11-17, a GitHub release only. `v0.30.0` is the first release on npm; its first publish
 was by hand as below.
 
+After `npm publish` succeeds, the workflow generates a CycloneDX SBOM from the lock file for the production
+dependencies (`npm sbom --package-lock-only --omit=dev --sbom-format=cyclonedx --sbom-type=application`) and attaches
+it to the GitHub release as `hadal-vX.Y.Z.cdx.json`. Attaching the asset uses `contents: write`; trusted publishing
+still uses `id-token: write`.
+
 ## Versions
 
 - **A weekly release is a minor version**: 0.26.0, then 0.27.0. HADAL is before 1.0, so a minor version can also change behavior. The notes say so.
@@ -71,8 +76,10 @@ written down in the release pull request.
       npm's `beta` dist-tag, never `latest`.
 - [ ] **Check the trusted publisher.** The package's trusted publisher names `T-Crypt/hadal` and `publish.yml`, and
       allows `npm publish`. A new configuration must publish within two days, or it expires.
+- [ ] **Update CHANGELOG.md.** Add the stable release's entry at the top from the release notes, following
+      [the rules in CHANGELOG.md](../CHANGELOG.md#updating-this-file).
 - [ ] **Publish the stable release.** Merge the release pull request into `main`, tag `vX.Y.0`, and make the GitHub
-      release. `publish.yml` puts it on npm's `latest` tag.
+      release. `publish.yml` puts it on npm's `latest` tag and attaches `hadal-vX.Y.0.cdx.json`.
 - [ ] **Check the release notes.** A one-way or risky step has its `[!WARNING]` alert at the top, and a needed step has
       `[!IMPORTANT]`. The app reads the warning: it asks the owner to confirm that release and never installs it by
       itself, so the alert is the only place a person learns what to do first.

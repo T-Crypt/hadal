@@ -6,7 +6,7 @@ Generated from the code by `scripts/gen-parity.py` for the HADAL interface rebui
 the PR. Regenerate after a change that adds or removes a feature (`python3 scripts/gen-parity.py .`, then
 `npx prettier --write docs/parity.md`); do not edit the rows by hand.
 
-247 rows.
+251 rows.
 
 | Area                   | Feature                                                                                                                          | How to reach it                                                                          | Checked |
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | ------- |
@@ -257,3 +257,7 @@ the PR. Regenerate after a change that adds or removes a feature (`python3 scrip
 | Fork battery (README)  | One GPU, many sessions                                                                                                           | README → What this fork adds                                                             |         |
 | Fork battery (README)  | Browser use per session                                                                                                          | README → What this fork adds                                                             |         |
 | Fork battery (README)  | Lighter server                                                                                                                   | README → What this fork adds                                                             |         |
+| Gap                    | MCP is not core: drop-in only, schemas frozen at load, no reconnect                                                              | Not built (plan: Track 1, MCP core)                                                      |         |
+| Gap                    | ACP endpoint: no editor sessions over ACP                                                                                        | Not built (plan: Track 1, ACP endpoint)                                                  |         |
+| Gap                    | LSP diagnostics tool: no compiler errors after an edit                                                                           | Not built (plan: Track 1, LSP tool)                                                      |         |
+| Gap                    | OS sandbox mode: none; worktree and approvals only                                                                               | Not built (plan: Track 1, Sandbox mode)                                                  |         |

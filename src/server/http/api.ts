@@ -7,7 +7,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { homedir, networkInterfaces } from "node:os";
 import { dirname, join } from "node:path";
 import QRCode from "qrcode";
-import { MAX_PEEKS } from "../app.ts";
+import { ARCHIVE_PAGE_DEFAULT, ARCHIVE_PAGE_MAX, decodeArchiveCursor, MAX_PEEKS } from "../app.ts";
 import {
     type Auth,
     COOKIE,
@@ -618,8 +618,51 @@ export function createApi(options: HttpOptions, auth: Auth) {
             return json(response, 200, app.spend.summary(user));
         }
 
+        // The session list: the full catalogue for the CLI, or one page of archived sessions with `?archived=1`.
         if (first === "sessions" && second === undefined && method === "GET") {
-            return json(response, 200, app.sessions(user));
+            if (url.searchParams.get("archived") !== "1") {
+                return json(response, 200, app.sessions(user));
+            }
+
+            const rawBefore = url.searchParams.get("before");
+            const before =
+                rawBefore === null || rawBefore === "" ? undefined : decodeArchiveCursor(rawBefore);
+
+            if (rawBefore !== null && rawBefore !== "" && before === undefined) {
+                throw new HttpError(400, "Bad archive cursor");
+            }
+
+            const rawLimit = url.searchParams.get("limit");
+            let limit = ARCHIVE_PAGE_DEFAULT;
+
+            if (rawLimit !== null && rawLimit !== "") {
+                if (!/^\d+$/.test(rawLimit) || Number(rawLimit) < 1) {
+                    throw new HttpError(400, "limit must be a positive whole number");
+                }
+
+                limit = Math.min(Number(rawLimit), ARCHIVE_PAGE_MAX);
+            }
+
+            return json(
+                response,
+                200,
+                app.archivedPage(user, {
+                    ...(before === undefined ? {} : { before }),
+                    limit,
+                    q: url.searchParams.get("q") ?? "",
+                }),
+            );
+        }
+
+        // One session's row, for a tab opening an archived session by address when its list does not carry it.
+        if (first === "sessions" && second !== undefined && method === "GET") {
+            const session = app.sessionSummary(user, conversationId(second));
+
+            if (session === undefined) {
+                throw new HttpError(404, "No such session");
+            }
+
+            return json(response, 200, session);
         }
 
         if (first === "artifacts" && second === undefined && method === "GET") {

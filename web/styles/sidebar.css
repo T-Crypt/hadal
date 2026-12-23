@@ -2022,6 +2022,10 @@ div.group-head {
     }
 }
 
+.archive-more {
+    height: 1px;
+}
+
 .sessions-empty {
     padding: 1.2rem 0.6rem;
     color: var(--muted);

@@ -11,6 +11,7 @@ import {
     navigate,
     notify,
     scoped,
+    sessionById,
     setUnread,
     store,
 } from "../store.js";
@@ -138,7 +139,12 @@ const runItem = (each) => () => {
 };
 
 export function SessionSheet({ id, at = null }) {
-    const session = store.state.sessions.find((each) => each.id === id);
+    const session = sessionById(id);
+
+    if (session === undefined) {
+        return null;
+    }
+
     const groups = sessionItems(session);
 
     if (at) {

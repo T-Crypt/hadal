@@ -27,8 +27,10 @@ import {
     navigate,
     notify,
     isUnread,
+    loadArchivePage,
     openSheet,
     scoped,
+    sessionById,
     sessionUnread,
     setChatReadAt,
     setUnread,
@@ -101,7 +103,10 @@ export async function setArchived(ids, archived, { undo = true } = {}) {
     }
 
     const titles = new Map(
-        store.state.sessions.map((session) => [session.id, session.title ?? "New session"]),
+        [...store.state.sessions, ...store.state.archive.rows].map((session) => [
+            session.id,
+            session.title ?? "New session",
+        ]),
     );
 
     markMoving(ids, archived);
@@ -115,6 +120,31 @@ export async function setArchived(ids, archived, { undo = true } = {}) {
         ids.filter((id) => !done.includes(id)),
         archived,
     );
+
+    if (done.length > 0) {
+        const moved = new Set(done);
+
+        store.set((state) => {
+            const rows = archived
+                ? state.archive.rows
+                : state.archive.rows.filter((row) => !moved.has(row.id));
+            const removed = state.archive.rows.length - rows.length;
+            const added = archived && state.archive.query === "" ? done.length : 0;
+            const total =
+                removed > 0
+                    ? Math.max(0, state.archive.total - removed)
+                    : added > 0
+                      ? state.archive.total + added
+                      : state.archive.total;
+
+            if (rows === state.archive.rows && total === state.archive.total) {
+                return {};
+            }
+
+            return { archive: { ...state.archive, rows, total } };
+        });
+    }
+
     const failed = results.find((result) => result.status === "rejected");
 
     if (failed) {
@@ -1393,7 +1423,7 @@ const ROW_KEYS = [
 ];
 
 function AllSessions({ compact = false }) {
-    const { sessions, sessionsLoaded, server, pinned } = store.state;
+    const { sessions, sessionsLoaded, server, pinned, archive } = store.state;
     const team = teamOf(sessions);
     const canStart = canSteer() && !scoped();
     const [query, setQueryState] = useState(() => (compact ? "" : listKept.query));
@@ -1543,7 +1573,9 @@ function AllSessions({ compact = false }) {
     const listFor = (needle) => {
         // Extensions' filters that are on (`pocket.sessionFilter`): a session shows only when each keeps it.
         const kept = sessionFilterTest();
-        const shown = sessions.filter(
+        // The Archived tab reads only its loaded server pages; the active tabs read `state.sessions` (active only).
+        const source = archived ? archive.rows : sessions;
+        const shown = source.filter(
             (session) =>
                 Boolean(session.archived) === archived &&
                 (needle === "" || haystackOf(session, home).includes(needle)) &&
@@ -1599,6 +1631,7 @@ function AllSessions({ compact = false }) {
 
     const from = [
         sessions,
+        archive,
         pinned,
         tab,
         home,
@@ -1617,6 +1650,48 @@ function AllSessions({ compact = false }) {
     const base = useMemo(() => listFor(""), from);
     const found = useMemo(() => (searching ? listFor(needle) : null), [...from, needle]);
     const { shown, kept, groups } = found ?? base;
+
+    // The Archived tab asks the server for page 1 when it opens and again when its search changes; deeper pages
+    // follow when the sentinel at its end comes into view.
+    useEffect(() => {
+        if (!archived || !sessionsLoaded) {
+            return;
+        }
+
+        void loadArchivePage({ query: needle, reset: true });
+    }, [archived, needle, sessionsLoaded]);
+
+    const more = useRef(null);
+
+    useEffect(() => {
+        if (!archived || archive.cursor === null || archive.loading) {
+            return undefined;
+        }
+
+        const sentinel = more.current;
+        const root = list.current;
+
+        if (sentinel === null || root === null) {
+            return undefined;
+        }
+
+        if (typeof IntersectionObserver !== "function") {
+            return undefined;
+        }
+
+        const observer = new IntersectionObserver(
+            (entries) => {
+                if (entries.some((entry) => entry.isIntersecting)) {
+                    void loadArchivePage({ query: needle, reset: false });
+                }
+            },
+            { root, rootMargin: "200px 0px" },
+        );
+
+        observer.observe(sentinel);
+
+        return () => observer.disconnect();
+    }, [archived, archive.cursor, archive.loading, needle, groups]);
 
     // Folded groups: a group's key is in `closed`; Quiet starts folded, and `!key` there says it was opened.
     const isClosed = (key) =>
@@ -1767,7 +1842,7 @@ function AllSessions({ compact = false }) {
      * the word there and raise its Copy bar over the sheet.
      */
     const press = (event, id, setPressing) => {
-        const session = sessions.find((each) => each.id === id);
+        const session = sessionById(id);
 
         // Nothing to offer: an archived session, for someone who cannot bring it back.
         if (!event.isPrimary || !session || (session.archived && !canSteer())) {
@@ -1782,7 +1857,7 @@ function AllSessions({ compact = false }) {
 
         const open = setTimeout(() => {
             // Gone meanwhile (someone deleted it): nothing to open.
-            if (!store.state.sessions.some((each) => each.id === id)) {
+            if (sessionById(id) === undefined) {
                 return stop();
             }
 
@@ -1875,7 +1950,7 @@ function AllSessions({ compact = false }) {
         }
 
         event.preventDefault();
-        const session = sessions.find((each) => each.id === id);
+        const session = sessionById(id);
 
         if (event.ctrlKey || !session || (session.archived && !canSteer())) {
             return;
@@ -2084,7 +2159,7 @@ function AllSessions({ compact = false }) {
     const review = (id) => setAsking((now) => (now === id ? null : id));
 
     const answer = async (id, askId, allow) => {
-        const ask = store.state.sessions.find((each) => each.id === id)?.approval;
+        const ask = sessionById(id)?.approval;
 
         // The row answers the call it showed, never another: one answered elsewhere meanwhile is not answered for it.
         if (ask?.id !== askId) {
@@ -2171,7 +2246,7 @@ function AllSessions({ compact = false }) {
     }, [sessions]);
 
     const dismissOne = (id) => {
-        const session = sessions.find((each) => each.id === id);
+        const session = sessionById(id);
 
         if (session) {
             dismissFailures([session]);
@@ -2181,7 +2256,7 @@ function AllSessions({ compact = false }) {
     const dismissAll = (rows) => dismissFailures(rows.map((row) => row.session));
 
     const readOne = (id) => {
-        const session = sessions.find((each) => each.id === id);
+        const session = sessionById(id);
 
         if (session) {
             markRead([session], { say: false });
@@ -2651,10 +2726,14 @@ function AllSessions({ compact = false }) {
             tabindex="-1"
             onScroll=${(event) => !compact && (listKept.scroll = event.currentTarget.scrollTop)}
         >
-            ${!sessionsLoaded && html`<${LoadingSessions} />`}
+            ${
+                (!sessionsLoaded || (archived && archive.loading && archive.rows.length === 0)) &&
+                html`<${LoadingSessions} />`
+            }
             ${
                 sessionsLoaded &&
                 shown.length === 0 &&
+                !(archived && archive.loading) &&
                 html`<div class="sessions-empty">
                     ${kept !== null && !needle ? "No sessions match the filters." : archived ? "No archived sessions." : needle ? "No matches." : "No sessions yet. Start one with New."}
                 </div>`
@@ -2672,6 +2751,16 @@ function AllSessions({ compact = false }) {
             }
             ${searching && sectionsOf(groups, needle, fills.current.matches, "matches")}
             <${Kept} hidden=${searching}>${baseSections}<//>
+            ${
+                archived &&
+                archive.cursor !== null &&
+                html`<div
+                    class="archive-more"
+                    data-part="archive-more"
+                    aria-hidden="true"
+                    ref=${more}
+                ></div>`
+            }
         </div>
         ${
             chosen.length > 0 &&
@@ -2728,6 +2817,7 @@ function AllSessions({ compact = false }) {
  */
 const LIST_KEYS = [
     "sessions",
+    "archive",
     "sessionsLoaded",
     "server",
     "me",

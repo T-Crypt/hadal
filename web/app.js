@@ -78,6 +78,7 @@ import {
     notify,
     openId,
     openSheet,
+    sessionById,
     panelsBeside,
     peopleDocked,
     scoped,
@@ -252,7 +253,9 @@ function Topbar() {
     // through again only when it changes.
     const { listed, waiting } = useMemo(
         () => ({
-            listed: sessions.find((session) => session.id === conversationId)?.title,
+            listed:
+                sessions.find((session) => session.id === conversationId)?.title ??
+                sessionById(conversationId)?.title,
             // Other sessions waiting for an approval, counted on the way back to them.
             waiting: sessions.filter(
                 (session) => session.waiting && !session.archived && session.id !== conversationId,
@@ -288,7 +291,8 @@ function Topbar() {
         view.stats?.cacheRate === undefined ? undefined : Math.round(view.stats.cacheRate * 100);
     const railNow = sessionNow(view);
     const railSchedules = view.schedules?.length ?? 0;
-    const current = sessions.find((session) => session.id === conversationId);
+    const current =
+        sessions.find((session) => session.id === conversationId) ?? sessionById(conversationId);
     const railAgents = (current?.subagents?.working ?? 0) + (current?.subagents?.waiting ?? 0);
     // The same light the navigator's environment row shows: every live session in this folder, not this one alone.
     const envState = current

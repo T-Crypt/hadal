@@ -13,7 +13,10 @@ function Tabs() {
     // Under a route opened over a session (Lantern's board), that session's tab stays the open one.
     const conversationId = openId();
     const order = workspaceOrder();
-    const tabs = tabSessions(order, conversationId, TAB_MAX, store.state.sessions);
+    const tabs = tabSessions(order, conversationId, TAB_MAX, [
+        ...store.state.sessions,
+        ...store.state.archive.rows,
+    ]);
     const strip = useRef(null);
 
     // A strip that scrolls (a phone, many tabs) keeps the open one in view.
@@ -53,7 +56,7 @@ function Tabs() {
     </nav>`;
 }
 
-const KEYS = ["sessions", "pinned", "unread", "conversationId", "over", "foldedLinked"];
+const KEYS = ["sessions", "archive", "pinned", "unread", "conversationId", "over", "foldedLinked"];
 
 /** Drawn again only when the sessions, the open one, or what is unread changes: not as an answer streams. */
 export const SessionTabs = drawnFor(KEYS, Tabs);

@@ -1,12 +1,12 @@
 # Sessions at scale: the archive without the lag
 
-Design note, 2026-12-12. Phase 2 and the `session-touched` refinement are implemented (2026-12-22). Phases 1, 3,
-and 4 are not. This page says why a large archive makes HADAL slow and how to make it cold, with the checks that
+Design note, 2026-12-12. Phases 1 and 2, and the `session-touched` refinement, are implemented (2026-12-22). Phases
+3 and 4 are not. This page says why a large archive makes HADAL slow and how to make it cold, with the checks that
 prove each step. It does not change what a session is, what is stored, or what is deleted.
 
-**Status (2026-12-22):** Phase 2 (the activity document, so messages stop rewriting the session catalogue) and the
-`session-touched` event are implemented. Phase 1 (active-only wire list and paged archive), Phase 3 (lazy startup),
-and Phase 4 (bulk archive) are not.
+**Status (2026-12-22):** Phase 1 (active-only wire list and paged archive) is implemented. Phase 2 (the activity
+document, so messages stop rewriting the session catalogue) and the `session-touched` event are implemented. Phase 3
+(lazy startup) and Phase 4 (bulk archive) are not.
 
 ## What this fixes
 
@@ -148,13 +148,13 @@ loses recent ordering, not data.
 
 ## Phases
 
-| Phase | Change                                              | Ship when                                                        |
-| ----- | --------------------------------------------------- | ---------------------------------------------------------------- |
-| 0     | Timing and payload counters, baseline on real data  | The numbers in this page are filled in                           |
-| 1     | Active-only wire list and paged archive             | 1,000 archived sessions add no rows to the initial list          |
-| 2     | Activity document; messages stop rewriting the list | A message writes no `SessionsDoc` delta and ordering still moves |
-| 3     | Lazy startup for archived sessions                  | Startup on a production copy meets its measured target           |
-| 4     | Bulk archive and archive search                     | 500 sessions archive without a blocked UI                        |
+| Phase | Change                                              | Ship when                                                                       |
+| ----- | --------------------------------------------------- | ------------------------------------------------------------------------------- |
+| 0     | Timing and payload counters, baseline on real data  | The numbers in this page are filled in                                          |
+| 1     | Active-only wire list and paged archive             | Implemented 2026-12-22: 1,000 archived sessions add no rows to the initial list |
+| 2     | Activity document; messages stop rewriting the list | A message writes no `SessionsDoc` delta and ordering still moves                |
+| 3     | Lazy startup for archived sessions                  | Startup on a production copy meets its measured target                          |
+| 4     | Bulk archive and archive search                     | 500 sessions archive without a blocked UI                                       |
 
 ### Phase 0: measure
 
@@ -173,6 +173,27 @@ loses recent ordering, not data.
 Files: `src/server/app.ts` (`sessions`, `#scheduleSessions`, `#sendSessions`, `#helloFor`), `src/server/http/api.ts`
 (the archive page), `web/store.js` (the list handler and state), `web/sessions.js` (`AllSessions`, the Archived
 tab), `web/actions.js` (page fetch), and the extension API notes.
+
+Implemented (2026-12-22):
+
+- `PocketApp.sessions()` remains the full catalogue. `PocketApp.sessionList(user?)` returns the browser projection
+  `{ sessions: activeRows, archived: { count, newestAt } }`, where `newestAt` is the newest effective `updatedAt`
+  (the newer of catalogue `updatedAt` and activity) among the archived sessions the person can see, or `null`. Rows
+  sort by `updatedAt` descending, then `id` ascending.
+- The `sessions` event carries that projection. `hello` includes the same `sessions` and `archived` fields. `switchTo`
+  sends the same `sessions` event with the projection when the connection's last list differs; it keeps its `sessions`
+  JSON dedupe per client.
+- `GET /api/sessions` without `archived=1` keeps its full-catalogue array for the CLI. `GET
+/api/sessions?archived=1&before=<cursor>&limit=50&q=<words>` returns `{ sessions, next, total, newestAt }`:
+  `sessions` is the page (50 by default, at most 100), `next` is the opaque cursor (`base64url([updatedAt, id])`) or
+  `null`, `total` is the matched visible archived count, and `newestAt` is the newest matched effective `updatedAt` or
+  `null`. `q` matches title, folder, and model on the server; invalid cursors or limits answer 400.
+- `GET /api/sessions/:id` returns one visible row (the same shape as a list row), so a tab opening an archived session
+  by URL can fill its row when the live list does not carry it.
+- The browser store keeps `state.sessions` active-only and `state.archive = { rows, cursor, loading, total, query }` for
+  archive pages. `loadArchivePage` resets or appends pages; `sessionById` resolves both loaded lists and a fetched row.
+  The Archived tab fetches page 1 on open or query change and page 2 when its sentinel comes into view. Archive pages
+  are not written to IndexedDB; only an opened session's view is saved, as before.
 
 Tests:
 

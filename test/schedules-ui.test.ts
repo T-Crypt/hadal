@@ -75,7 +75,7 @@ test("a schedule of an archived session is marked in the Schedules sheet", real,
         async () =>
             await inPage<boolean>(`
                 const { store, openSheet } = await import("/store.js");
-                if (store.state.sessions.length === 0) {
+                if (!store.state.sessionsLoaded) {
                     return JSON.stringify(false);
                 }
 
@@ -113,7 +113,7 @@ test("the Schedules sheet says how often a repeat skipped its time", real, async
         async () =>
             await inPage<boolean>(`
                 const { store, openSheet } = await import("/store.js");
-                if (store.state.sessions.length === 0) {
+                if (!store.state.sessionsLoaded) {
                     return JSON.stringify(false);
                 }
 

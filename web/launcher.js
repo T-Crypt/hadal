@@ -560,10 +560,13 @@ function actionItems() {
 }
 
 function sessionItems() {
-    const { sessions, server } = store.state;
-    // Every session, folded ones too; the numbers are Alt's, which skip what a fold hides.
+    const { sessions, archive, server } = store.state;
+    // Every active session, folded ones too; the numbers are Alt's, which skip what a fold hides. Archived rows
+    // come from the archive pages loaded so far; the Archived tab searches the rest on the server.
     const order = sessionOrder();
-    const archived = sessions.filter((session) => session.archived);
+    const archived = archive.rows
+        .filter((session) => session.archived)
+        .filter((session) => !sessions.some((each) => each.id === session.id));
     const numbers = new Map(workspaceOrder().map((session, index) => [session.id, index]));
 
     return [...order, ...archived].map((session) => {
@@ -696,7 +699,7 @@ export function Launcher({ leaving, returnTo }) {
 
     const prefix = PREFIXES[query[0]];
     const needle = (prefix ? query.slice(1) : query).trim().toLowerCase();
-    const { sessions, view, conversationId } = store.state;
+    const { sessions, archive, view, conversationId } = store.state;
 
     const groups = useMemo(() => {
         const all = [
@@ -773,6 +776,7 @@ export function Launcher({ leaving, returnTo }) {
         needle,
         prefix,
         sessions,
+        archive,
         view.conversation,
         view.agent?.cwd,
         view.plan?.on,

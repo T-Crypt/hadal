@@ -47,6 +47,7 @@ A drop-in extension stays when HADAL updates, and the owner can turn it off in t
 - [conformance.md](conformance.md): the tool-call conformance suite: 40 scripted calls, scoring, JSON output, and the role threshold before a model gets a role.
 - [profiles.md](profiles.md): model profiles by architecture: detection from local engine metadata, owner overrides in `profiles/*.json`, each knob and its default, and the conformance role threshold.
 - [ledger.md](ledger.md): the run ledger and metabolism review: what is recorded, privacy and bounds, CLI and owner-only routes, proposals, approval boundaries, and weekly metrics.
+- [endpoints.md](endpoints.md): the endpoint registry: `endpoints.json`, key references and masking, health, discovery, fair queues, cache preference, provider registration, Berth and ModelHelm delegation, routes, and CLI.
 - [customizing.md](customizing.md): how to change how HADAL works, without code.
 - [extensions.md](extensions.md): how to write extensions: tools, prompt sections, hooks, and pages, buttons, and routes in the app. It is an index: read it, then the guides in [extensions/](extensions/) that your task needs.
     - The members of `host`, `web`, and `pocket` are in [extensions/reference/](extensions/reference/host.md).

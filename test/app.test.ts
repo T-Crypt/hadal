@@ -594,6 +594,7 @@ test("the owner turns extensions off and on, the guard follows its switch, and t
             "pruner.ts",
             "tool-repair.ts",
             "ledger.ts",
+            "endpoints.ts",
             "bash-timeout.ts",
             "quiet-shell.ts",
             "anchored-edit.ts",

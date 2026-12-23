@@ -91,6 +91,8 @@ import { type GuardStatus, LancetGuard } from "./lancet.ts";
 import { takeLock } from "./lock.ts";
 import { Memory } from "./memory.ts";
 import { Ledger } from "./ledger/ledger.ts";
+import { EndpointRegistry } from "./endpoints/registry.ts";
+import { installEndpointLane } from "./endpoints/lane.ts";
 import {
     findModel,
     isThinkingLevel,
@@ -343,6 +345,8 @@ export class HadalApp {
     readonly memory = new Memory(this);
     /** Durable run ledger and metabolism proposals (`ledger/`). */
     readonly ledger = new Ledger({ app: this });
+    /** Configured OpenAI-compatible endpoints, health, load, queues, and providers (`endpoints/`). */
+    readonly endpoints: EndpointRegistry;
     /** Each person's favorite working folders, shared by their devices. */
     readonly folderFavorites = new FolderFavorites(this);
     /** Artifacts published to anyone with their address (`share.ts`), which needs no sign-in. */
@@ -424,6 +428,16 @@ export class HadalApp {
         this.hosts = new Hosts(options.dataDir, () => this.config.hosts, env("SSH") || "ssh");
         this.#lockFile = join(options.dataDir, "harness.lock");
         this.#log = options.log ?? ((line) => console.log(line));
+        this.endpoints = new EndpointRegistry({
+            dataDir: options.dataDir,
+            now: this.now,
+            log: (line) => this.#log(line),
+            onModelsChanged: () => {
+                if (this.#registry !== undefined) {
+                    this.providers.modelsChanged();
+                }
+            },
+        });
         this.profiles = new Profiles({
             dataDir: options.dataDir,
             agentDir: getAgentDir(),
@@ -829,10 +843,32 @@ export class HadalApp {
             installGpuLane(this.models, this.gpu);
         }
 
+        // Endpoint providers register before the model list is read; requests on them take a fair queue slot here.
+        this.endpoints.attach(this.models);
+
+        try {
+            this.endpoints.load();
+        } catch (error) {
+            this.#log(`Endpoints config could not be loaded: ${describe(error)}`);
+        }
+
+        installEndpointLane(this.models, this.endpoints, {
+            personOf: async (sessionId) => {
+                const conversation = await this.#conversationOfSession(sessionId).catch(
+                    () => undefined,
+                );
+
+                return conversation === undefined
+                    ? undefined
+                    : this.attribution.requesterOf(conversation as ConversationId);
+            },
+        });
+
         this.gpu.onChange(() => this.#clients.sendGpu());
         // Outermost: it sees each real request finish, and replays it through the wrappers below.
         this.cacheKeeper.install(this.models);
         await this.models.getAvailable().catch(() => []);
+        this.endpoints.start();
 
         const registry = createRegistry();
 
@@ -933,6 +969,7 @@ export class HadalApp {
             repoWatches: this.repoWatches,
             memory: this.memory,
             ledger: this.ledger,
+            endpoints: this.endpoints,
             readOnlyCalls: new Map(),
             reloadModule: async (file) => {
                 await this.loader.reload(file);
@@ -2930,6 +2967,7 @@ export class HadalApp {
             this.#rooms.each((room) => room.close());
 
             this.providers.close();
+            this.endpoints.close();
 
             // A timer that holds the process: with nothing else to do, Node would end it here, before the rest closed.
             let limit: NodeJS.Timeout | undefined;

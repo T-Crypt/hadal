@@ -40,6 +40,9 @@ if (sub === "cli" || sub === "run") {
 } else if (sub === "ledger") {
     process.argv.splice(2, 1);
     await import("../src/server/ledger/cli.ts");
+} else if (sub === "endpoints") {
+    process.argv.splice(2, 1);
+    await import("../src/server/endpoints/cli.ts");
 } else {
     if (sub === "serve") {
         process.argv.splice(2, 1);

@@ -16,16 +16,16 @@ import {
     hook,
     type ToolRegistration,
 } from "@earendil-works/pi-durable";
-import type { PocketHost } from "../host.ts";
+import type { HadalHost } from "../host.ts";
 import { preparedArguments } from "../loop-guard.ts";
 
-export default function createLoopGuard(host: PocketHost) {
+export default function createLoopGuard(host: HadalHost) {
     return defineExtension({
         name: "pocket-loop-guard",
         hooks: [
             hook(GenerationTask, {
                 beforeRequest: (request, api) => {
-                    (host as Partial<PocketHost>).loopGuard?.onRequest(
+                    (host as Partial<HadalHost>).loopGuard?.onRequest(
                         request.messages,
                         api.conversationId,
                     );
@@ -33,7 +33,7 @@ export default function createLoopGuard(host: PocketHost) {
             }),
             hook(ToolTask, {
                 beforeTool: (call, api) => {
-                    const guard = (host as Partial<PocketHost>).loopGuard;
+                    const guard = (host as Partial<HadalHost>).loopGuard;
 
                     if (guard === undefined) {
                         return undefined;
@@ -44,7 +44,7 @@ export default function createLoopGuard(host: PocketHost) {
                     return why === undefined ? undefined : { block: why };
                 },
                 afterTool: async (call, result, api, context) => {
-                    const guard = (host as Partial<PocketHost>).loopGuard;
+                    const guard = (host as Partial<HadalHost>).loopGuard;
 
                     if (guard === undefined) {
                         return undefined;

@@ -19,14 +19,14 @@ import type { ConversationId } from "@earendil-works/pi-durable";
 import { Browsers } from "../src/server/browser.ts";
 import { findBrowser } from "../src/server/browser/discovery.ts";
 import createArtifacts from "../src/server/extensions/artifacts.ts";
-import type { PocketHost } from "../src/server/host.ts";
+import type { HadalHost } from "../src/server/host.ts";
 import { createHandler } from "../src/server/http.ts";
 
 let app: App;
 let server: Server;
 let base: string;
 let calls = 0;
-const tools = createArtifacts({} as PocketHost).tools!;
+const tools = createArtifacts({} as HadalHost).tools!;
 
 async function publish(session: ConversationId, args: Record<string, unknown>) {
     // A version's time is the real one: wait, so that each has a time of its own and "newest first" has one answer.

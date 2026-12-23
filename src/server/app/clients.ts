@@ -26,7 +26,7 @@ import type { Rooms } from "./rooms.ts";
  */
 export const MAX_PEEKS = 20;
 
-type Hello = Awaited<ReturnType<import("../app.ts").PocketApp["hello"]>>;
+type Hello = Awaited<ReturnType<import("../app.ts").HadalApp["hello"]>>;
 
 /** What a tab's event handlers watch and the app services they ask. */
 export interface ClientsContext {

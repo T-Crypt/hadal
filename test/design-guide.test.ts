@@ -17,7 +17,7 @@ import { DESIGN_GUIDE, designGuide, SUMMARY_BYTES } from "../src/server/design/g
 import { findBrowser } from "../src/server/browser/discovery.ts";
 import type { DesignBundle } from "../src/server/design/bundle.ts";
 import { checkDesign } from "../src/server/design/lint.ts";
-import type { PocketHost } from "../src/server/host.ts";
+import type { HadalHost } from "../src/server/host.ts";
 import { createPublicFetch } from "../src/server/public-fetch.ts";
 import { loadSystem } from "./design-system-loader.ts";
 import { MAX_BYTES, SYSTEM_FILE } from "../src/server/design/system.ts";
@@ -206,7 +206,7 @@ test("the file comes from the environment's folder when there is one", async () 
     assert.doesNotMatch(fromAgent, /the other folder's system/);
 });
 
-const FLAGSHIP = fileURLToPath(new URL("../docs/examples/design-system/pocket", import.meta.url));
+const FLAGSHIP = fileURLToPath(new URL("../docs/examples/design-system/hadal", import.meta.url));
 
 function withSystem(): string {
     const dir = folder();
@@ -436,7 +436,7 @@ test(
         for (const colorScheme of ["light", "dark"] as const) {
             const report = await checkDesign(bundle, system, { colorScheme, viewport: "mobile" }, {
                 fetchPublic: createPublicFetch(),
-            } as PocketHost);
+            } as HadalHost);
             const bad = report.findings.filter(
                 (finding) => finding.level === "error" || finding.rule === "tap-target",
             );

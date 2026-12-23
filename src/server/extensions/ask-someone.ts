@@ -9,7 +9,7 @@ import { defineDoc, defineExtension, defineTool } from "@earendil-works/pi-durab
 import type {
     ConversationWebRequest,
     ExtensionWeb,
-    PocketHost,
+    HadalHost,
     PublicPageRequest,
 } from "../host.ts";
 
@@ -203,7 +203,7 @@ function supported(web: ExtensionWeb | undefined): web is ExtensionWeb {
     );
 }
 
-export default function createAskSomeone(host: PocketHost, web?: ExtensionWeb) {
+export default function createAskSomeone(host: HadalHost, web?: ExtensionWeb) {
     if (!supported(web)) {
         return;
     }

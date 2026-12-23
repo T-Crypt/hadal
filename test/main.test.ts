@@ -41,9 +41,9 @@ function server(
             env: {
                 ...process.env,
                 PI_CODING_AGENT_DIR: join(root, name, "agent"),
-                PI_POCKET_GUARD: "off",
-                PI_POCKET_LAUNCHER: "",
-                PI_POCKET_SUPERVISED: "",
+                HADAL_GUARD: "off",
+                HADAL_LAUNCHER: "",
+                HADAL_SUPERVISED: "",
                 ...env,
             },
             stdio: ["ignore", "pipe", "pipe"],
@@ -102,7 +102,7 @@ test("a taken port stops the server before it opens the database", async () => {
 test("a keep-alive time out of range stops the server before it opens the database", async () => {
     for (const value of ["0", "2.5", "3601"]) {
         const { proc, data, output } = server(`keepalive-${value}`, await freePort(), {
-            PI_POCKET_KEEPALIVE_SECONDS: value,
+            HADAL_KEEPALIVE_SECONDS: value,
         });
 
         assert.notEqual((await exit(proc)).code, 0, value);
@@ -158,7 +158,7 @@ test(
     { skip: posix },
     async () => {
         const port = await freePort();
-        const { proc, data, output } = server("hup", port, { PI_POCKET_KEEPALIVE_SECONDS: "125" });
+        const { proc, data, output } = server("hup", port, { HADAL_KEEPALIVE_SECONDS: "125" });
 
         await until(() => output().includes("HADAL is running."), "the server to start");
         const response = await fetch(`http://127.0.0.1:${port}/`);

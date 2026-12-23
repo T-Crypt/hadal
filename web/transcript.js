@@ -1587,12 +1587,12 @@ const openedGroups = new Map();
 const GROUP_STEPS = 24;
 const wholeGroups = new Map();
 /**
- * The answer a jump asked to see last (`jumpToEntry` in chat.js says so with a `pocket:reveal` event), and when: a group
+ * The answer a jump asked to see last (`jumpToEntry` in chat.js says so with a `hadal:reveal` event), and when: a group
  * that shows only after the jump moved the rows shown opens when it first draws. Groups already shown hear the event.
  */
 let revealing = { entryId: null, at: 0 };
 
-document.addEventListener("pocket:reveal", (event) => {
+document.addEventListener("hadal:reveal", (event) => {
     revealing = { entryId: event.detail, at: Date.now() };
     noteRevealed(event.detail);
 });
@@ -1777,9 +1777,9 @@ function ActivityGroup({
             }
         };
 
-        document.addEventListener("pocket:reveal", reveal);
+        document.addEventListener("hadal:reveal", reveal);
 
-        return () => document.removeEventListener("pocket:reveal", reveal);
+        return () => document.removeEventListener("hadal:reveal", reveal);
     }, [anchors, id]);
 
     return html`<div
@@ -4070,14 +4070,14 @@ export function Transcript() {
         const back = () => (jumping.current = false);
         const takes = ["wheel", "touchstart", "pointerdown", "keydown"];
 
-        document.addEventListener("pocket:reveal", away);
+        document.addEventListener("hadal:reveal", away);
 
         for (const name of takes) {
             document.addEventListener(name, back, { capture: true, passive: true });
         }
 
         return () => {
-            document.removeEventListener("pocket:reveal", away);
+            document.removeEventListener("hadal:reveal", away);
 
             for (const name of takes) {
                 document.removeEventListener(name, back, { capture: true });

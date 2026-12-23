@@ -4,7 +4,7 @@
  */
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import type { ConversationId } from "@earendil-works/pi-durable";
-import type { PocketApp } from "./app.ts";
+import type { HadalApp } from "./app.ts";
 import { SessionsDoc } from "./docs.ts";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -14,11 +14,11 @@ const MAX_DAYS = 3650;
 export type AutoArchiveResult = { archived: number; batches: number; skipped: number };
 
 export class AutoArchive {
-    readonly #app: PocketApp;
+    readonly #app: HadalApp;
     #idleDays = 30;
     #running = false;
 
-    constructor(app: PocketApp) {
+    constructor(app: HadalApp) {
         this.#app = app;
     }
 

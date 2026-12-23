@@ -47,7 +47,7 @@ Sources: an index's README, CONTRIBUTING, `schema/`, and `scripts/validate.ts`; 
 - the module loads in a test HADAL with no errors;
 - `declares` is the same as what the module installs;
 - the index made of all entries is one that HADAL reads, in its limits;
-- the entry does not need a newer HADAL than the one CI uses (`POCKET_REF`).
+- the entry does not need a newer HADAL than the one CI uses (`HADAL_REF`).
 
 For a pull request, CI downloads and loads only the entries that it changes. On `main`, it checks all entries.
 
@@ -134,7 +134,7 @@ An entry is abandoned when it has a problem, the maintainers open an issue about
 - **G29. The index's checks do not load a withdrawn entry.**\
   _Reason:_ a withdrawn entry that no longer loads must not stop the checks of all other entries on `main`.
 
-When a new HADAL release breaks entries, the maintainers open an issue for each one. They move `POCKET_REF` when the entries pass, or after 30 days, when they withdraw the entries that still fail.
+When a new HADAL release breaks entries, the maintainers open an issue for each one. They move `HADAL_REF` when the entries pass, or after 30 days, when they withdraw the entries that still fail.
 
 ## Revoke, withdraw, and remove
 

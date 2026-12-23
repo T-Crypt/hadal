@@ -5,7 +5,7 @@ import { contrastRatio, parseColor } from "../src/server/design/color.ts";
 import type { DesignSystem, ResolvedToken } from "../src/server/design/system-types.ts";
 import { loadSystem } from "./design-system-loader.ts";
 
-const EXAMPLE = fileURLToPath(new URL("../docs/examples/design-system/pocket", import.meta.url));
+const EXAMPLE = fileURLToPath(new URL("../docs/examples/design-system/hadal", import.meta.url));
 
 const system = (): DesignSystem => {
     const loaded = loadSystem(EXAMPLE);

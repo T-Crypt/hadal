@@ -4,7 +4,7 @@ The host is the first argument of a module's default export. A module uses it to
 
 The host does not change when a module reloads. It changes only when the server restarts. Thus a module that uses a member newer than the running server must check that the member is there. [Using the host](../host.md) tells you how.
 
-The types are `Host` and the types that it uses, in [types/pocket.d.ts](../../../types/pocket.d.ts). [Types for your editor](types.md) tells you how to import them.
+The types are `Host` and the types that it uses, in [types/hadal.d.ts](../../../types/hadal.d.ts). [Types for your editor](types.md) tells you how to import them.
 
 ## Running version
 

@@ -7,9 +7,9 @@
  * it classifies requests, or act on an account it finds doing this. While this is off, requests go out as HADAL builds them.
  */
 import { isClaudeCodeRequest, shapeRequest } from "../anthropic-shape.ts";
-import type { ExtensionWeb, PocketHost } from "../host.ts";
+import type { ExtensionWeb, HadalHost } from "../host.ts";
 
-export default function createAnthropicSubscription(host: PocketHost, web: ExtensionWeb): void {
+export default function createAnthropicSubscription(host: HadalHost, web: ExtensionWeb): void {
     const stop = host.shapeModelRequests((payload, model) =>
         model.provider === "anthropic" && isClaudeCodeRequest(payload)
             ? shapeRequest(payload)

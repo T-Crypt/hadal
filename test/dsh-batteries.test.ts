@@ -75,13 +75,13 @@ const resultsOf = async (id: ConversationId) => {
 };
 
 before(async () => {
-    process.env.PI_POCKET_BASH_TIMEOUT = "1";
+    process.env.HADAL_BASH_TIMEOUT = "1";
     app = await openApp(scriptedModel(route));
     offerSubagents(app);
 });
 
 after(async () => {
-    delete process.env.PI_POCKET_BASH_TIMEOUT;
+    delete process.env.HADAL_BASH_TIMEOUT;
     await app.close();
     cleanUp();
 });

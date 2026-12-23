@@ -7,7 +7,7 @@ Public pages came in 0.22.0, and are experimental: they can change in a minor re
 ## Make a link, draw its page
 
 ```typescript
-import type { Host, Web } from "./_pocket.d.ts";
+import type { Host, Web } from "./_hadal.d.ts";
 
 export default function createFeedback(_host: Host, web: Web) {
     // The owner makes a link from the app.

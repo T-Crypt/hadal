@@ -43,7 +43,7 @@ export function rangeText(range) {
         each.replaceWith(`${mark}${each.dataset.tex}${mark}`);
     }
 
-    for (const each of box.querySelectorAll(".pocket-diagrams-output")) {
+    for (const each of box.querySelectorAll(".hadal-diagrams-output")) {
         each.replaceWith("[diagram]");
     }
 

@@ -1,7 +1,7 @@
 /** Session tags: shared labels on sessions, shown on their rows, found by search, and used to filter the session list. */
 import { defineDoc } from "@earendil-works/pi-durable";
 // Types only: at run time this module uses nothing of HADAL's but the host and web, as a drop-in would.
-import type { ExtensionWeb, PocketHost, WebRequest } from "../host.ts";
+import type { ExtensionWeb, HadalHost, WebRequest } from "../host.ts";
 
 /** Each session's tags, by session id. A session with no tags has no key. Stored data: never rename the kind. */
 const Tags = defineDoc<{ tags: Record<string, string[]> }>({
@@ -23,7 +23,7 @@ function supported(version: string | undefined): boolean {
     return major > 0 || minor >= 20;
 }
 
-export default function createSessionTags(host: PocketHost, web?: ExtensionWeb) {
+export default function createSessionTags(host: HadalHost, web?: ExtensionWeb) {
     // A server that runs older code, which loaded this file as its checkout changed, has no session list extension
     // points, nor `request.sessions()`, and would turn this module on: it then adds nothing, until a restart.
     if (web === undefined || !supported(host.pocketVersion)) {

@@ -46,7 +46,7 @@ import {
     SubagentsDoc,
 } from "../docs.ts";
 import { describe } from "../errors.ts";
-import type { ExtensionWeb, PocketHost } from "../host.ts";
+import type { ExtensionWeb, HadalHost } from "../host.ts";
 import { levelAtMost, sameModel, THINKING_LEVELS } from "../models.ts";
 import { requestFor } from "../requests.ts";
 import { skillsToRead, stageDefinition, stageModels, stageOf } from "../routers.ts";
@@ -102,7 +102,7 @@ type ReporterInput = {
 type ReporterState = { phase: "deliver" } | { phase: "report"; report?: string };
 
 /** Delivers one message to a subagent, waits for the answer, and reports it to the parent, through `Courier`. */
-function reporterFor(Courier: CourierTask, host: Pick<PocketHost, "notice">) {
+function reporterFor(Courier: CourierTask, host: Pick<HadalHost, "notice">) {
     return defineTask<ReporterInput, ReporterState, string | null>({
         name: "pocket.subagent-reporter",
         version: 1,
@@ -392,7 +392,7 @@ type CourierState =
     | { phase: "send"; batch?: number; text?: string };
 
 /** What the courier asks HADAL about spend limits. */
-type Limits = Pick<PocketHost, "heldBack" | "onLimitsChanged" | "notice">;
+type Limits = Pick<HadalHost, "heldBack" | "onLimitsChanged" | "notice">;
 
 type CourierTask = ReturnType<typeof courierFor>;
 
@@ -701,7 +701,7 @@ const NO_CHOICE =
     "Subagents run on this session's model: you cannot choose another. Leave model out. If the work needs a different model, stop and ask the user: only they choose models, here with /subagents (local lets your agent definitions run on their own models).";
 
 /** The models the owner allows subagents everywhere besides their session's own; none on a server older than that. */
-function ownerModels(host: PocketHost): readonly string[] {
+function ownerModels(host: HadalHost): readonly string[] {
     return typeof host.subagentModels === "function" ? host.subagentModels() : [];
 }
 
@@ -710,7 +710,7 @@ function ownerModels(host: PocketHost): readonly string[] {
  * (`/subagents`) allows, as `provider/modelId`, each once.
  */
 async function allowedFor(
-    host: PocketHost,
+    host: HadalHost,
     read: Pick<DocumentReader, "snapshot">,
     id: ConversationId,
     own: ModelRef | undefined,
@@ -743,12 +743,12 @@ const same = (a: ModelRef | undefined, b: ModelRef | undefined) =>
     a !== undefined && b !== undefined && keyOf(a) === keyOf(b);
 
 /** Why HADAL may not use a model now (its sign-in, say), or undefined; nothing to say on a server older than the check. */
-async function problemOf(host: PocketHost, ref: ModelRef, fresh: boolean) {
+async function problemOf(host: HadalHost, ref: ModelRef, fresh: boolean) {
     return typeof host.modelProblem === "function" ? host.modelProblem(ref, fresh) : undefined;
 }
 
 /** The guide, and the models this session's subagents may also use, each that cannot be used now saying why. */
-async function guide(host: PocketHost, allowed: readonly string[]): Promise<string> {
+async function guide(host: HadalHost, allowed: readonly string[]): Promise<string> {
     if (allowed.length === 0) {
         return `${GUIDE}\nSubagents run on your model, thinking as hard as you or less. Models are the user's to choose: never pick one on your own. ${FAILED}`;
     }
@@ -771,7 +771,7 @@ async function guide(host: PocketHost, allowed: readonly string[]): Promise<stri
  * pick another model.
  */
 async function chosenModel(
-    host: PocketHost,
+    host: HadalHost,
     asked: unknown,
     own: ModelRef | undefined,
     allowed: readonly string[],
@@ -860,7 +860,7 @@ async function forkPoint(tx: Tx, id: ConversationId, callId: string): Promise<En
 /** Where a level stands among the thinking levels, lowest first. */
 const rank = (level: ModelThinkingLevel) => THINKING_LEVELS.indexOf(level);
 
-export default function createSubagents(host: PocketHost, web?: ExtensionWeb) {
+export default function createSubagents(host: HadalHost, web?: ExtensionWeb) {
     // The guide, for tool search to show where the section never does: when HADAL calls subagent through codemode. The
     // models it lists are the owner's; a session's own choice (`/subagents`) still decides what a spawn may use.
     web?.provide({ guide: () => guide(host, host.subagentModels()) });

@@ -489,7 +489,7 @@ test("a reference that loops or points nowhere drops that token, not the scan; s
 });
 
 test("a round trip: the Tokens Studio file that HADAL exports reads back as the same system, in every mode", () => {
-    const flagship = join(import.meta.dirname, "..", "docs", "examples", "design-system", "pocket");
+    const flagship = join(import.meta.dirname, "..", "docs", "examples", "design-system", "hadal");
     const original = loadDesignSystem(flagship)!;
     const dir = project({ "tokens.json": original.compiled.studio! });
     const scan = scanTokens(dir);

@@ -18,9 +18,9 @@
  */
 import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
-import type { PocketApp } from "./app.ts";
+import type { HadalApp } from "./app.ts";
 import { describe, HttpError } from "./errors.ts";
-import { POCKET_API } from "./extension-web.ts";
+import { HADAL_API } from "./extension-web.ts";
 import { fileDiff } from "./gallery/diff.ts";
 import { download, type Fetcher } from "./gallery/fetch.ts";
 import {
@@ -74,7 +74,7 @@ import {
     themeProvenance,
     themeProvenances,
 } from "./gallery/themes.ts";
-import { pocketPackage, pocketVersion } from "./versions.ts";
+import { hadalPackage, hadalVersion } from "./versions.ts";
 
 /**
  * The index HADAL reads unless the owner picks one: the store that ships with HADAL, published by the Pages workflow
@@ -101,7 +101,7 @@ const CODE_FILE = /\.(?:[cm]?[jt]s|json|css)$/i;
 const BIDI = /[\u202a-\u202e\u2066-\u2069]/;
 
 /** This HADAL, as the index's entries are checked against it. */
-const HERE = { api: POCKET_API, version: pocketVersion() };
+const HERE = { api: HADAL_API, version: hadalVersion() };
 
 /** Where an installed extension came from: the index, and its entry as installed. */
 interface Provenance {
@@ -218,7 +218,7 @@ const revokedIn = (read: Read, provenance: Provenance | ThemeProvenance) =>
 export class Gallery {
     /** How the gallery reaches other sites: tests and local copies stand in for it. */
     fetch: Fetcher = (url, init) => fetch(url, init);
-    readonly #app: PocketApp;
+    readonly #app: HadalApp;
     #settings: { index: string } | undefined;
     #read: Read | undefined;
     /** The last read of the index that failed, since the last that did not: the read before counts until it is old. */
@@ -231,7 +231,7 @@ export class Gallery {
     readonly #warned = new Set<string>();
     #reaching: Promise<{ entries: Record<string, Reach & { pin: string }> }> | undefined;
 
-    constructor(app: PocketApp) {
+    constructor(app: HadalApp) {
         this.#app = app;
     }
 
@@ -1190,7 +1190,7 @@ export class Gallery {
             `- browser module: ${d.client === null ? "none" : `for ${d.client}`}; widest access: ${d.access}`,
             "",
             "Read every file, and report:",
-            "1. What it reads and writes: files and folders, sessions and documents. Does it read config.json or anything else in ~/.pi-pocket, Pi's auth.json or ~/.pi/agent, environment variables, or other secrets?",
+            "1. What it reads and writes: files and folders, sessions and documents. Does it read config.json or anything else in ~/.hadal or ~/.pi-pocket, Pi's auth.json or ~/.pi/agent, environment variables, or other secrets?",
             "2. Its network calls: to which addresses, and what it sends.",
             "3. Processes it starts, and code it loads while it runs (eval, new Function, dynamic imports, downloads).",
             "4. What its browser module does in the app's page: its requests, what it stores, what it shows.",
@@ -1233,7 +1233,7 @@ export class Gallery {
             owner: this.#app.config.users.find((each) => each.role === "owner")?.name ?? "",
             repoUrl: repoUrlOf(address, this.#read?.index),
             // The packages a drop-in can import by name: HADAL's own.
-            packages: new Set(Object.keys(pocketPackage.dependencies ?? {})),
+            packages: new Set(Object.keys(hadalPackage.dependencies ?? {})),
             version: HERE.version,
         });
     }
@@ -1499,7 +1499,7 @@ export class Gallery {
 
         await placeTheme(this.#themes(), files, provenance, {
             replace: false,
-            pocketVersion: HERE.version,
+            hadalVersion: HERE.version,
         });
         this.#app.themes.rescan();
         this.#app.ownerNotice(
@@ -1628,7 +1628,7 @@ export class Gallery {
 
         await placeTheme(this.#themes(), files, next, {
             replace: true,
-            pocketVersion: HERE.version,
+            hadalVersion: HERE.version,
         });
         this.#app.themes.rescan();
         this.#app.ownerNotice(

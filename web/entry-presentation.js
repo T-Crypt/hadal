@@ -1,7 +1,7 @@
 /**
  * How this browser shows an input a module presents. The default is one folded line. Nothing here is stored with the
  * entry, and the model still reads the message in full. The choice lives in this browser, under a `pocket.` key: HADAL
- * Pocket does not write `x.` keys.
+ * HADAL does not write `x.` keys.
  */
 
 /** Where this browser keeps each kind's mode. */

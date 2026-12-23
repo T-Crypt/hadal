@@ -88,7 +88,7 @@ export function ArtifactViewer({ id, version }) {
 
     const openInDesign = () => {
         dispatchEvent(
-            new CustomEvent("pocket:design-open", {
+            new CustomEvent("hadal:design-open", {
                 detail: { artifact: id, version: shown === latest ? null : shown },
             }),
         );

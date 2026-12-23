@@ -394,7 +394,7 @@ before(async () => {
         '#!/bin/sh\nfor a; do last=$a; done\ncase " $* " in *" -O "*) exit 0;; esac\ncd "$FAKE_HOST_HOME" && exec sh -c "$last"\n',
     );
     chmodSync(fakeSsh, 0o755);
-    process.env.PI_POCKET_SSH = fakeSsh;
+    process.env.HADAL_SSH = fakeSsh;
     process.env.FAKE_HOST_HOME = remote;
     app = await openApp(scriptedModel(route));
 });
@@ -412,7 +412,7 @@ afterEach(async () => {
 
 after(async () => {
     await app?.close();
-    delete process.env.PI_POCKET_SSH;
+    delete process.env.HADAL_SSH;
     delete process.env.FAKE_HOST_HOME;
     cleanUp();
 });

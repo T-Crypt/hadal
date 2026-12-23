@@ -24,7 +24,7 @@ import type { FauxResponseStep } from "@earendil-works/pi-ai";
 import { fauxAssistantMessage, fauxText, fauxToolCall } from "@earendil-works/pi-ai/providers/faux";
 import { NodeExecutionEnv } from "@earendil-works/pi-durable/env/node";
 import type { ConversationId } from "@earendil-works/pi-durable";
-import { PocketApp } from "../src/server/app.ts";
+import { HadalApp } from "../src/server/app.ts";
 import { FolderLocks, lockEnv } from "../src/server/folder-lock.ts";
 import { Sandbox } from "../src/server/sandbox.ts";
 import {
@@ -690,7 +690,7 @@ async function openSandboxApp(options: {
 
     const model = scriptedModel(options.route);
 
-    return PocketApp.open({
+    return HadalApp.open({
         dataDir,
         defaultCwd: work,
         supervised: false,

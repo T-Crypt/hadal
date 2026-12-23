@@ -218,7 +218,7 @@ export default function setup(pocket) {
         });
     };
 
-    addEventListener("pocket:design-open", onOpen);
+    addEventListener("hadal:design-open", onOpen);
 
     pocket.panel({
         id: "design",
@@ -255,7 +255,7 @@ export default function setup(pocket) {
     });
 
     return () => {
-        removeEventListener("pocket:design-open", onOpen);
+        removeEventListener("hadal:design-open", onOpen);
         document.documentElement.removeAttribute("data-dsn-focus");
         watchTheme.disconnect();
         ready?.stop();

@@ -15,7 +15,7 @@ Usage:
   scripts/backup-db [DATA_DIR]
   scripts/backup-db --data DIR
 
-Without a folder, uses HADAL_DIR, PI_POCKET_DIR, or ~/.hadal. The backup is written to
+Without a folder, uses HADAL_DIR (or the deprecated PI_POCKET_DIR alias), or ~/.hadal. The backup is written to
 <DATA_DIR>/backups/hadal-v<schema>-<UTC timestamp>.sqlite and never overwrites an earlier
 backup. SQLite's online backup API makes it safe with the server stopped or running.`;
 

@@ -3,12 +3,12 @@
  * model, thinking level, or folder of a conversation; compact or reset its context and set its instructions; fork it,
  * or send a message again; set plan mode, a goal, or scheduled messages; and remove a session's worktree. Every
  * command checks who may do it, and changes others should know about become activity lines in the session's chat.
- * The command groups live in `commands/`; this class keeps the surface `PocketApp` and extensions call.
+ * The command groups live in `commands/`; this class keeps the surface `HadalApp` and extensions call.
  */
 import type { Context } from "@earendil-works/chord/context";
 import type { ModelThinkingLevel } from "@earendil-works/pi-ai";
 import type { ConversationId, ModelRef, SubmissionId, Task, Tx } from "@earendil-works/pi-durable";
-import type { PocketApp } from "./app.ts";
+import type { HadalApp } from "./app.ts";
 import type { User } from "./config.ts";
 import type { Schedule } from "./docs.ts";
 import type { Interrupt } from "./resend.ts";
@@ -59,7 +59,7 @@ export class Commands {
     /** An Interrupt (`submit`, `moveQueued`): it stops the run it was made for, by that run's id. */
     readonly interruptTask: Task<Interrupt, { phase: "send" }, null, object>;
 
-    constructor(app: PocketApp) {
+    constructor(app: HadalApp) {
         this.interruptTask = createInterruptTask(app);
         this.followTask = createFollowTask(app);
         this.#ctx = {

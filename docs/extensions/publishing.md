@@ -56,7 +56,7 @@ The files of an entry belong to its drop-in, and have its name, so they never me
 - **`<name>.js` or `<name>.mjs`** beside it, or the folder **`<name>/`**, for its browser module: `web.client("<name>.js")`, or `web.client("<name>")`.
     - Helpers go in that folder too, for example `import { zones } from "./<name>/zones.ts"`. The folder serves no `.ts` files.
     - The folder has a depth limit ([limits](reference/limits.md#gallery)), no hidden files, and no `node_modules`.
-- **Imports**: only those files, Node's own modules, and the packages that HADAL has (`@earendil-works/pi-durable`, `@earendil-works/pi-ai`, and others). Nothing by its place on this machine, and no code from other places. An `import type` is allowed, for example from `./_pocket.d.ts`: Node removes it when the module runs.
+- **Imports**: only those files, Node's own modules, and the packages that HADAL has (`@earendil-works/pi-durable`, `@earendil-works/pi-ai`, and others). Nothing by its place on this machine, and no code from other places. An `import type` is allowed, for example from `./_hadal.d.ts`: Node removes it when the module runs.
 - **Description**: the first paragraph of its `/** … */` comment is the entry's description.
 
 ## Publish it

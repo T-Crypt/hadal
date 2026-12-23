@@ -5,7 +5,7 @@ import { createServer, type Server } from "node:http";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
 import { createHandler } from "../src/server/http.ts";
-import { pocketVersion } from "../src/server/versions.ts";
+import { hadalVersion } from "../src/server/versions.ts";
 
 let app: Awaited<ReturnType<typeof openApp>>;
 let server: Server;
@@ -50,7 +50,7 @@ test("the owner reads the running version, and nobody else reaches the routes or
     const status = await call("owner", "/api/x/updates/status");
 
     assert.equal(status.status, 200);
-    assert.equal((status.data as { version: string }).version, pocketVersion());
+    assert.equal((status.data as { version: string }).version, hadalVersion());
     assert.equal((status.data as { available: boolean }).available, false, "nothing checked yet");
     assert.equal((status.data as { supervised: boolean }).supervised, false);
 

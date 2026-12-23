@@ -8,12 +8,12 @@ import { findBrowser } from "../src/server/browser/discovery.ts";
 import { readBundle } from "../src/server/design/bundle.ts";
 import { designRoutes, designTools } from "../src/server/design/index.ts";
 import createArtifacts from "../src/server/extensions/artifacts.ts";
-import type { ConversationWebRequest, ExtensionWeb, PocketHost } from "../src/server/host.ts";
+import type { ConversationWebRequest, ExtensionWeb, HadalHost } from "../src/server/host.ts";
 import { createPublicFetch } from "../src/server/public-fetch.ts";
 
 let app: Awaited<ReturnType<typeof openApp>>;
 let conversation: ConversationId;
-const host = { fetchPublic: createPublicFetch() } as PocketHost;
+const host = { fetchPublic: createPublicFetch() } as HadalHost;
 const content =
     '<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><h1 data-pid="title">Design</h1>';
 

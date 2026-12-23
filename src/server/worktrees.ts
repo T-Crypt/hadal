@@ -104,7 +104,7 @@ export async function createWorktree(
             .replace(/^-+|-+$/g, "")
             .slice(0, 40) || "session";
     const name = `${slug}-${randomUUID().slice(0, 6)}`;
-    const worktree: Worktree = { path: join(folder, name), branch: `pocket/${name}`, source: cwd };
+    const worktree: Worktree = { path: join(folder, name), branch: `hadal/${name}`, source: cwd };
 
     mkdirSync(folder, { recursive: true });
     await git(root, ["worktree", "add", "-b", worktree.branch, worktree.path, "HEAD"]);

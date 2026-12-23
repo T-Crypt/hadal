@@ -6,7 +6,7 @@ import { sep } from "node:path";
 import type { Context } from "@earendil-works/chord/context";
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import type { ConversationId, SubmissionId, Task } from "@earendil-works/pi-durable";
-import type { PocketApp } from "../app.ts";
+import type { HadalApp } from "../app.ts";
 import type { User } from "../config.ts";
 import { describe, HttpError } from "../errors.ts";
 import type { Interrupt } from "../resend.ts";
@@ -46,7 +46,7 @@ export type Followed = { subagent: number; requestId: string; failure: number; b
 
 /** What a command group shares: the app, the durable tasks made once, the message-sent memory, and the command surface. */
 export interface CommandsContext {
-    readonly app: PocketApp;
+    readonly app: HadalApp;
     readonly followTask: Task<Followed, { phase: "wait" }, null, object>;
     readonly interruptTask: Task<Interrupt, { phase: "send" }, null, object>;
     /** Submissions `message.sent` went out for lately: a retry that raced its first try finds its id here. */
@@ -127,7 +127,7 @@ export function checkModel(asked: { provider?: unknown; modelId?: unknown } | un
 
 /** A message HADAL could not answer, other than one someone stopped, shows as an error to the people there. */
 export function reportUnanswered(
-    app: PocketApp,
+    app: HadalApp,
     id: ConversationId,
     settled: Promise<{ status: string; reason?: string; detail?: unknown }>,
 ): void {

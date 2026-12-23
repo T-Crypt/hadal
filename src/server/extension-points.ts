@@ -3,7 +3,7 @@
  *
  * - `ask`: a question for the person HADAL works for, on a card in the session, through `Approvals` (it waits, notifies,
  *   and shows as an approval does). What they type goes back to the asker alone: the request that tabs see has the
- *   fields, never the values, and the answer route checks them (`PocketApp.answerApproval`).
+ *   fields, never the values, and the answer route checks them (`HadalApp.answerApproval`).
  * - `browser`: a session's browser page (`browser.ts`), with the actions an extension needs and nothing of the page's
  *   internals: no script to run in it, and a `fill` for a person's value that core never shows.
  */

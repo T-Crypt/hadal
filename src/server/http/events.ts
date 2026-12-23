@@ -4,7 +4,7 @@
  */
 import { randomUUID } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
-import type { PocketApp } from "../app.ts";
+import type { HadalApp } from "../app.ts";
 import type { User } from "../config.ts";
 import type { Client } from "../room.ts";
 import { accepted, streamCompressor } from "./compress.ts";
@@ -93,7 +93,7 @@ export function keptPart(text: string | null): Client["have"] {
 }
 
 /** The event routes of one HTTP handler, with their own pollers. */
-export function createEventStreams(app: PocketApp) {
+export function createEventStreams(app: HadalApp) {
     const events = async (
         request: IncomingMessage,
         response: ServerResponse,

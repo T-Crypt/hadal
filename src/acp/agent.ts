@@ -6,7 +6,7 @@
  */
 import { realpathSync } from "node:fs";
 import { isAbsolute, resolve } from "node:path";
-import { pocketVersion } from "../server/versions.ts";
+import { hadalVersion } from "../server/versions.ts";
 import {
     HadalClient,
     type HadalApproval,
@@ -280,7 +280,7 @@ export class AcpAgent {
                 sessionCapabilities: { list: {}, resume: {}, close: {} },
             },
             authMethods: [],
-            agentInfo: { name: "hadal", title: "HADAL", version: pocketVersion() },
+            agentInfo: { name: "hadal", title: "HADAL", version: hadalVersion() },
         };
     }
 

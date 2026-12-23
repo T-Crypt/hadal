@@ -38,7 +38,7 @@ import {
     type ToolNamespace,
     type ToolRegistration,
 } from "@earendil-works/pi-durable";
-import type { ExtensionWeb, PocketHost } from "../host.ts";
+import type { ExtensionWeb, HadalHost } from "../host.ts";
 
 const CONFIG_FILE = "mcp-servers.json";
 const FIRST_RETRY_MS = 500;
@@ -158,7 +158,7 @@ function parseConfig(text: string, source: string): { servers: ServerSpec[]; err
     return { servers, errors };
 }
 
-export default async function createMcp(host: PocketHost, web: ExtensionWeb) {
+export default async function createMcp(host: HadalHost, web: ExtensionWeb) {
     web.settings([
         {
             name: "servers",
@@ -188,7 +188,7 @@ export default async function createMcp(host: PocketHost, web: ExtensionWeb) {
             return;
         }
 
-        const refresh = (host as Partial<PocketHost>).refreshExtension;
+        const refresh = (host as Partial<HadalHost>).refreshExtension;
 
         if (typeof refresh === "function") {
             refresh.call(host, extension);

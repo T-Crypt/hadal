@@ -1,7 +1,7 @@
 /** Favorite working folders: private to each person, saved in SQLite, and sent to all their connected devices. */
 import { isAbsolute, normalize } from "node:path";
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
-import type { PocketApp } from "./app.ts";
+import type { HadalApp } from "./app.ts";
 import type { User } from "./config.ts";
 import { FolderFavoritesDoc } from "./docs.ts";
 import { HttpError } from "./errors.ts";
@@ -9,9 +9,9 @@ import { HttpError } from "./errors.ts";
 const MAX_FAVORITES = 100;
 
 export class FolderFavorites {
-    readonly #app: PocketApp;
+    readonly #app: HadalApp;
 
-    constructor(app: PocketApp) {
+    constructor(app: HadalApp) {
         this.#app = app;
     }
 

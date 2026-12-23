@@ -58,9 +58,9 @@
     --r: 6px;
 
     /* Status, the app's own: ok, warn, err. */
-    --pocket-ok: #72e6c1;
-    --pocket-warn: #f0c674;
-    --pocket-err: #ff8a9b;
+    --hadal-ok: #72e6c1;
+    --hadal-warn: #f0c674;
+    --hadal-err: #ff8a9b;
 
     /* Asides take the same hues, so a note or a warning sits in the steel field rather than beside it. */
     --sl-hue-orange: 25;
@@ -88,9 +88,9 @@
     --sl-color-gray-6: #e8edf1;
     --sl-color-gray-7: #eef1f4;
     --sl-color-black: #f9fafb;
-    --pocket-ok: #12674f;
-    --pocket-warn: #7a5310;
-    --pocket-err: #9c2438;
+    --hadal-ok: #12674f;
+    --hadal-warn: #7a5310;
+    --hadal-err: #9c2438;
 }
 
 .site-title,
@@ -153,18 +153,18 @@ h1#_top {
 }
 
 .sl-markdown-content p.member-meta .stable {
-    border-color: var(--pocket-ok);
-    color: var(--pocket-ok);
+    border-color: var(--hadal-ok);
+    color: var(--hadal-ok);
 }
 
 .sl-markdown-content p.member-meta .experimental {
-    border-color: var(--pocket-warn);
-    color: var(--pocket-warn);
+    border-color: var(--hadal-warn);
+    color: var(--hadal-warn);
 }
 
 .sl-markdown-content p.member-meta .deprecated {
-    border-color: var(--pocket-err);
-    color: var(--pocket-err);
+    border-color: var(--hadal-err);
+    color: var(--hadal-err);
 }
 
 @media (max-width: 50em) {

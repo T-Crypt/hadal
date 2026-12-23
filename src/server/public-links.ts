@@ -8,7 +8,7 @@
 import { randomBytes } from "node:crypto";
 import type { JsonValue } from "@earendil-works/chord/json";
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
-import type { PocketApp } from "./app.ts";
+import type { HadalApp } from "./app.ts";
 import { type PublicLink, PublicLinksDoc } from "./docs.ts";
 import { HttpError } from "./errors.ts";
 import type { PublicLinkInfo, PublicLinkRequest } from "./host.ts";
@@ -33,9 +33,9 @@ function closed(link: PublicLink, now: number): boolean {
 }
 
 export class PublicLinks {
-    readonly #app: PocketApp;
+    readonly #app: HadalApp;
 
-    constructor(app: PocketApp) {
+    constructor(app: HadalApp) {
         this.#app = app;
     }
 

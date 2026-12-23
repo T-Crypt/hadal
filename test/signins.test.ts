@@ -18,7 +18,7 @@ import type { FauxResponseStep, OAuthCredential } from "@earendil-works/pi-ai";
 import { fauxAssistantMessage, fauxProvider, fauxText } from "@earendil-works/pi-ai/providers/faux";
 import { agentInfo, modelList } from "../src/server/models.ts";
 
-const { PocketApp } = await import("../src/server/app.ts");
+const { HadalApp } = await import("../src/server/app.ts");
 
 const route: FauxResponseStep = () => {
     return fauxAssistantMessage([fauxText("ok")]);
@@ -72,7 +72,7 @@ function expiredSignIn(): void {
 
 before(async () => {
     expiredSignIn();
-    app = await PocketApp.open({
+    app = await HadalApp.open({
         dataDir: join(root, "signins-data"),
         defaultCwd: work,
         supervised: false,

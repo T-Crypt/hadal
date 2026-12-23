@@ -4,7 +4,7 @@
  * browser. Pi's own folder is a temporary one and the only model is a scripted one, so nothing in the copy (a
  * schedule, a trigger) can reach a real model. Never point it at a live data folder: copy it first.
  *
- *   node bench/real.ts --data /tmp/pocket-copy [--open 8] [--json]
+ *   node bench/real.ts --data /tmp/hadal-copy [--open 8] [--json]
  */
 import { home, work } from "../test/isolate.ts";
 import { createServer } from "node:http";
@@ -15,7 +15,7 @@ import { monitorEventLoopDelay } from "node:perf_hooks";
 import { DatabaseSync } from "node:sqlite";
 import { parseArgs } from "node:util";
 import { fauxProvider } from "@earendil-works/pi-ai/providers/faux";
-import { PocketApp } from "../src/server/app.ts";
+import { HadalApp } from "../src/server/app.ts";
 import { Browsers } from "../src/server/browser.ts";
 import { createHandler } from "../src/server/http.ts";
 
@@ -37,7 +37,7 @@ const mb = (n: number) => Math.round(n / 1048576);
 const lag = monitorEventLoopDelay({ resolution: 10 });
 
 // The biggest top-level sessions, by entries.
-const db = new DatabaseSync(join(dataDir, "pocket.sqlite"), { readOnly: true });
+const db = new DatabaseSync(join(dataDir, "hadal.sqlite"), { readOnly: true });
 const biggest = db
     .prepare(
         `SELECT e.conversation_id AS id, count(*) AS n FROM entries e JOIN conversations c ON c.id = e.conversation_id
@@ -50,7 +50,7 @@ db.close();
 const faux = fauxProvider({ tokensPerSecond: 100, models: [{ id: "faux-1" }] });
 const rssBefore = process.memoryUsage().rss;
 let started = performance.now();
-const app = await PocketApp.open({
+const app = await HadalApp.open({
     dataDir,
     defaultCwd: work,
     supervised: false,

@@ -15,9 +15,9 @@ import { defineExtension, wrapTool } from "@earendil-works/pi-durable";
 import { outlineRegion, readWindow } from "../read-economy.ts";
 import { repairToolArguments } from "../tool-repair.ts";
 import { DEFAULT_PROFILE } from "../profiles/schema.ts";
-import type { PocketHost } from "../host.ts";
+import type { HadalHost } from "../host.ts";
 
-export default function createReadEconomy(host: PocketHost) {
+export default function createReadEconomy(host: HadalHost) {
     const read = (CodingTools.tools ?? []).find((tool) => tool.name === "read") as
         ToolRegistration | undefined;
 

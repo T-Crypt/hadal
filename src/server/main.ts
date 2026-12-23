@@ -12,7 +12,7 @@ import { createServer } from "node:http";
 import { networkInterfaces } from "node:os";
 import { join, resolve } from "node:path";
 // Only types from the app here: its modules load below, after the signal handlers (loading takes a moment).
-import type { AccessInfo, PocketApp } from "./app.ts";
+import type { AccessInfo, HadalApp } from "./app.ts";
 import { APP_ROOT, dataDir } from "./config.ts";
 import type { createHandler } from "./http.ts";
 import { restoreMissingNpmPackage } from "./update-state.ts";
@@ -99,7 +99,7 @@ if (moved) {
 }
 
 process.env.HADAL_DIR = options.data;
-// Drop-ins written for Pi Pocket read the old name.
+// Drop-ins written before the rename read the old name as a deprecated alias.
 process.env.PI_POCKET_DIR = options.data;
 // The data folder holds the database, sign-in tokens, push keys, and uploads: only this user may open it, also when
 // --data named a folder that already existed.
@@ -109,7 +109,7 @@ chmodSync(options.data, 0o700);
 /** How long stopping may wait for running work to stop. What is still running then resumes in the next process. */
 const STOP_LIMIT_MS = 10_000;
 
-let app: PocketApp | undefined;
+let app: HadalApp | undefined;
 
 let stopWatching = () => {};
 
@@ -212,7 +212,7 @@ try {
 
 server.on("error", (error) => console.error("Server error:", error));
 
-const [{ PocketApp: App }, { createHandler: makeHandler }, { watchTree }] = await Promise.all([
+const [{ HadalApp: App }, { createHandler: makeHandler }, { watchTree }] = await Promise.all([
     import("./app.ts"),
     import("./http.ts"),
     import("./reload.ts"),

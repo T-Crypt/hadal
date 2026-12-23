@@ -3,9 +3,9 @@ import assert from "node:assert/strict";
 import { rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { after, test } from "node:test";
-import { PocketApp } from "../src/server/app.ts";
+import { HadalApp } from "../src/server/app.ts";
 
-const app = await PocketApp.open({
+const app = await HadalApp.open({
     dataDir: join(root, "scope-data"),
     defaultCwd: work,
     supervised: false,

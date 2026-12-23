@@ -11,7 +11,7 @@ import { pathToFileURL } from "node:url";
 import type { Context } from "@earendil-works/chord/context";
 import { obj, str } from "@earendil-works/pi-schema";
 import { defineExtension, defineTool } from "@earendil-works/pi-durable";
-import type { ExtensionWeb, PocketHost } from "../host.ts";
+import type { ExtensionWeb, HadalHost } from "../host.ts";
 
 const CONFIG_FILE = "lsp-servers.json";
 const RELOAD_DEBOUNCE_MS = 150;
@@ -922,7 +922,7 @@ class LspConnection {
     }
 }
 
-export default async function createLsp(host: PocketHost, web: ExtensionWeb) {
+export default async function createLsp(host: HadalHost, web: ExtensionWeb) {
     web.settings([
         {
             name: "servers",

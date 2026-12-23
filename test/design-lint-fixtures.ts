@@ -1,6 +1,6 @@
 import { dimensionCss } from "../src/server/design/lint-color.ts";
 import { createPublicFetch } from "../src/server/public-fetch.ts";
-import type { PocketHost } from "../src/server/host.ts";
+import type { HadalHost } from "../src/server/host.ts";
 import type { DesignBundle } from "../src/server/design/bundle.ts";
 import { type CheckOptions, checkDesign } from "../src/server/design/lint.ts";
 import type {
@@ -12,7 +12,7 @@ import type {
     TokenType,
 } from "../src/server/design/system-types.ts";
 
-export const host = { fetchPublic: createPublicFetch() } as PocketHost;
+export const host = { fetchPublic: createPublicFetch() } as HadalHost;
 
 export function token(
     name: string,

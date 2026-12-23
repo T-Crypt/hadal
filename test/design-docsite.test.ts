@@ -8,7 +8,7 @@ import { escapeHtml, plural, renderMarkdown } from "../src/server/design/docsite
 import { plain, rating, readableOn, sectionOf } from "../src/server/design/docsite-core.ts";
 import { renderSystemDoc } from "../src/server/design/docsite.ts";
 import { withRender } from "../src/server/design/render.ts";
-import type { PocketHost } from "../src/server/host.ts";
+import type { HadalHost } from "../src/server/host.ts";
 import { createPublicFetch } from "../src/server/public-fetch.ts";
 import type {
     ComponentSpec,
@@ -20,7 +20,7 @@ import type {
 } from "../src/server/design/system-types.ts";
 import { loadSystem } from "./design-system-loader.ts";
 
-const FLAGSHIP = fileURLToPath(new URL("../docs/examples/design-system/pocket", import.meta.url));
+const FLAGSHIP = fileURLToPath(new URL("../docs/examples/design-system/hadal", import.meta.url));
 
 const flagship = (): DesignSystem => {
     const system = loadSystem(FLAGSHIP);
@@ -452,7 +452,7 @@ test("the Markdown renderer escapes text first and keeps only safe links", () =>
     assert.ok(renderMarkdown("x".repeat(50_000), 100).length < 200, "bounded");
 });
 
-const host = { fetchPublic: createPublicFetch() } as PocketHost;
+const host = { fetchPublic: createPublicFetch() } as HadalHost;
 
 test(
     "in Chromium the page loads with no error, draws every state in place, switches mode, and runs no component script",

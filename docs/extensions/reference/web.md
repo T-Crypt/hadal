@@ -4,7 +4,7 @@
 
 Register routes, the browser module, commands, and presentations while the module loads. After that, these calls throw. What you register goes when this version of the module goes: an edit replaces it, or the owner turns the module off.
 
-The types are `Web` and the types that it uses, in [types/pocket.d.ts](../../../types/pocket.d.ts).
+The types are `Web` and the types that it uses, in [types/hadal.d.ts](../../../types/hadal.d.ts).
 
 ## About the module
 

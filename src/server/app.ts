@@ -84,7 +84,7 @@ import {
     type ApprovalRequest,
     Approvals,
     type ModelRequestShaper,
-    type PocketHost,
+    type HadalHost,
     type WorkspaceProvider,
 } from "./host.ts";
 import { type GuardStatus, LancetGuard } from "./lancet.ts";
@@ -99,7 +99,7 @@ import {
     THINKING_LEVELS,
 } from "./models.ts";
 import { Updates } from "./updates.ts";
-import { pocketPackage, pocketVersion } from "./versions.ts";
+import { hadalPackage, hadalVersion } from "./versions.ts";
 import { serverBuild } from "./build.ts";
 import { presentedBuild } from "./entry-presentation.ts";
 import { compactionReader, withBackground } from "./compaction.ts";
@@ -245,7 +245,7 @@ export interface OpenOptions {
     sandboxBwrap?: string | null;
 }
 
-export class PocketApp {
+export class HadalApp {
     readonly config: ConfigStore;
     /** Push subscriptions and their keys; undefined until the server opened. */
     pushStore: PushStore | undefined;
@@ -403,7 +403,7 @@ export class PocketApp {
         this.supervised = options.supervised;
         this.updates = new Updates({
             appRoot: options.appRoot ?? APP_ROOT,
-            version: pocketVersion(),
+            version: hadalVersion(),
             supervised: options.supervised && options.restart !== undefined,
             // The launcher says so when it goes back to the version before a new one that does not start.
             rollback: env("ROLLBACK") === "1",
@@ -761,8 +761,8 @@ export class PocketApp {
         this.#log(line);
     }
 
-    static async open(options: OpenOptions): Promise<PocketApp> {
-        const app = new PocketApp(options);
+    static async open(options: OpenOptions): Promise<HadalApp> {
+        const app = new HadalApp(options);
 
         try {
             await app.#open();
@@ -855,12 +855,12 @@ export class PocketApp {
                 ],
             }),
         );
-        const host: PocketHost = {
+        const host: HadalHost = {
             guard: this.guard,
             approvals: this.approvals,
             agentDir: getAgentDir(),
             dataDir: this.dataDir,
-            pocketVersion: pocketVersion(),
+            pocketVersion: hadalVersion(),
             modelInfo: (spec) => modelInfo(this.models, spec),
             profileFor: (spec) => this.profileFor(spec),
             profileForConversation: (conversationId) => this.profileForConversation(conversationId),
@@ -951,7 +951,7 @@ export class PocketApp {
                 dropIn,
                 modulesWith("@earendil-works/pi-durable"),
                 Object.fromEntries(
-                    Object.keys(pocketPackage.dependencies ?? {}).map((name) => [
+                    Object.keys(hadalPackage.dependencies ?? {}).map((name) => [
                         name,
                         modulesWith(name),
                     ]),
@@ -962,9 +962,9 @@ export class PocketApp {
         }
 
         try {
-            linkTypes(dropIn, join(APP_ROOT, "types", "pocket.d.ts"));
+            linkTypes(dropIn, join(APP_ROOT, "types", "hadal.d.ts"));
         } catch (error) {
-            this.#log(`The drop-in folder has no _pocket.d.ts: ${describe(error)}`);
+            this.#log(`The drop-in folder has no _hadal.d.ts or _pocket.d.ts: ${describe(error)}`);
         }
 
         this.loader = new ExtensionLoader(
@@ -1651,7 +1651,7 @@ export class PocketApp {
             folderLocks: this.folderLockView(),
             guard: await this.guardStatus(),
             server: {
-                pocketVersion: pocketVersion(),
+                pocketVersion: hadalVersion(),
                 supervised: this.supervised,
                 startedAt: this.startedAt,
                 home: homedir(),
@@ -3051,3 +3051,6 @@ export function installRequestShaping(
         });
     };
 }
+
+/** @deprecated Use `HadalApp`. This alias stays for code written before the rename. */
+export { HadalApp as PocketApp };

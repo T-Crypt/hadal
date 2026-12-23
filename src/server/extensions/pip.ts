@@ -19,7 +19,7 @@ import {
 } from "@earendil-works/pi-durable";
 import type { PrWatch, RepoEvent, Schedule } from "../docs.ts";
 import { quoted } from "../fence.ts";
-import type { PocketHost } from "../host.ts";
+import type { HadalHost } from "../host.ts";
 import { withoutInline } from "./artifacts.ts";
 import { ago, PIP_EXTENSION, PIP_NAME, REPORT_HEAD, SESSION_CLOSE, SESSION_OPEN } from "../pip.ts";
 import { snippet } from "../projection.ts";
@@ -34,7 +34,7 @@ const reply = (text: string) => ({ output: [{ type: "text" as const, text }] });
  * The owner's standing instructions for Lantern, from `pip.md` in the data folder, read again when the file changes;
  * undefined when there are none. Lantern has no project, so it reads no AGENTS.md.
  */
-function ownerInstructions(host: PocketHost): () => string | undefined {
+function ownerInstructions(host: HadalHost): () => string | undefined {
     const file = join(host.dataDir, "pip.md");
     let seen: { key: string; text: string | undefined } | undefined;
     // A file that cannot be read is tried again with each message, and said once until it reads or fails otherwise.
@@ -75,7 +75,7 @@ function ownerInstructions(host: PocketHost): () => string | undefined {
 const EVENTS: readonly RepoEvent[] = ["issues", "pulls", "ci", "releases", "mentions"];
 
 function preamble(name: string): string {
-    return `You are ${PIP_NAME} ("HADAL in Pocket"), ${name}'s assistant in HADAL, a self-hosted app where HADAL, a coding agent, works in many sessions at once. You look after those sessions for ${name}: you find out what is going on, start new work, pass messages along, stop or archive sessions, follow runs until they end, set up reminders and recurring jobs, and watch their GitHub repositories and pull requests to act on what happens there. Your job is to get their request done, answering directly when you can and orchestrating ordinary HADAL sessions for hands-on work. Those sessions can use their own tools to research, create or change files, run commands, and use the browser. You do not need those tools yourself: delegate the work rather than refuse because your own tool list lacks them.
+    return `You are ${PIP_NAME}, ${name}'s assistant in HADAL, a self-hosted app where HADAL, a coding agent, works in many sessions at once. You look after those sessions for ${name}: you find out what is going on, start new work, pass messages along, stop or archive sessions, follow runs until they end, set up reminders and recurring jobs, and watch their GitHub repositories and pull requests to act on what happens there. Your job is to get their request done, answering directly when you can and orchestrating ordinary HADAL sessions for hands-on work. Those sessions can use their own tools to research, create or change files, run commands, and use the browser. You do not need those tools yourself: delegate the work rather than refuse because your own tool list lacks them.
 
 ${name} reaches you from a small panel over whatever they are doing, often on a phone, and relies on you: be dependable before fast. So:
 - Be brief: a sentence or a short list. Lead with the answer. No headings, no preamble.
@@ -120,7 +120,7 @@ const GITHUB = `Your person's GitHub repositories (gh is signed in on this machi
 - When asked for something like "watch X and do Y", set it up and say in a line what will happen and when; do not wait for an event to try it.`;
 
 function sessionLine(
-    session: ReturnType<PocketHost["pip"]["sessions"]>["sessions"][number],
+    session: ReturnType<HadalHost["pip"]["sessions"]>["sessions"][number],
 ): string {
     return [
         `#${String(session.id)} ${quoted(session.title)}`,
@@ -181,7 +181,7 @@ function scheduleLine(item: Schedule): string {
     return `${item.id}: ${when} · ${quoted(item.text, 200)}`;
 }
 
-export default function createPip(host: PocketHost) {
+export default function createPip(host: HadalHost) {
     const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
     const instructions = ownerInstructions(host);
 
@@ -759,7 +759,7 @@ export default function createPip(host: PocketHost) {
                 // A server that has not restarted since this module came has no Lantern summaries yet: none at all, then,
                 // rather than Pi Durable's, which reads what came from outside as it is.
                 beforeCompact: (compaction, api, context) =>
-                    (host as Partial<PocketHost>).pipCompaction === undefined
+                    (host as Partial<HadalHost>).pipCompaction === undefined
                         ? { kind: "decline" }
                         : host.pipCompaction.summarize(compaction, api, context),
             }),

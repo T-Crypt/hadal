@@ -137,4 +137,4 @@ Providers, model choice, context, and local inference.
 - Healthy providers finish independently of slow ones.
 - Each provider has an eight-second limit.
 - Running sessions keep their chosen models.
-- A local model must be configured in `models.json` or registered by a Pocket-compatible extension: refresh does not load regular Pi CLI extensions or discover arbitrary local servers.
+- A local model must be configured in `models.json` or registered by a HADAL-compatible extension: refresh does not load regular Pi CLI extensions or discover arbitrary local servers.

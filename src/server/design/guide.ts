@@ -3,7 +3,7 @@
 import { join } from "node:path";
 import { section, type PromptSection } from "@earendil-works/pi-durable";
 import { APP_ROOT } from "../config.ts";
-import type { PocketHost } from "../host.ts";
+import type { HadalHost } from "../host.ts";
 import { defang } from "../fence.ts";
 import { workspaceScheme } from "../paths.ts";
 import { MAX_BYTES, SYSTEM_FILE, readDesignSystemText } from "./system.ts";
@@ -19,7 +19,7 @@ const WITHOUT = `${GUIDE}\n\nThe project has no design system yet: the guide say
 
 const USE = `The project has a design system, so a design is on-system or it is wrong: follow the guide's part on it. If the summary reports errors, run design_system validate and tell the person before you build on the system.`;
 
-export function designGuide(host: PocketHost): PromptSection {
+export function designGuide(host: HadalHost): PromptSection {
     return section("design_mode", (input) => {
         const cwd = input.env?.cwd ?? input.agent.cwd;
 

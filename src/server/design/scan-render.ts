@@ -1,6 +1,6 @@
 // The static scan wins where it is sure; the rendered values fill what it could not find.
 import { parseColor, toHex } from "./color.ts";
-import type { PocketHost } from "../host.ts";
+import type { HadalHost } from "../host.ts";
 import type { DesignBundle } from "./bundle.ts";
 import { VIEWPORTS, withRender, type DesignPage } from "./render.ts";
 import { type Decl, type Scope } from "./scan-parse.ts";
@@ -26,7 +26,7 @@ const OFFLINE = {
     fetchPublic: async () => {
         throw new Error("The scan shows pages offline.");
     },
-} as unknown as PocketHost;
+} as unknown as HadalHost;
 
 // The sandbox denies storage, and a page that reads its theme from it must not fail on that.
 const STORAGE_SHIM = `(() => {

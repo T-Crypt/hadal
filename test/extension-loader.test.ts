@@ -20,7 +20,7 @@ import { after, test } from "node:test";
 import { createRegistry, UsageDoc } from "@earendil-works/pi-durable";
 import { fauxAssistantMessage, fauxText, fauxToolCall } from "@earendil-works/pi-ai/providers/faux";
 import { ExtensionWebs } from "../src/server/extension-web.ts";
-import type { PocketHost } from "../src/server/host.ts";
+import type { HadalHost } from "../src/server/host.ts";
 import { ExtensionLoader } from "../src/server/reload.ts";
 
 after(cleanUp);
@@ -51,7 +51,7 @@ function setUp(loadLimitMs?: number, changed?: () => void) {
     const host = {
         notice: (level: string, message: string) =>
             notices.push({ to: "everyone", level, message }),
-    } as unknown as PocketHost;
+    } as unknown as HadalHost;
     const webs = new ExtensionWebs(changed === undefined ? {} : { changed });
     const loader = new ExtensionLoader(registry, host, { builtIn, dropIn }, () => true, {
         webs,

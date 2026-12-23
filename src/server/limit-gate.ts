@@ -43,7 +43,7 @@ const RECORDS_FETCH = new Set([
 ]);
 
 /** A request made with this in its options never waits: it fails as it would without the gate (titles, summaries). */
-export const NO_WAIT = Symbol("pocket.noWait");
+export const NO_WAIT = Symbol("hadal.noWait");
 
 /** `options`, marked so that its request does not wait for a limit. */
 export function noWait<const T extends object>(options: T): T {

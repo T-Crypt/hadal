@@ -1,7 +1,7 @@
 // Precision matters more than recall: a finding is reported only when the page's own values prove it.
 // The page is untrusted: everything that comes back from it is shape-checked and bounded before it is used.
 import { createHash } from "node:crypto";
-import type { PocketHost } from "../host.ts";
+import type { HadalHost } from "../host.ts";
 import type { DesignBundle } from "./bundle.ts";
 import { contrastFindings } from "./lint-analyze-contrast.ts";
 import {
@@ -424,7 +424,7 @@ export async function checkDesign(
     bundle: DesignBundle,
     system: DesignSystem | undefined,
     options: CheckOptions,
-    host: PocketHost,
+    host: HadalHost,
     signal?: AbortSignal,
 ): Promise<CheckReport> {
     const viewport = viewportOf(options.viewport ?? "desktop");

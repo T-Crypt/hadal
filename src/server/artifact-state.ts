@@ -1,12 +1,12 @@
 /**
- * What an artifact's page saves for the person using it (`pocket.state` in the page, `web/artifact-bridge.js`): one
+ * What an artifact's page saves for the person using it (`web/artifact-bridge.js`): one
  * JSON value for each artifact, person, and session, kept apart from the artifact's versions and from HADAL's context.
  * A page names a schema to tell old values from new ones: a value saved under another schema reads as none.
  */
 import type { JsonValue } from "@earendil-works/chord/json";
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import type { ConversationId } from "@earendil-works/pi-durable";
-import type { PocketApp } from "./app.ts";
+import type { HadalApp } from "./app.ts";
 import type { User } from "./config.ts";
 import { ArtifactStateDoc, ArtifactsDoc } from "./docs.ts";
 import { HttpError } from "./errors.ts";
@@ -40,7 +40,7 @@ function schemaOf(schema: unknown): string | undefined {
 }
 
 /** The artifact must be one of the session's own: an id names no other session's, nor `__proto__`. */
-async function requireArtifact(app: PocketApp, id: ConversationId, artifact: string) {
+async function requireArtifact(app: HadalApp, id: ConversationId, artifact: string) {
     const index = await app.harness.snapshot(ArtifactsDoc, id, BACKGROUND_CONTEXT);
 
     if (index === undefined || !Object.hasOwn(index.items, artifact)) {
@@ -50,7 +50,7 @@ async function requireArtifact(app: PocketApp, id: ConversationId, artifact: str
 
 /** What this person saved for the artifact, or null: none, or saved under another schema. */
 export async function readState(
-    app: PocketApp,
+    app: HadalApp,
     id: ConversationId,
     user: User,
     artifact: string,
@@ -78,7 +78,7 @@ export async function readState(
  * `WINDOW_MS`, and 409 when the session keeps `MAX_VALUES` already.
  */
 export async function writeState(
-    app: PocketApp,
+    app: HadalApp,
     id: ConversationId,
     user: User,
     artifact: string,

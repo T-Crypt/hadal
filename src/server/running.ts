@@ -4,7 +4,7 @@
  */
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import { type ConversationId, LiveDoc, type TaskGraphNode } from "@earendil-works/pi-durable";
-import type { PocketApp } from "./app.ts";
+import type { HadalApp } from "./app.ts";
 import type { User } from "./config.ts";
 import { projectEntry } from "./projection.ts";
 import { FollowsDoc, RepoWatchesDoc, ScheduleDoc, SubagentsDoc, WatchDoc } from "./docs.ts";
@@ -121,7 +121,7 @@ function seenSince(nodes: TaskGraphNode[], now: number): Map<string, number> {
 }
 
 /** The live tasks, as one read of the task graph. */
-async function liveTasks(app: PocketApp): Promise<TaskGraphNode[]> {
+async function liveTasks(app: HadalApp): Promise<TaskGraphNode[]> {
     const graph = await app.harness.watchTaskGraph(context);
 
     try {
@@ -133,7 +133,7 @@ async function liveTasks(app: PocketApp): Promise<TaskGraphNode[]> {
 
 /** What a task does, in words, from what its conversation's documents say about it. */
 async function describeTask(
-    app: PocketApp,
+    app: HadalApp,
     node: TaskGraphNode,
     user: User,
 ): Promise<Pick<RunningTask, "label" | "scheduleId"> | undefined> {
@@ -261,7 +261,7 @@ async function describeTask(
 }
 
 /** The sessions this person can see that have something at work, busiest first. */
-export async function runningNow(app: PocketApp, user: User): Promise<RunningSession[]> {
+export async function runningNow(app: HadalApp, user: User): Promise<RunningSession[]> {
     const sessions = new Map<ConversationId, RunningSession>();
 
     const session = async (conversationId: ConversationId): Promise<RunningSession> => {
@@ -341,7 +341,7 @@ const upcomingKept = new Map<string, { key: string; times: number[] }>();
 const promptKept = new Map<number, { newest: number; prompt: BoardPrompt | undefined }>();
 
 /** The last message sent to a session: the newest person's (or a schedule's) entry, looked for from the newest back. */
-async function lastPrompt(app: PocketApp, id: ConversationId): Promise<BoardPrompt | undefined> {
+async function lastPrompt(app: HadalApp, id: ConversationId): Promise<BoardPrompt | undefined> {
     const conversation = await app.harness.conversation(id, context);
 
     if (conversation === undefined) {
@@ -437,7 +437,7 @@ function upcomingOf(id: string, next: number, every: Repeat | undefined, zone: s
  * The Running now board: the sessions at work, with their folder, model, spend, and the call they wait on, and every
  * scheduled message this person may see, soonest first, with its next times and whether it is held.
  */
-export async function runningBoard(app: PocketApp, user: User): Promise<RunningBoard> {
+export async function runningBoard(app: HadalApp, user: User): Promise<RunningBoard> {
     const running = await runningNow(app, user);
     const listed = new Map(app.sessions(user).map((session) => [session.id, session]));
     const oldest = new Map<number, { tool: string; subject: string; since: number }>();

@@ -8,7 +8,7 @@ import { obj, opt, str, union } from "@earendil-works/pi-schema";
 import { defineExtension, defineTool } from "@earendil-works/pi-durable";
 import type { PrWatch } from "../docs.ts";
 import { quoted } from "../fence.ts";
-import type { PocketHost } from "../host.ts";
+import type { HadalHost } from "../host.ts";
 import { endedText, MAX_SENT, TRIGGERS_EXTENSION, WATCH_VIA } from "../watches.ts";
 import { literal } from "../tool-schema.ts";
 
@@ -37,7 +37,7 @@ export function describeWatch(watch: PrWatch): string {
     return `${head}: watching${checks}, ${watch.sent} of ${watch.max} messages sent${unchecked}${note === undefined ? "" : watch.errors > 0 ? `; last look failed: ${note}` : `; waiting: ${note}`}.`;
 }
 
-export default function createTriggers(host: PocketHost) {
+export default function createTriggers(host: HadalHost) {
     const watchPr = defineTool({
         name: "watch_pr",
         description:
@@ -94,7 +94,7 @@ export default function createTriggers(host: PocketHost) {
     });
 
     // A server started before repository watches has none to run: they come with its restart.
-    const repoWatches = (host as Partial<PocketHost>).repoWatches;
+    const repoWatches = (host as Partial<HadalHost>).repoWatches;
 
     return defineExtension({
         name: TRIGGERS_EXTENSION,

@@ -22,7 +22,7 @@ So a change to an extension module and to other server code goes live in two par
 - **`web/*.js`:** run `node --check web/<file>.js` at once, before anything else. If the app went blank, this tells why. Check the change in a browser (below). There are tests for a few of the web app's risks (`test/*-ui.test.ts`), not for most of it.
 - **An extension module:** watch for the reload notice, or its error, in the app.
 - **Other server code:** run `npm run check`.
-- **A page in `docs/`:** a new page needs a row in `docs-site/src/sidebar.mjs`, or the docs build fails. To check the links, anchors, and the reference, run `cd docs-site && npm ci && npm run check` (the site's own packages, never at the root). The root `npm run check` also checks that the reference and `types/pocket.d.ts` agree.
+- **A page in `docs/`:** a new page needs a row in `docs-site/src/sidebar.mjs`, or the docs build fails. To check the links, anchors, and the reference, run `cd docs-site && npm ci && npm run check` (the site's own packages, never at the root). The root `npm run check` also checks that the reference and `types/hadal.d.ts` agree.
 
 Then, before you say that the change is done:
 
@@ -47,8 +47,8 @@ Never try a change on the server that people use, and never with their data. The
 The copy runs until you stop it. So start it in the background from a tool call, or the call waits forever:
 
 ```sh
-nohup node test/serve.ts > /tmp/pocket-copy.log 2>&1 &
-sleep 5; cat /tmp/pocket-copy.log   # the sign-in links, and the kill that stops it
+nohup node test/serve.ts > /tmp/hadal-copy.log 2>&1 &
+sleep 5; cat /tmp/hadal-copy.log   # the sign-in links, and the kill that stops it
 ```
 
 Open a link with the browser tool, also at the `mobile` viewport, because most people use a phone. Read its console for errors.

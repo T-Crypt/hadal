@@ -12,7 +12,7 @@ import type { BrowserPage } from "../src/server/browser/page.ts";
 import { VIEWPORTS } from "../src/server/browser/viewport.ts";
 import { createHandler } from "../src/server/http.ts";
 
-const { PocketApp } = await import("../src/server/app.ts");
+const { HadalApp } = await import("../src/server/app.ts");
 
 const chromium = findBrowser();
 const real = {
@@ -170,7 +170,7 @@ before(async () => {
 
     const faux = scriptedModel();
 
-    app = await PocketApp.open({
+    app = await HadalApp.open({
         dataDir: join(root, "sign-in-ui-data"),
         defaultCwd: work,
         supervised: false,

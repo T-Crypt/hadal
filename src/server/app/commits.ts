@@ -19,6 +19,7 @@ import type { AppEventBus } from "../app-events.ts";
 import type { Attribution } from "../attribution.ts";
 import type { CacheKeeper } from "../cache-keeper.ts";
 import type { FolderFavorites } from "../folder-favorites.ts";
+import type { Ledger } from "../ledger/ledger.ts";
 import type { Memory } from "../memory.ts";
 import type { PipCompaction } from "../pip-compact.ts";
 import type { Providers } from "../providers.ts";
@@ -60,6 +61,7 @@ export interface CommitsContext {
     events: AppEventBus;
     folderFavorites: FolderFavorites;
     memory: Memory;
+    ledger: Ledger;
     harness(): Harness;
     scheduleSessions(): void;
     log(line: string): void;
@@ -259,16 +261,24 @@ export class Commits {
                 }
 
                 if (busy) {
+                    const run = (value as LiveState | null)?.run;
+
                     state.setBusy(id, true);
                     // A new run starts over: whether it fails is its own to say.
                     state.clearFailure(id);
                     this.#ctx.lifecycle.storeRunFailure(id, undefined);
+                    this.#ctx.ledger.runStarted(
+                        Number(id),
+                        run?.taskId === undefined ? undefined : String(run.taskId),
+                        state.agentOf(id)?.model,
+                    );
 
                     if (state.hasSession(id)) {
                         this.movedUp(id, Date.now());
                     }
                 } else {
                     state.setBusy(id, false);
+                    this.#ctx.ledger.runEnded(Number(id), outcome, failure);
                 }
 
                 sessionsChanged = true;

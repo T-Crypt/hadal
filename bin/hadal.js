@@ -37,6 +37,9 @@ if (sub === "cli" || sub === "run") {
 } else if (sub === "conformance") {
     process.argv.splice(2, 1);
     await import("../src/conformance/main.ts");
+} else if (sub === "ledger") {
+    process.argv.splice(2, 1);
+    await import("../src/server/ledger/cli.ts");
 } else {
     if (sub === "serve") {
         process.argv.splice(2, 1);

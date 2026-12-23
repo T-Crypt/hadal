@@ -52,6 +52,17 @@ one selection as JSON without starting the server or contacting a model. `HadalA
 profile into the loop guard, read economy, tool-repair hook, compaction reader, subagent thinking/fork policy and the
 prompt tail ([profiles.md](profiles.md)). Tests: `test/profiles.test.ts` and `test/profiles-wiring.test.ts`.
 
+## Run ledger: `src/server/ledger/`
+
+`ledger.sqlite` (in the data folder) holds run outcomes, tool events, recalls, proposals, and approved changes. `types.ts`
+has the row shapes and default bounds; `schema.ts` owns `PRAGMA user_version` migrations; `privacy.ts` turns errors into
+bounded, secret-redacted signatures and hashes private (Lantern) signatures; `store.ts` holds the SQLite schema, bounded
+pruning, and queries; `review.ts` derives deterministic proposals and parses optional model-assisted ones; `ledger.ts`
+is the queue-backed service (`app.ledger`, `host.ledger`, internal) that records runs/approvals, flushes, approves and
+rejects proposals, runs reviews, and reports health; `cli.ts` is `hadal ledger` and `npm run ledger`. The built-in
+`extensions/ledger.ts` module hooks tool calls and repairs, declares its settings, serves owner-only `/api/x/ledger/`
+routes, and runs the optional nightly review. `test/ledger.test.ts` covers it; [ledger.md](ledger.md) is the guide.
+
 ## Server: `src/server/`
 
 A module split into parts keeps its name for the part others import, with the rest in a folder of the same name beside it (`http.ts` and `http/`, `browser.ts` and `browser/`). Modules import what they use from the module that owns it; there are no barrels. `HadalApp` creates the app's parts and hands each one the app; callers use them as fields (`app.workspace.viewFile(…)`, `app.attribution.requesterOf(…)`).

@@ -19,6 +19,7 @@ import type { Goals } from "./goals.ts";
 import type { LancetGuard } from "./lancet.ts";
 import type { LoopGuard } from "./loop-guard.ts";
 import type { Memory } from "./memory.ts";
+import type { Ledger } from "./ledger/ledger.ts";
 import type { RouterConfig } from "./routers.ts";
 import type { Pip } from "./pip.ts";
 import type { PipCompaction } from "./pip-compact.ts";
@@ -306,6 +307,7 @@ export class Approvals {
         { request: ApprovalRequest; resolve: (answer: ApprovalAnswer) => void }
     >();
     readonly #listeners = new Set<(conversationId: ConversationId) => void>();
+    readonly #asked = new Set<(request: ApprovalRequest) => void>();
     readonly #requesterOf: (conversationId: ConversationId) => string | undefined;
 
     /** `requesterOf`: who HADAL works for in a conversation right now. */
@@ -328,6 +330,14 @@ export class Approvals {
         const answered = new Promise<ApprovalAnswer>((resolve) => {
             this.#pending.set(request.id, { request, resolve });
         });
+
+        for (const listener of this.#asked) {
+            try {
+                listener(request);
+            } catch {
+                // An observer of approvals never stops the card from showing.
+            }
+        }
 
         this.#emit(request.conversationId);
 
@@ -367,6 +377,13 @@ export class Approvals {
         this.#listeners.add(listener);
 
         return () => this.#listeners.delete(listener);
+    }
+
+    /** Hear each approval request as it is shown, for the run ledger. Returns how to stop. */
+    onAsked(listener: (request: ApprovalRequest) => void): () => void {
+        this.#asked.add(listener);
+
+        return () => this.#asked.delete(listener);
     }
 
     #emit(conversationId: ConversationId): void {
@@ -638,6 +655,11 @@ export interface HadalHost {
     readonly repoWatches: Pick<RepoWatches, "task">;
     /** Lessons HADAL keeps across sessions (`memory.ts`): the memory tool saves them, and its section lists them. */
     readonly memory: Pick<Memory, "project" | "applying" | "inForce" | "add" | "change">;
+    /**
+     * Run ledger and metabolism (`ledger/`): recording hooks, summaries, proposals, and owner decisions. Internal to
+     * the built-in modules.
+     */
+    readonly ledger?: Ledger;
     /**
      * Tools whose calls only read for some arguments, by tool name: plan mode lets those calls through. An extension
      * sets its tools here when it loads; a reload sets them again.

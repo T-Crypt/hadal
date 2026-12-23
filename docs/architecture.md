@@ -34,7 +34,7 @@ Some state lives in this process alone, and a restart forgets it. For example:
 
 - `commands`, `extensionCommands`, `collab`, `alerts`, `providers`, `schedules`, `background`, `autoArchive`, `goals`, `shell`, `spend`
 - `folderLocks`, `sandbox`
-- `workspace`, `transcripts`, `attribution`, `piSessions`, `pip`, `watches`, `hooks`, `memory`, `gallery`, `updates`
+- `workspace`, `transcripts`, `attribution`, `piSessions`, `pip`, `watches`, `hooks`, `memory`, `ledger`, `gallery`, `updates`
 - `browsers`, `linkedSessions`
 
 `AutoArchive` (`auto-archive.ts`, `app.autoArchive`, `host.autoArchive`) archives sessions that have been idle for the owner's days, in batches of 50 commits. It sets only `archived`, leaves `updatedAt` and every transcript and document as they are, and skips busy sessions, archived sessions, and sessions with repeating schedules. The `auto-archive` extension (`extensions/auto-archive.ts`) declares its one setting, applies it to `host.autoArchive.idleDays`, and runs it on a timer: 2 minutes after start, then every 6 hours, one run at a time.
@@ -171,6 +171,12 @@ Lessons HADAL keeps across sessions are one document for the whole app, `MemoryD
 - Every write adds an activity line to the session's chat in the same commit. `Commits.committed` tells `Memory` when the document changed; it sends tabs a `memory` event, and the Memory sheet and menu fetch the lessons again (`GET /api/c/:id/memory`).
 
 **Lantern's pending queue.** `GET /api/c/:id/memory?pending=all` lists new lessons and proposed edits or forgetting across every project and everywhere. It requires the human owner and their private Lantern root as its anchor; queue approvals and discards use the same query on the existing mutation routes. HADAL writers, other people, shared-session anchors, and queue add/edit/remove requests are refused before cross-project lookup. Approval retains the existing compare-with-what-was-shown check, limits, and transaction. Activity stays in the private Lantern chat, not a shared session. The queue response has `pendingAll: true`, no project or add/edit controls, and project labels on lessons; an older running server's scoped response has no marker, so the new UI asks for a restart rather than claiming to show all projects. Browser memory fetches are keyed by person, role, conversation, and view, and refresh on memory events or a new connection.
+
+## Run ledger and metabolism
+
+`Ledger` (`ledger/ledger.ts`, `app.ledger`, `host.ledger` for built-in modules) keeps a small SQLite file beside `hadal.sqlite` at `<data folder>/ledger.sqlite`; it is not a Pi Durable document and does not change stored doc kinds. Its schema is versioned with `PRAGMA user_version` and opened with WAL and a busy timeout, so two ledger instances can write one file. Core recording hooks never call the database on the tool hot path: `Commits.committed` reports run starts, ends, failure text, and usage baselines; `Approvals` reports requests and decisions; the built-in `ledger` module's `ToolTask.afterTool` hook reports tool outcomes, fixes, and recall hints; `tool-repair` reports repairs. Rows go into an in-memory queue flushed in batches on a timer or `flush()`. Failures increment counters and retry within bounds; they never throw into a session. Pruning by age, row caps, and byte target runs after writes and on close.
+
+Errors are never stored as raw text: `privacy.ts` redacts secrets and normalises IDs, numbers, and paths into a bounded signature. Lantern's private conversations keep no session id and store only a hashed signature. The deterministic metabolism review (`ledger/review.ts`) turns repeated signatures, repairs, and failed runs into pending proposals; the optional nightly model-assisted pass requires `modelReview`, a local model, an idle local engine, and a successful `/running` check, and skips otherwise. Proposals are never applied automatically: owner-only routes approve or reject them. A `memory_lesson` approval calls `Memory.applyProposal` (an owner-approved, keyed lesson); `profile_note` and `skill_note` approvals are recorded in the ledger and change no profile, skill, or prompt files. Approved changes go into the ledger's `changes` table for weekly before/after metrics. Details: [ledger.md](ledger.md).
 
 ## Startup
 

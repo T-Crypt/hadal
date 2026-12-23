@@ -90,6 +90,13 @@ export default function createToolRepair(host: HadalHost) {
                         return undefined;
                     }
 
+                    (host as Partial<HadalHost>).ledger?.recordRepair({
+                        conversationId: Number(api.conversationId),
+                        taskId: String(api.taskId),
+                        callId: call.id,
+                        tool: call.name,
+                    });
+
                     const selected = await host.profileForConversation?.(api.conversationId);
 
                     if (selected?.profile.toolRepair !== "strict") {

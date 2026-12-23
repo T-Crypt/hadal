@@ -15,6 +15,7 @@ Where things are in HADAL, for agents working on it. [index.md](index.md) lists 
 - `launcher.lock` and `harness.lock` (each with a `.identity` file): one launcher per data folder, and one server per data folder.
 - `uploads/<conversation>/`, `worktrees/` (sessions' git worktrees), `extensions/` (the owner's drop-ins), `themes/` (the owner's theme folders, and `.removed/` for removed ones), `browser/profile/` (the built-in browser's profile; each session's cookies live in memory only).
 - `mcp-servers.json` and `lsp-servers.json` (optional): owner configuration for the built-in MCP and LSP modules; extension settings hold the same JSON in `config.json` when a file is absent.
+- `harness.yaml` (optional): the canonical harness config: roles, skills, MCP servers, permissions and policies; loaded and validated by `src/server/harness/`, merged under `mcp-servers.json` by the MCP module, and rendered for other harnesses by `hadal harness export` ([harness-config.md](harness-config.md)).
 - `profiles/*.json`: owner model profiles and table overlays; `table.json` and profile files are checked for changes on next use ([profiles.md](profiles.md)).
 
 ## Conformance: `src/conformance/`
@@ -41,6 +42,20 @@ HADAL sessions, streams text/thinking chunks and tool call updates, turns HADAL 
 and `session/close`. `main.ts` parses flags without writing to stdout, reuses `reachServer`/`stopServer` and the owner
 token lookup from `src/cli/`, verifies `/api/me`, and cleans up active turns and streams when stdin closes. No server
 part is added. Details and editor setup: [acp.md](acp.md). Tests: `test/acp.test.ts`.
+
+## Harness config: `src/server/harness/` and `src/cli/harness.ts`
+
+`yaml.ts` is the small strict YAML subset parser (block and flow mappings/sequences, quoted and plain scalars, block
+scalars, line-numbered errors); `schema.ts` defines the version 1 types, strict validation with safe defaults, and
+`formatHarnessYaml`; `store.ts` loads `<data folder>/harness.yaml` on next use by stat signature, reports errors
+without replacing a working runtime, and provides `watchHarnessConfig`; `legacy.ts` converts a legacy
+`mcp-servers.json` (`servers`/`retired` or `mcpServers`) into the canonical shape and refuses inline secrets; `render.ts`
+renders MCP configs for hadal, pi, omp, claude, opencode, codex and empryo, role Markdown for omp, claude, pi, hadal
+and opencode, the skills manifest, and normalized JSON/YAML, applying platform/requires/project/disabled_in filters,
+`{python}`/`{repo}`/`{harness}` substitutions, env-reference resolution and permission precedence; `mcp.ts` produces
+HADAL's own runtime MCP entries. `src/cli/harness.ts` is `hadal harness` (`init`, `validate`, `show`, `import`,
+`export`); `bin/hadal.js` dispatches it. Tests: `test/harness-config.test.ts`, `test/harness-cli.test.ts`, and
+`test/harness-mcp.test.ts`; details in [harness-config.md](harness-config.md).
 
 ## Profiles: `src/server/profiles/`
 

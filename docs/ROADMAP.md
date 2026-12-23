@@ -180,6 +180,7 @@ Goal: local models spend tokens on the work, not on the harness.
   context, append-only prompt tail note, and fork policy. Owner overrides live in `~/.hadal/profiles/*.json`, checked
   on next use with strict validation and safe fallback; unknown architecture selects `default`. A new architecture is
   one row. Inspect with `npm run profiles -- --model provider/modelId` ([docs/profiles.md](profiles.md)).
+- **Harness config (built: `src/server/harness/`, `src/cli/harness.ts`, `hadal harness`, [harness-config.md](harness-config.md)).** One canonical `harness.yaml` holds roles, skills, MCP servers, permissions and policies with strict validation and safe defaults; HADAL's MCP runtime merges it under `mcp-servers.json`, and exporters render MCP configs and role Markdown for Pi, OMP, Claude Code, OpenCode, Codex, Empryo and HADAL. Homelab's bridge exports its current files into it and its apply scripts prefer the HADAL CLI with a fallback. Metric: harness files rendered from one source; legacy file regressions: 0. Remaining homelab renderers are listed in the guide.
 - **Tool-call conformance (built: `src/conformance/`).** 40 scripted calls through the endpoint's normal
   OpenAI-compatible chat-completions tool protocol: single, parallel, nested arguments, long strings, unicode, a call
   after thinking, and a call after a tool error. Scores the pass percentage with valid and malformed call counts,

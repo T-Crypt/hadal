@@ -114,6 +114,9 @@ of a TCP port and starts no tunnel. Its folder owns access; see
 
 ## Command line
 
+`hadal harness` manages the canonical harness config (`harness.yaml`): `init`, `validate`, `show`, `import`, and
+`export` for other harnesses ([docs/harness-config.md](docs/harness-config.md)).
+
 `hadal cli` is a tab in a session, not a second app. It uses the same database and tab protocol as the browser.
 
 ```bash
@@ -136,6 +139,7 @@ sessions ([docs/acp.md](docs/acp.md)).
 - [Quick start](docs/quick-start.md) and [phone guide](docs/phone.md).
 - [Features](docs/features.md): what each feature does, in short bullets.
 - [The terminal client](docs/cli.md), [ACP for editors](docs/acp.md), [tool-call conformance](docs/conformance.md), and [performance](docs/performance.md).
+- [Harness config](docs/harness-config.md): `harness.yaml`, `hadal harness`, and exporters for other harnesses.
 - [Writing extensions](docs/extensions.md) and [the roadmap](docs/ROADMAP.md).
 
 ## Development

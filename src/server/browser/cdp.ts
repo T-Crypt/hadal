@@ -197,9 +197,23 @@ export class Chromium {
         extra: readonly string[],
     ): Promise<Chromium> {
         mkdirSync(profile, { recursive: true, mode: 0o700 });
+        // Chromium refuses to start as root on Linux without --no-sandbox, and containers often have a small /dev/shm.
+        const asRoot = process.platform === "linux" && process.getuid?.() === 0;
+        const containerArgs = asRoot
+            ? [
+                  ...(extra.includes("--no-sandbox") ? [] : ["--no-sandbox"]),
+                  ...(extra.includes("--disable-dev-shm-usage") ? [] : ["--disable-dev-shm-usage"]),
+              ]
+            : [];
         const child = spawn(
             executable,
-            [...LAUNCH_ARGS, `--user-data-dir=${profile}`, ...extra, "about:blank"],
+            [
+                ...LAUNCH_ARGS,
+                ...containerArgs,
+                `--user-data-dir=${profile}`,
+                ...extra,
+                "about:blank",
+            ],
             {
                 stdio: ["ignore", "ignore", "pipe", "pipe", "pipe"],
             },

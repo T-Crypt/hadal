@@ -1644,6 +1644,7 @@ export function openPage(module, id) {
         launcher: false,
         board: false,
         boardAgents: null,
+        hub: null,
         drawer: false,
     });
 }
@@ -1698,6 +1699,7 @@ export function openExtPanel(module, id) {
         page: null,
         board: false,
         boardAgents: null,
+        hub: null,
         sheet: null,
         launcher: false,
         drawer: false,

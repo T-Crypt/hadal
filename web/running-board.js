@@ -40,8 +40,13 @@ const SIDE_BELOW = matchMedia("(max-width: 1439px)");
 /** A schedule's id is unique only in its own session: the board, which lists every session's, names one by both. */
 const scheduleKey = (schedule) => `${schedule.session}:${schedule.id}`;
 
-/** Close the board: back to the conversation, or the home screen, it took the place of. */
-export const closeRunning = () => store.set({ board: false, boardAgents: null });
+/** Close the board: back to the conversation, or the home screen, it took the place of. An Activity hub closes with it. */
+export const closeRunning = () =>
+    store.set((state) => ({
+        board: false,
+        boardAgents: null,
+        ...(state.hub === "activity" ? { hub: null } : {}),
+    }));
 
 /** Task kinds a person stops from here, and the route that stops each. */
 const STOPPABLE = {

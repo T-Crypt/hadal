@@ -1,6 +1,6 @@
 // Appearance: the theme (a folder of CSS the server lists, `themes.ts`), the colors (Omarchy palettes as CSS variables,
-// a theme folder's own, or "Follow desktop": the Omarchy theme this machine runs), tiled windows, motion, text size,
-// density, and the sidebar's shape. Saved per browser. index.html applies the last look before the first paint from
+// a theme folder's own, or "Follow desktop": the Omarchy theme this machine runs), surfaces, motion, text size,
+// density, the navigator's shape, and the inspector. Saved per browser. index.html applies the last look before the first paint from
 // `pocket.themeCache`, the theme's stylesheets included, so a reload never flashes another look.
 import { applyIcons, reportIconsAs } from "./app-icon.js";
 import { THEMES } from "./themes.js";
@@ -40,7 +40,7 @@ const DEFAULTS = {
     theme: "hadal",
     /** The theme: a theme folder's id, or "pocket", the app's own look. */
     look: BASE_LOOK,
-    /** Wide screens: the sidebar and the conversation as Hyprland windows, with gaps and borders. */
+    /** Surfaces: floating (the untied windows, with gaps, corners, and one active border) or flush (no gaps or borders). */
     tiling: true,
     /** The desktop's wallpaper in the gaps, when following the desktop. */
     wallpaper: false,
@@ -60,8 +60,8 @@ const DEFAULTS = {
     width: "comfortable",
     /** The sidebar on wide screens: "open", or "rail" (icons and numbered sessions only). */
     sidebar: "open",
-    /** The open sidebar's width, its borders, the rail, and the list's: a 254px list. */
-    sidebarWidth: 312,
+    /** The navigator's width with the dock: the 300px navigator and the 56px dock. */
+    sidebarWidth: 368,
     /**
      * How sessions are switched: false for the sidebar's list; true for tabs, a strip of the numbered sessions above the
      * conversation (`session-tabs.js`), which Appearance pairs with the folded sidebar.
@@ -97,7 +97,29 @@ const DEFAULTS = {
     waitForUpdates: false,
     /** This browser's own layout of each slot (`slots.js`): `{ [slot]: { order: [ids], hidden: { [id]: boolean } } }`. */
     layout: {},
+    /**
+     * The right-hand inspector: whether it shows, its tab (Agent, Session, Files, Browser, People, Activity), and its
+     * width in pixels. Saved per browser with the rest of the appearance.
+     */
+    inspector: { open: false, tab: "agent", width: 360 },
 };
+
+/** The inspector's tabs, in order. */
+export const INSPECTOR_TABS = ["agent", "session", "files", "browser", "people", "activity"];
+
+/** A saved inspector setting, in range and on a known tab; a new browser's when anything is missing. */
+export function inspectorOf(value) {
+    const tab = INSPECTOR_TABS.includes(value?.tab) ? value.tab : DEFAULTS.inspector.tab;
+    const width = Number(value?.width);
+
+    return {
+        open: value?.open === true,
+        tab,
+        width: Number.isFinite(width)
+            ? Math.min(760, Math.max(300, Math.round(width)))
+            : DEFAULTS.inspector.width,
+    };
+}
 
 function readJson(key, fallback) {
     try {
@@ -179,6 +201,8 @@ const sidebarWidth = (p) => `${Math.min(524, Math.max(264, p.sidebarWidth))}px`;
 /** This browser's own choices: what it saved, over the defaults. */
 let own = { ...DEFAULTS, ...savedPrefs() };
 
+own.inspector = inspectorOf(own.inspector);
+
 /** Which of the theme (`look`) and the colors (`theme`) this browser's person chose; the rest follow the owner's default. */
 const CHOSEN = "pocket.themeChosen";
 const chosen = readJson(CHOSEN, null) ?? {
@@ -207,6 +231,7 @@ function inForce() {
 
 store.set({
     appearance: inForce(),
+    inspector: inForce().inspector,
     desktopTheme: readJson(DESKTOP_CACHE, null),
     pinned: readJson(PINNED, []),
 });
@@ -265,7 +290,13 @@ export function setPrefs(patch) {
         return;
     }
 
-    own = { ...own, ...patch };
+    own = {
+        ...own,
+        ...patch,
+        ...(patch.inspector === undefined
+            ? {}
+            : { inspector: inspectorOf({ ...own.inspector, ...patch.inspector }) }),
+    };
 
     // Choosing the theme or the colors makes them this browser's own: the owner's default no longer moves them.
     for (const key of ["look", "theme"]) {
@@ -276,7 +307,7 @@ export function setPrefs(patch) {
     }
 
     localStorage.setItem(KEY, JSON.stringify(own));
-    store.set({ appearance: inForce() });
+    store.set({ appearance: inForce(), inspector: inForce().inspector });
     apply();
 }
 
@@ -635,6 +666,7 @@ export function apply() {
     const inline = {
         "--text-size": `${textSizeOf(p.text)}px`,
         "--sidebar-w": sidebarWidth(p),
+        "--inspector-w": `${inspectorOf(p.inspector).width}px`,
         ...(wallpaper === null ? {} : { "--wallpaper": wallpaper }),
         ...(width ?? {}),
     };

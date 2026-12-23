@@ -13,6 +13,7 @@ import { modelRefreshAvailable, refreshModels } from "../model-refresh.js";
 import { openPip, pipAvailable, pipUnread } from "../pip.js";
 import { setArchived } from "../sessions.js";
 import { toggleRouters } from "../routers.js";
+import { openHub } from "../hubs.js";
 import { openSubagent } from "../subagents.js";
 import {
     actions,
@@ -155,6 +156,24 @@ const PLACES = [
             icon: "artifact",
             count: store.state.view.artifacts.length,
             run: () => openSheet({ type: "artifacts" }),
+        }),
+    },
+    {
+        id: "core:capabilities",
+        label: "Capabilities",
+        place: () => ({
+            icon: "capabilities",
+            on: store.state.hub === "capabilities",
+            run: () => openHub("capabilities"),
+        }),
+    },
+    {
+        id: "core:activity",
+        label: "Activity",
+        place: () => ({
+            icon: "activity",
+            on: store.state.hub === "activity",
+            run: () => openHub("activity"),
         }),
     },
     {

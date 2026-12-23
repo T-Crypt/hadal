@@ -185,9 +185,22 @@ filter chips are 30px (40px on a coarse pointer); run rows are 38px (40px on a p
 tested in Node (`test/host-runs.test.ts`); `test/host-runs-ui.test.ts` checks the tags, the group line, the rail, the
 log's rows and its host filter in Chromium, and the phone's status line with the chip.
 
+## The U2 shell (2026-12-23)
+
+The shell landed on `feat/plan-u2`: a floating glass Dock (56px) with the mark, the four places, New session, Lantern,
+Access, Appearance, and you; a 300px Navigator that pins and pushes the stage (saved `sidebar: "open"`) or floats over
+it and closes on Esc or outside click (`"rail"`); the opaque Stage with the context strip; the floating glass Command
+surface (max 860px, 16px above the bottom); the collapsible, resizable 360px Inspector (Agent, Session, Files, Browser,
+People, Activity; Alt+I); the Atlas landing view; the Capabilities and Activity hubs with the sheet bodies rendered
+inline through `SheetInline`; and Lantern in the second voice. The phone flow under 700px is unchanged in behavior,
+with Capabilities and Activity added to its places sheet. Appearance now says **Surfaces: Floating / Flush** on the same
+`tiling` setting, and `/lantern` joins `/pip` and Alt+A. Tokens, the hadal palette default, and the one-time
+`pocket.hadalLook` migration were already in place from U1/Bell.
+
 ## Deferred
 
-- U2 shell: dock, navigator, stage, inspector, command surface (PLAN.md section 4).
-- Capabilities and Activity hubs, Atlas (PLAN.md section 4), the four-place navigation, and the owner default
-  for new browsers (`themeDefault`) following the owner's palette automatically.
-- A type scale for the ~300 remaining font sizes, and restyle of the extension gallery's internals.
+- U3/U4 component restyle beyond the shell (messages, tool cards, sheets, files, browser, people, gallery internals),
+  and a type scale for the ~300 remaining font sizes.
+- The owner default for new browsers (`themeDefault`) following the owner's palette automatically.
+- Stage switches use the `stage` View Transition styles where a switch calls `document.startViewTransition`; the rise
+  animation currently covers switches that do not.

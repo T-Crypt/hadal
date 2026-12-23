@@ -106,6 +106,7 @@ export const SIDEBAR = [
             ["docs/profiles.md", "Model profiles"],
             ["docs/ledger.md", "Run ledger"],
             ["docs/harness-config.md", "Harness config"],
+            ["docs/endpoints.md", "Endpoint registry"],
             ["docs/parity.md", "Interface parity"],
             ["docs/map.md", "Project map"],
             ["docs/architecture.md", "Architecture"],

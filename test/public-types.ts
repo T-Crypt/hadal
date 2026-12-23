@@ -83,6 +83,7 @@ type Internal =
     | "browsers"
     | "memory"
     | "ledger"
+    | "endpoints"
     // Oh-My-Pocket's own, for its built-in modules.
     | "routerFor"
     | "envFor"

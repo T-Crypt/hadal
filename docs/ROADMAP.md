@@ -202,14 +202,25 @@ Goal: local models spend tokens on the work, not on the harness.
 
 Goal: one server, several engines, each request to the engine that can serve it best.
 
-- **Endpoint registry.** An endpoint is a name, a base URL, a key reference, a model list, a concurrency limit, and
-  a locality (loopback, LAN, tailnet, cloud). Today's providers are the start; this adds health, load, and cache
-  state.
-- **Routing.** A request goes to the endpoint that holds the model and has room, preferring the one whose cache the
-  session already warmed. A run keeps its endpoint between tool calls unless it must move, and a move is visible.
-- **Queueing.** Per-model queues with a position a client can show, and a fair share across people.
-- **Failure handling.** An endpoint that fails health checks leaves rotation, and its queued work moves. A run that
-  cannot be served fails with a reason a person can act on.
+- **Endpoint registry (built 2026-12-23: `src/server/endpoints/`, built-in `endpoints` module, `hadal endpoints`).**
+  Strict `<data folder>/endpoints.json` with schema version, name, base URL, key reference (`none`, env, request-time
+  command, or env with command fallback), optional models and headers, concurrency, locality, timeout, and health
+  options; resolved keys stay in a bounded memory cache and never appear in status, logs, or provider config. Endpoints
+  register as `endpoint-<name>` OpenAI-compatible providers. Health checks, `/models` discovery with timeouts, and
+  backoff state (`healthy`/`degraded`/`unavailable`) are reported through owner-only `/api/x/endpoints/` routes and CLI
+  JSON. Details: [endpoints.md](endpoints.md). Tests: `test/endpoints.test.ts`.
+- **Routing (bounded first version built).** `EndpointRegistry.select`/`acquire` rank endpoints serving the model by
+  healthy state, room, session/model cache affinity, wait estimate, locality, and name. `installEndpointLane` takes a
+  fair slot for requests on an endpoint provider, and moves set `moved`/`movedFrom` in selection and lease results.
+  Transparent cross-endpoint re-routing inside one Pi AI provider remains deferred; each endpoint is its own provider.
+- **Queueing (built).** Per-model fair queues grouped by person with round-robin service, endpoint concurrency limits,
+  wait positions and estimates, abort cleanup, and bounded waiters.
+- **Failure handling (built for the registry and endpoint lane).** An endpoint that fails health checks leaves
+  rotation and its queued requests retry another eligible endpoint or fail with an actionable reason; in-flight
+  requests finish on their original endpoint.
+- **Berth and ModelHelm delegation (built boundary).** Berth's loopback gateway, `berth key` command, and read-only
+  `berth status --format json` lease/engine snapshot are wired. ModelHelm's verified MCP stdio contract and adapter
+  boundary are recorded without inventing an HTTP gateway.
 - **Removing the one-GPU wording.** No doc, page, or comment claims a single card.
 
 ## Track 6: the code dashboard and the profile

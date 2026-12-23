@@ -20,6 +20,7 @@ import type { LancetGuard } from "./lancet.ts";
 import type { LoopGuard } from "./loop-guard.ts";
 import type { Memory } from "./memory.ts";
 import type { Ledger } from "./ledger/ledger.ts";
+import type { EndpointRegistry } from "./endpoints/registry.ts";
 import type { RouterConfig } from "./routers.ts";
 import type { Pip } from "./pip.ts";
 import type { PipCompaction } from "./pip-compact.ts";
@@ -662,6 +663,11 @@ export interface HadalHost {
      * the built-in modules.
      */
     readonly ledger?: Ledger;
+    /**
+     * Endpoint registry (`endpoints/`): configured OpenAI-compatible endpoints, health, load, queue, selection, and
+     * model providers. Internal to the built-in modules.
+     */
+    readonly endpoints?: EndpointRegistry;
     /**
      * Tools whose calls only read for some arguments, by tool name: plan mode lets those calls through. An extension
      * sets its tools here when it loads; a reload sets them again.

@@ -17,6 +17,7 @@ Where things are in HADAL, for agents working on it. [index.md](index.md) lists 
 - `mcp-servers.json` and `lsp-servers.json` (optional): owner configuration for the built-in MCP and LSP modules; extension settings hold the same JSON in `config.json` when a file is absent.
 - `harness.yaml` (optional): the canonical harness config: roles, skills, MCP servers, permissions and policies; loaded and validated by `src/server/harness/`, merged under `mcp-servers.json` by the MCP module, and rendered for other harnesses by `hadal harness export` ([harness-config.md](harness-config.md)).
 - `profiles/*.json`: owner model profiles and table overlays; `table.json` and profile files are checked for changes on next use ([profiles.md](profiles.md)).
+- `endpoints.json` (optional): strict OpenAI-compatible endpoint registry configuration ([endpoints.md](endpoints.md)).
 
 ## Conformance: `src/conformance/`
 
@@ -77,6 +78,20 @@ is the queue-backed service (`app.ledger`, `host.ledger`, internal) that records
 rejects proposals, runs reviews, and reports health; `cli.ts` is `hadal ledger` and `npm run ledger`. The built-in
 `extensions/ledger.ts` module hooks tool calls and repairs, declares its settings, serves owner-only `/api/x/ledger/`
 routes, and runs the optional nightly review. `test/ledger.test.ts` covers it; [ledger.md](ledger.md) is the guide.
+
+## Endpoint registry: `src/server/endpoints/`
+
+`types.ts` holds the config and state shapes and bounds; `config.ts` parses `<data folder>/endpoints.json` strictly and
+builds safe summaries; `command.ts` runs shell/process commands with a timeout and output cap, never echoing stderr;
+`secrets.ts` resolves env and command key references with a bounded in-memory cache and parses `/models` answers;
+`queue.ts` implements per-endpoint concurrency and fair per-model, per-person queues with wait estimates and queue
+draining; `berth.ts` holds the Berth gateway preset, loopback detection, key command, and read-only `berth status
+--format json` adapter; `modelhelm.ts` holds the verified ModelHelm MCP stdio contract and adapter boundary;
+`registry.ts` loads config, runs health checks and discovery with backoff, selects endpoints by room and cache affinity,
+migrates queued work off failed endpoints, registers `endpoint-<name>` providers, and reports status; `lane.ts` wraps
+`models.streamSimple` inside the cache keeper so endpoint provider requests take a fair slot; `cli.ts` is `hadal
+endpoints`. The built-in `extensions/endpoints.ts` module serves owner-only `/api/x/endpoints/` routes.
+`test/endpoints.test.ts` covers it; [endpoints.md](endpoints.md) is the guide.
 
 ## Server: `src/server/`
 

@@ -361,9 +361,9 @@ export async function startMockModel(options: MockModelOptions = {}): Promise<Mo
                 } else {
                     sendCompletion(response, scenario, turn, model, reply);
                 }
-            } catch (error) {
+            } catch {
                 if (!response.headersSent) {
-                    sendJson(response, 500, { error: { message: String(error) } });
+                    sendJson(response, 500, { error: { message: "test fixture failed" } });
                 } else if (!response.writableEnded) {
                     response.end();
                 }

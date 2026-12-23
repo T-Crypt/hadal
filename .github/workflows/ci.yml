@@ -30,6 +30,8 @@ jobs:
               with:
                   node-version: ${{ matrix.node }}
             - run: npm ci
+            - name: Audit production dependencies
+              run: node scripts/audit-prod.mjs
             - run: npm run check
             - run: npm run check:web
             - run: npm run lint

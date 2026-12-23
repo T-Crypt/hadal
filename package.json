@@ -50,7 +50,7 @@
         "check": "tsc --noEmit -p . && node test/types-file.ts && node docs-site/check-reference.mjs",
         "check:web": "node scripts/check-web.mjs",
         "test": "node --test --test-concurrency=4 test/*.test.ts",
-        "coverage": "node --test --experimental-test-coverage --test-coverage-lines=60 test/*.test.ts",
+        "coverage": "node --test --experimental-test-coverage --test-coverage-lines=70 --test-concurrency=4 test/*.test.ts",
         "format": "eslint --fix . && prettier --write .",
         "format:check": "prettier --check . && eslint .",
         "lint": "eslint .",

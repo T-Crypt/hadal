@@ -21,4 +21,53 @@ HADAL runs a coding agent that executes commands on the machine it runs on, as t
 - **The extension gallery** (Menu → Extensions → Find extensions) installs drop-ins other people wrote, so what it installs has the owner's rights once turned on. It reads its index strictly, downloads only over https from each entry's pinned commit, refuses a file whose SHA-256 differs from the entry's, keeps file names inside the drop-in folder, and installs everything off; updates are never automatic. The index's checks and its maintainers' review lower the risk, but do not remove it: read the code (or ask HADAL to review it) before you turn one on. Only the owner can use the gallery. A theme from the gallery is CSS, fonts, and images that the owner chooses to install. HADAL checks it as every theme folder before it is in place, so it cannot load anything from other servers, nor the app's own addresses, and it runs no code. It can still hide or relabel parts of the app, approvals too: install only themes you trust.
 - **Replies are untrusted.** Anything HADAL reads can steer what it writes, so the app page loads nothing from other sites, and replies cannot contain forms, scripts, or styling. Artifacts run in a sandbox with no access to the app. An HTML block in a reply is previewed in a frame of its own with its scripts off and a policy that loads nothing, not even from the app; tapping **Run** runs it as an artifact runs, with scripts and the network but no access to the app, so a page HADAL was steered into writing could then send what it shows elsewhere. SVG blocks show as images, which run nothing. A shared artifact (`/pub/<token>`) is the same sandboxed page, for anyone with the link and no sign-in: the token is the whole of the access, so treat the address as a secret until it is ended, and remember that the page can reach the network, as an artifact in the app can. Since 0.22.0, an extension module can show public pages too (`/l/<token>`): each link closes at its time (30 days at most) or after its answers, the page runs no script in an opaque origin, so whoever opens it while signed in lends it nothing, and Menu → Extensions says which modules have them.
 
+## Lancet Guard, folder locks, worktrees, and sandboxes
+
+HADAL has no general sandbox mode. Outside a folder lock, every session runs commands and edits files as the user
+who started the server, with that user's files, network, SSH keys, and credentials. Sign-in, roles, and approvals
+decide who asks HADAL to act, not what the operating system lets the process reach. On a machine where untrusted
+people can steer, run HADAL as a dedicated user or in a VM.
+
+**Lancet Guard** is off by default; the owner turns it on in Menu → Extensions. When it is on, it judges each `bash`,
+`write`, and `edit` call before it runs, including calls a codemode script makes and commands started in the
+background, with its local rules and classifier. A risky call is blocked or waits for a person to allow or deny it.
+It is a gate before the call, not a sandbox: an allowed command runs with the server user's files, network, SSH keys,
+and credentials, and nothing it runs is checked again. It does not see module code, extension tools, routes,
+conversation commands, browser modules, or the built-in browser. Its approval can come from anyone who can steer
+unless "Approvals need someone else" is on. See `docs/features/tools.md` and
+`docs/extensions/policies/security-model.md`.
+
+A **folder lock** seals a session that works in the folder to the model policy named in the lock. HADAL refuses
+requests to other models before they are sent, its subagents inherit the seal, other sessions cannot read the folder
+through HADAL's file tools or the mapped `host` paths, and their commands run in a bubblewrap sandbox in which the
+folder is empty. The seal lasts after a session moves or the folder unlocks. A lock does not stop a person or another
+program that
+can already read the folder. It does not cover SSH-host workspaces or another machine's copy of the folder (the
+mapped `host` path asks before a command, which is a guard, not a boundary). It does not stop a command with its own
+API key from calling a model provider, or a loopback service that reads files for anyone who asks. Other harnesses
+(Claude Code, Codex, OpenCode, DSH) do not read the lock. The file tools' path check has a symlink race. For
+sandboxed commands, bubblewrap enforces the rule in the kernel instead. Without bubblewrap, commands outside a
+locked folder are refused while a lock exists rather than run unguarded. What reached a model before the lock was
+set stays with that provider. See `docs/folder-locks.md` for the full list.
+
+The folder lock's **bubblewrap sandbox** binds the locked folder as an empty directory and hides HADAL's database and
+sealed uploads, other harnesses' logs for the folder, worktrees of a locked repository under HADAL's `worktrees`
+folder, SSH keys and the SSH agent, D-Bus, and tmux and screen sockets. Each command also runs in its own user
+namespace. The sandbox shares the machine's network, and it is not a boundary between sessions that can already
+read each other's files outside a locked folder.
+
+A **git worktree** keeps one session's files and branch apart so edits do not collide. It is not a sandbox. Sessions
+run as the same server user and can still read or write anything that user can, including another session's worktree,
+the rest of the repository, the home folder, and the network. A worktree does not isolate models, approvals,
+processes, or stored data.
+
+A **general sandbox mode is planned, not built** ([docs/ROADMAP.md](docs/ROADMAP.md), Track 1): shell and codemode
+calls wrapped in bubblewrap on Linux in read-only, workspace-write, or full-access mode, with the network off by
+default and a warning where bubblewrap is missing. As planned, it would confine those calls to a chosen filesystem
+view and turn off their network by default. It would not cover tools other than shell and codemode, drop-in modules,
+other harnesses, or commands on SSH hosts. Until it ships, only a folder lock's sandbox limits commands.
+
+Artifact pages, previewed HTML, extension public pages, and codemode run in sandboxes for their own content. None of
+those sandboxes limits the shell or file tools a session runs.
+
 Problems within these limits are bugs we want to hear about: for example, a viewer making HADAL act, a session-scoped person seeing another session, or a reply reaching the app's cookies or API.

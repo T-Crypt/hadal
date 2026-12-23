@@ -3443,7 +3443,7 @@ function Rail({ foldable = false, folded = false }) {
             class="rail-button rail-me"
             data-part="rail-button"
             title=${`${me?.name ?? ""} · ${role}`}
-            aria-label="Your name"
+            aria-label=${`Your name: ${me?.name ?? ""}, ${initials(me?.name ?? "")}`}
             onClick=${() => openSheet({ type: "name" })}
         >
             ${me && html`<${Avatar} person=${store.state.users.find((each) => each.id === me.id) ?? me} size=${30} />`}

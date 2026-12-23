@@ -53,7 +53,7 @@
     place-items: center;
     flex: none;
     background: color-mix(in srgb, var(--who, var(--accent)) 20%, transparent);
-    color: var(--who, var(--accent));
+    color: var(--text);
     border: 0;
     border-radius: 50%;
     overflow: hidden;

@@ -212,6 +212,12 @@ import { Watches } from "./watches.ts";
 import { Workspace } from "./workspace.ts";
 import { checkHosts, type HostEntry, Hosts, type HostTest } from "./hosts.ts";
 import { DATABASE, env, migrateDatabase } from "./env.ts";
+import {
+    BACKUP_DIR,
+    backupSqliteDatabase,
+    type PendingSqliteMigration,
+    pendingSqliteMigration,
+} from "./database-backup.ts";
 
 const context = BACKGROUND_CONTEXT;
 
@@ -1269,7 +1275,38 @@ export class PocketApp {
             this.#log(renamed);
         }
 
-        const storage = await openNodeSqliteStorage(join(this.dataDir, DATABASE));
+        const databasePath = join(this.dataDir, DATABASE);
+        let migration: PendingSqliteMigration | undefined;
+
+        try {
+            migration = pendingSqliteMigration(databasePath);
+        } catch (error) {
+            throw new Error(
+                `Could not check whether ${DATABASE} needs a schema migration: ${describe(error)}. The database was not changed.`,
+            );
+        }
+
+        if (migration !== undefined) {
+            let backupPath: string;
+
+            try {
+                backupPath = await backupSqliteDatabase(
+                    databasePath,
+                    join(this.dataDir, BACKUP_DIR),
+                    { schemaVersion: migration.from },
+                );
+            } catch (error) {
+                throw new Error(
+                    `Could not back up ${DATABASE} before migrating its SQLite schema from version ${String(migration.from)} to ${String(migration.to)}: ${describe(error)}. The database was not changed. Fix the backup folder or free disk space, then start HADAL again.`,
+                );
+            }
+
+            this.#log(
+                `Backed up ${DATABASE} to ${backupPath} before migrating its SQLite schema from version ${String(migration.from)} to ${String(migration.to)}.`,
+            );
+        }
+
+        const storage = await openNodeSqliteStorage(databasePath);
 
         this.#openingStorage = storage;
         this.#storage = storage;

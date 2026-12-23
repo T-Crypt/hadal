@@ -9,6 +9,7 @@ Where things are in HADAL, for agents working on it. [index.md](index.md) lists 
 ## Data (`~/.hadal/`, or `HADAL_DIR`)
 
 - `hadal.sqlite`: Pi Durable's storage: conversations, entries, tasks, and HADAL's documents.
+- `backups/`: standalone `hadal-v<from schema>-<UTC timestamp>.sqlite` copies made before a one-way SQLite schema migration, or by `scripts/backup-db`. HADAL never overwrites or deletes them.
 - `config.json`: people, roles, hashed tokens, settings. `push.json`: VAPID keys and push subscriptions. `provider-limits.json`: the limits that runs wait for now, kept only as a hint (a missing or damaged file means no limit is known).
 - `launcher.json`: the launcher's access choice. `serve-mount.json`: the Tailscale Serve mount the launcher made, named by port, so a later start can clear it.
 - `launcher.lock` and `harness.lock` (each with a `.identity` file): one launcher per data folder, and one server per data folder.
